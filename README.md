@@ -171,6 +171,12 @@ This means there is not enough evidence for an estimate, not that no trades occu
 Rust market health can also return null counts or null history bars when the source
 does not establish those values. Preserve those nulls instead of displaying zero.
 
+CS2 liquidity results can include `buyOrderEstimates`, one entry per market, with the
+chance that a buy order one cent above the best bid fills within 1 and 24 hours.
+Check `available` first. Steam entries are upper bounds (`kind: "upper_bound"`),
+because Steam fills the oldest eligible buy order first. The field is absent when no
+estimates are being served.
+
 ## Item schemas
 
 Use item lookups and deltas for small updates. A full snapshot contains the entire
