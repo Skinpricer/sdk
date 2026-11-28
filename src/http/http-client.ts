@@ -1,5 +1,6 @@
 import {
   DEFAULT_RETRY,
+  globalWebSocket,
   type ResolvedConfig,
   type RetryConfig,
 } from "../config";
@@ -18,6 +19,7 @@ import type { RateLimitInfo } from "./rate-limit";
 import { buildRequest, type BuildRequestInput } from "./request-builder";
 import { retryDelayMs, shouldRetry } from "./retry";
 import { withTimeout } from "./timeout";
+import type { WebSocketLike } from "./types";
 
 export interface RequestOptions {
   signal?: AbortSignal;
@@ -57,6 +59,13 @@ export class HttpClient {
       ? url.pathname.replace(/\/v[0-9]+$/, `/${version}`)
       : `${url.pathname.replace(/\/$/, "")}/${version}`;
     return url.toString().replace(/\/$/, "");
+  }
+
+  /** Opens a WebSocket to a GET route, sending the request's headers. */
+  openWebSocket(input: BuildRequestInput): WebSocketLike {
+    const { url, headers } = buildRequest(this.config, input);
+    const open = this.config.webSocket ?? globalWebSocket;
+    return open(url.replace(/^http/, "ws"), headers);
   }
 
   async request<T>(

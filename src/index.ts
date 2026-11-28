@@ -28,6 +28,11 @@ export type {
 export { getMeta, RESPONSE_META } from "./meta";
 export type { ResponseMeta, WithMeta } from "./meta";
 export type { RequestOptions } from "./http/http-client";
+export type {
+  WebSocketEventLike,
+  WebSocketFactory,
+  WebSocketLike,
+} from "./http/types";
 export type { RateLimitInfo, RateLimitWindow } from "./http/rate-limit";
 
 // Errors
@@ -68,6 +73,11 @@ export { MarketAnalyticsResource } from "./resources/market-analytics";
 export { MarketsResource } from "./resources/markets";
 export { NbboResource } from "./resources/nbbo";
 export { PricesResource } from "./resources/prices";
+export { LatestPricesMirror } from "./latest-prices-mirror";
+export type {
+  LatestPricesStreamOptions,
+  LatestPricesSyncResult,
+} from "./latest-prices-mirror";
 export { PricingResource } from "./resources/pricing";
 export { RecommendationsResource } from "./resources/recommendations";
 export { SalesResource } from "./resources/sales";

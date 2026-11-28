@@ -1,6 +1,11 @@
 import { ConfigurationError } from "./errors/network-errors";
 import type { ClientHooks } from "./hooks";
-import type { FetchLike, HttpMethod } from "./http/types";
+import type {
+  FetchLike,
+  HttpMethod,
+  WebSocketFactory,
+  WebSocketLike,
+} from "./http/types";
 import { VERSION } from "./version";
 
 export type AuthScheme = "Bearer" | "ApiKey";
@@ -28,6 +33,12 @@ export interface ClientConfig {
   publicBaseUrl?: string;
   /** Custom `fetch` implementation. Defaults to the global `fetch`. */
   fetch?: FetchLike;
+  /**
+   * Opens WebSockets for `prices.stream()`. Defaults to the global `WebSocket`
+   * (Node.js 22 and later), which must accept `{ headers }` as its second
+   * argument, as Node.js and the ws package do. Browsers cannot send the key.
+   */
+  webSocket?: WebSocketFactory;
   /** Per-request timeout in ms. Defaults to 30000; `0` disables it. */
   timeoutMs?: number;
   /** Retry behavior, or `false` to disable. */
@@ -48,6 +59,7 @@ export interface ResolvedConfig {
   baseUrl: string;
   publicBaseUrl: string;
   fetch: FetchLike;
+  webSocket?: WebSocketFactory;
   timeoutMs: number;
   retry: RetryConfig | null;
   headers: Record<string, string>;
@@ -99,6 +111,27 @@ function resolveFetch(custom?: FetchLike): FetchLike {
   );
 }
 
+type WebSocketConstructor = new (
+  url: string,
+  init: { headers: Record<string, string> },
+) => WebSocketLike;
+
+export function globalWebSocket(
+  url: string,
+  headers: Record<string, string>,
+): WebSocketLike {
+  const WebSocket = (
+    globalThis as unknown as { WebSocket?: WebSocketConstructor }
+  ).WebSocket;
+  if (typeof WebSocket !== "function") {
+    throw new ConfigurationError(
+      "No global `WebSocket` is available. Provide `webSocket` in the client config " +
+        "(required on Node < 22), for example with the ws package.",
+    );
+  }
+  return new WebSocket(url, { headers });
+}
+
 function resolveRetry(retry: ClientConfig["retry"]): RetryConfig | null {
   if (retry === false) return null;
   if (retry === undefined) return DEFAULT_RETRY;
@@ -139,6 +172,7 @@ export function resolveConfig(config: ClientConfig): ResolvedConfig {
       config.publicBaseUrl ?? derivePublicBaseUrl(baseUrl),
     ),
     fetch: resolveFetch(config.fetch),
+    webSocket: config.webSocket ?? globalWebSocket,
     timeoutMs: config.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     retry: resolveRetry(config.retry),
     headers: { ...config.headers },

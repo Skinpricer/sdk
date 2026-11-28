@@ -177,3 +177,73 @@ export interface PricesRollingFile {
   receivedThrough: IsoDateString | null;
   rows: PricesRollingRow[];
 }
+
+export type LatestPricesFeedSide = "ask" | "bid";
+
+/** Which changes a change feed sends. Every field left out selects everything. */
+export interface LatestPricesFeedFilter {
+  /** Changes to `markets` and `buyOrders` of these markets only. */
+  markets?: string[];
+  /** canonicalItemIds, at most 1,000. */
+  items?: string[];
+  /** `ask` covers `markets` and `bestAsk`, `bid` covers `buyOrders` and `bestBid`. */
+  sides?: LatestPricesFeedSide[];
+  /** Whether `bestAsk` and `bestBid` changes are sent. Defaults to true without `markets`, false with it. */
+  best?: boolean;
+}
+
+export interface LatestPricesChangesParams extends LatestPricesFeedFilter {
+  game: Game;
+  /** The ETag of a default `latestAll()` snapshot, or the `to` of the last link applied. */
+  since: string;
+}
+
+interface LatestPricesChangeBase {
+  /** `<chain>:<seq>:<index>`, the same in every replay and under every filter. */
+  id: string;
+  /** canonicalItemId of the item. */
+  item: string;
+}
+
+/** One replaced field of one item. A null value removes it; a null name removes the item. */
+export type LatestPricesChange = LatestPricesChangeBase &
+  (
+    | { field: "name"; value: string | null }
+    | { field: "bestAsk" | "bestBid"; value: LatestBestPrice | null }
+    | { field: "markets"; market: string; value: LatestPriceAskPoint | null }
+    | { field: "buyOrders"; market: string; value: LatestPriceBidPoint | null }
+  );
+
+/** Every change between two consecutive published snapshots. */
+export interface LatestPricesLink {
+  type: "link";
+  game: Game;
+  seq: number;
+  /** The snapshot version this link applies to. */
+  from: string;
+  /** The snapshot version this link produces: the next cursor. */
+  to: string;
+  /** `generatedAt` of the snapshot `to`. */
+  generatedAt: IsoDateString;
+  /** The snapshot's top-level fields other than `generatedAt`, `game`, `items` and `itemCount`, when they changed. */
+  envelope?: Record<string, unknown>;
+  changes: LatestPricesChange[];
+}
+
+/** `GET /v2/prices/latest/changes`: at most 20 links after `since`. */
+export interface LatestPricesChangesResponse {
+  game: Game;
+  since: string;
+  /** The cursor after the last link returned. */
+  head: string;
+  /** False while more links follow: call again with `head`. */
+  complete: boolean;
+  retentionSeconds: number;
+  links: LatestPricesLink[];
+}
+
+/** Why a feed sent a reset: the cursor cannot be resumed and a new snapshot is needed. */
+export type LatestPricesFeedResetReason =
+  | "cursor_unknown"
+  | "chain_break"
+  | "gap";

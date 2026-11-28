@@ -1,8 +1,14 @@
 import type { RequestOptions } from "../http/http-client";
+import type { QueryParams } from "../http/query";
 import { readNdjsonRows } from "../http/ndjson";
+import type { WebSocketLike } from "../http/types";
+import { LatestPricesMirror } from "../latest-prices-mirror";
 import type { ResponseMeta } from "../meta";
 import type { Game } from "../types/games";
 import type {
+  LatestPricesChangesParams,
+  LatestPricesChangesResponse,
+  LatestPricesFeedFilter,
   LatestPricesParams,
   LatestPricesResponse,
   PricesRollingFile,
@@ -31,7 +37,18 @@ async function readPricesRollingFile(
   };
 }
 
-/** All-item price snapshots. */
+function feedQuery(params: LatestPricesChangesParams): QueryParams {
+  return {
+    game: params.game,
+    since: params.since,
+    markets: params.markets,
+    items: params.items,
+    sides: params.sides,
+    best: params.best,
+  };
+}
+
+/** All-item price snapshots and their change feed. */
 export class PricesResource extends BaseResource {
   /** `GET /v2/prices/latest`. Enterprise: every item of one game with each market's ask and bid. */
   latestAll(
@@ -97,5 +114,44 @@ export class PricesResource extends BaseResource {
       options,
       readPricesRollingFile,
     );
+  }
+
+  /**
+   * `GET /v2/prices/latest/changes`: up to 20 links after `since`. A cursor
+   * that can no longer be resumed is an `APIError` with status 410 and code
+   * `FEED_RESET`; take a new snapshot then.
+   */
+  changes(
+    params: LatestPricesChangesParams,
+    options?: RequestOptions,
+  ): Promise<LatestPricesChangesResponse> {
+    return this.call(
+      {
+        method: "GET",
+        path: "/prices/latest/changes",
+        baseUrl: this.http.versionedBaseUrl("v2"),
+        query: feedQuery(params),
+      },
+      options,
+    );
+  }
+
+  /**
+   * Opens the WebSocket at `/v2/prices/stream`. It sends one `hello`, then a
+   * `link` message per published snapshot, or a `reset` before closing with
+   * code 4009. {@link mirror} handles the protocol.
+   */
+  stream(params: LatestPricesChangesParams): WebSocketLike {
+    return this.http.openWebSocket({
+      method: "GET",
+      path: "/prices/stream",
+      baseUrl: this.http.versionedBaseUrl("v2"),
+      query: feedQuery(params),
+    });
+  }
+
+  /** A local copy of the snapshot that the change feed keeps current. */
+  mirror(params: { game: Game } & LatestPricesFeedFilter): LatestPricesMirror {
+    return new LatestPricesMirror(this, params);
   }
 }
