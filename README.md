@@ -76,6 +76,26 @@ BUFF163 attribute endpoints, freshness/latency status, and bulk item/liquidity
 exports remain on the default CS2 client. They are absent from game-scoped clients.
 Plan permissions apply to each endpoint. A game scope does not add features to a plan.
 
+### Prices in another currency
+
+Game-scoped `pricing.get`, `nbbo.get`, `history.get`, `history.byMarket` and
+`history.batch`, and `prices.latestAll`, take an optional `currency` (ISO 4217,
+such as `"EUR"`). Without it, or with `"USD"`, prices are USD cents and the response
+has no `fx`. With another currency, every price is an integer in that currency's
+minor unit, converted from USD at the one rate the response gives in `fx`:
+
+```ts
+const price = await cs2.pricing.get("AK-47 | Redline (Field-Tested)", {
+  currency: "EUR",
+});
+price.fx; // { base: "USD", quote: "EUR", rate: 0.9127, minorUnitDigits: 2, ... }
+```
+
+`minorUnitDigits` is 2 for most currencies, 0 for JPY, KRW, VND and CLP, and 3 for
+KWD. Fields named in USD, such as `withdrawalFlatUsdCents`, stay USD cents, and
+`originalPriceCents` keeps the venue's own amount. The SDK does not convert prices
+itself. The default client's v1 routes do not take `currency`.
+
 Pricing `buyOrders[]` entries can report `quoteSize: null` and `totalQuantity: null`
 when a source publishes a best bid without its size. Null means the quantity is
 unknown, while zero is a reported count. The price is still useful for comparison
@@ -202,6 +222,8 @@ is large; runtimes with a built-in `fetch` request and decode gzip themselves, s
 the SDK sets no `Accept-Encoding` header. While no current snapshot exists, the API
 answers 503 with `Retry-After`. GET retries wait for it, up to `retry.maxDelayMs`,
 and the final `ServerError` reports it as `rateLimit.retryAfterSeconds`.
+`latestAll({ game, currency })` serves the snapshot in another currency, with its
+own `ETag` for each currency, so keep one `ifNoneMatch` value per currency.
 
 ## Daily sales file
 

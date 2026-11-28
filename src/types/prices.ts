@@ -1,15 +1,19 @@
 import type { Game } from "./games";
 import type {
   Cents,
+  Currency,
   IsoDateString,
   NbboBestPrice,
+  PriceFx,
   SourceTimeKind,
   ValueKind,
 } from "./shared";
 
 export interface LatestPricesParams {
   game: Game;
-  /** ETag from the preceding snapshot. HTTP 304 returns null. */
+  /** Serve prices in this currency instead of USD cents; see {@link PriceFx}. */
+  currency?: Currency;
+  /** ETag from the preceding snapshot of the same currency. HTTP 304 returns null. */
   ifNoneMatch?: string;
 }
 
@@ -66,7 +70,10 @@ export interface LatestPricesResponse {
   /** When the oldest read in the snapshot started. A quote's `fetchedAt` can be later. */
   generatedAt: IsoDateString;
   game: Game;
-  currency: "USD";
+  /** Currency of every price: USD, or the requested currency. */
+  currency: Currency;
+  /** Present only when `currency` is not USD. */
+  fx?: PriceFx;
   /** Ordered by `canonicalItemId`. */
   items: LatestPriceItem[];
   itemCount: number;

@@ -2,11 +2,16 @@ import type { RequestOptions } from "../http/http-client";
 import type {
   CurrentPriceParams,
   CurrentPriceResponse,
+  GameCurrentPriceParams,
   PricingListingsParams,
   PricingListingsResponse,
 } from "../types/pricing";
 import { encodePathSegment } from "../utils/url";
 import { BaseResource } from "./resource";
+
+function currentPriceQuery(params: GameCurrentPriceParams) {
+  return { markets: params.markets, currency: params.currency };
+}
 
 /** Current cross-market pricing for a single item. */
 export class PricingResource extends BaseResource {
@@ -20,7 +25,7 @@ export class PricingResource extends BaseResource {
       {
         method: "GET",
         path: `/pricing/${encodePathSegment(marketHashName)}`,
-        query: { markets: params.markets },
+        query: currentPriceQuery(params),
       },
       options,
     );
@@ -40,5 +45,16 @@ export class PricingResource extends BaseResource {
       },
       options,
     );
+  }
+}
+
+/** Game-scoped pricing, which adds `currency` to {@link get}. */
+export class GamePricingResource extends PricingResource {
+  override get(
+    marketHashName: string,
+    params: GameCurrentPriceParams = {},
+    options?: RequestOptions,
+  ): Promise<CurrentPriceResponse> {
+    return super.get(marketHashName, params, options);
   }
 }

@@ -1,8 +1,10 @@
 import type { KnownMarket } from "./markets";
 import type {
   Cents,
+  Currency,
   IsoDateString,
   NbboBestPrice,
+  PriceFx,
   QuotePriceKind,
   ValueKind,
 } from "./shared";
@@ -16,6 +18,12 @@ export interface NbboParams {
   /** Market hash name. */
   marketHashName?: string;
   markets?: KnownMarket[];
+}
+
+/** NBBO options of a game-scoped client, which can also convert prices. */
+export interface GameNbboParams extends NbboParams {
+  /** Serve prices in this currency instead of USD cents; see {@link PriceFx}. */
+  currency?: Currency;
 }
 
 /** Fee-aware, executability-ranked best price for one side. Ask `price` is the total a buyer pays; bid `price` is the net a seller receives after fees. */
@@ -66,6 +74,8 @@ export interface NbboResponse {
   calculatedAt: IsoDateString;
   /** Execution-adjusted "real best market"; null when no quotes. */
   executionAdjusted: ExecutionAdjustedNbbo | null;
+  /** Present only when `currency` is not USD. */
+  fx?: PriceFx;
 }
 
 export interface NbboDepthParams extends NbboParams {

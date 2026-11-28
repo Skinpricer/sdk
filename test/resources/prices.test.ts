@@ -59,14 +59,44 @@ describe("prices.latestAll", () => {
     expect(getMeta(result)?.headers.get("etag")).toBe('W/"abc"');
   });
 
+  it("sends currency and returns the converted snapshot with its rate", async () => {
+    const converted = {
+      ...snapshot,
+      currency: "EUR",
+      fx: {
+        base: "USD",
+        quote: "EUR",
+        rate: 0.9127,
+        source: "frankfurter",
+        rateTime: "2026-11-27T15:18:43.322Z",
+        minorUnitDigits: 2,
+        rounding: "half_up",
+      },
+    };
+    const { client, mock } = setup({ json: converted });
+    const result = await client.prices.latestAll({
+      game: "cs2",
+      currency: "EUR",
+    });
+    expect(mock.calls[0]?.url).toBe(
+      "https://pricing.skinpricer.com/v2/prices/latest?game=cs2&currency=EUR",
+    );
+    expect(result.fx?.quote).toBe("EUR");
+    expect(result).toEqual(converted);
+  });
+
   it("returns null when the snapshot is unchanged", async () => {
     const { client, mock } = setup({ status: 304 });
     const result = await client.prices.latestAll({
       game: "cs2",
-      ifNoneMatch: 'W/"abc"',
+      currency: "EUR",
+      ifNoneMatch: 'W/"abc-EUR-1f2e"',
     });
     expect(result).toBeNull();
-    expect(mock.calls[0]?.headers["if-none-match"]).toBe('W/"abc"');
+    expect(mock.calls[0]?.headers["if-none-match"]).toBe('W/"abc-EUR-1f2e"');
+    expect(new URL(mock.calls[0]!.url).searchParams.get("currency")).toBe(
+      "EUR",
+    );
   });
 
   it("retries a 503 after its Retry-After, within the retry delay cap", async () => {

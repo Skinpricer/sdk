@@ -1,5 +1,12 @@
 import type { KnownMarket } from "./markets";
-import type { Cents, IsoDateString, SellBasis, ValueKind } from "./shared";
+import type {
+  Cents,
+  Currency,
+  IsoDateString,
+  PriceFx,
+  SellBasis,
+  ValueKind,
+} from "./shared";
 
 /** History values are statistics over asks, bids or sales, never a single quote. */
 export type HistoryPriceKind =
@@ -38,8 +45,8 @@ export interface PriceHistoryParams {
 
 /** History options of a game-scoped client, which can also convert prices. */
 export interface GamePriceHistoryParams extends PriceHistoryParams {
-  /** Serve prices in this currency instead of USD cents; see {@link HistoryFx}. */
-  currency?: HistoryCurrency;
+  /** Serve prices in this currency instead of USD cents; see {@link PriceFx}. */
+  currency?: Currency;
 }
 
 export interface PriceHistoryPoint {
@@ -156,56 +163,6 @@ export interface PriceHistoryByMarketResponse {
   fx?: HistoryFx;
 }
 
-/** Currencies game-scoped history can be served in. */
-export type HistoryCurrency =
-  | "USD"
-  | "EUR"
-  | "GBP"
-  | "CHF"
-  | "RUB"
-  | "PLN"
-  | "BRL"
-  | "JPY"
-  | "NOK"
-  | "IDR"
-  | "MYR"
-  | "PHP"
-  | "SGD"
-  | "THB"
-  | "VND"
-  | "KRW"
-  | "TRY"
-  | "UAH"
-  | "MXN"
-  | "CAD"
-  | "AUD"
-  | "NZD"
-  | "CNY"
-  | "INR"
-  | "CLP"
-  | "PEN"
-  | "COP"
-  | "ZAR"
-  | "HKD"
-  | "TWD"
-  | "SAR"
-  | "AED"
-  | "SEK"
-  | "ARS"
-  | "ILS"
-  | "BYN"
-  | "KZT"
-  | "KWD"
-  | "QAR"
-  | "CRC"
-  | "UYU"
-  | "BGN"
-  | "HRK"
-  | "CZK"
-  | "DKK"
-  | "HUF"
-  | "RON";
-
 /** Economic basis of combined `SALE_HISTORY`. */
 export type SaleHistoryBasis = "cash_venue_windows_v1";
 
@@ -224,8 +181,8 @@ export interface PriceHistoryBatchParams {
   salesWindow?: SalesHistoryWindow;
   /** `SALE_HISTORY` only. */
   basis?: SaleHistoryBasis;
-  /** Serve prices in this currency instead of USD cents; see {@link HistoryFx}. */
-  currency?: HistoryCurrency;
+  /** Serve prices in this currency instead of USD cents; see {@link PriceFx}. */
+  currency?: Currency;
 }
 
 /** An entry of a history batch that did not resolve to one item. */
@@ -237,17 +194,8 @@ export interface PriceHistoryBatchError {
   message: string;
 }
 
-/** The one rate every converted price in a response uses. */
-export interface HistoryFx {
-  base: "USD";
-  quote: HistoryCurrency;
-  /** Units of `quote` per 1 USD. */
-  rate: number;
-  source: string;
-  rateTime: IsoDateString | null;
-  /** Converted amounts are integers in this many decimal places of `quote`. */
-  minorUnitDigits: number;
-  rounding: "half_up";
+/** The rate of a converted history read, applied to every point. */
+export interface HistoryFx extends PriceFx {
   fxBasis: "current";
 }
 
