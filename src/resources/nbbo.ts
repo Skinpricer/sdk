@@ -1,11 +1,21 @@
 import type { RequestOptions } from "../http/http-client";
 import type {
+  GameNbboParams,
   NbboDepthParams,
   NbboDepthResponse,
   NbboParams,
   NbboResponse,
 } from "../types/nbbo";
 import { BaseResource } from "./resource";
+
+function nbboQuery(params: GameNbboParams) {
+  return {
+    id: params.id,
+    marketHashName: params.marketHashName,
+    markets: params.markets,
+    currency: params.currency,
+  };
+}
 
 /** National Best Bid and Offer (top of book) and aggregated depth. */
 export class NbboResource extends BaseResource {
@@ -15,11 +25,7 @@ export class NbboResource extends BaseResource {
       {
         method: "GET",
         path: "/nbbo",
-        query: {
-          id: params.id,
-          marketHashName: params.marketHashName,
-          markets: params.markets,
-        },
+        query: nbboQuery(params),
       },
       options,
     );
@@ -43,5 +49,15 @@ export class NbboResource extends BaseResource {
       },
       options,
     );
+  }
+}
+
+/** Game-scoped NBBO, which adds `currency` to {@link get}. */
+export class GameNbboResource extends NbboResource {
+  override get(
+    params: GameNbboParams,
+    options?: RequestOptions,
+  ): Promise<NbboResponse> {
+    return super.get(params, options);
   }
 }

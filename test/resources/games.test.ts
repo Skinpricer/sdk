@@ -117,6 +117,37 @@ describe("single history read", () => {
   });
 });
 
+describe("current price and NBBO currency", () => {
+  it("sends currency on game-scoped reads", async () => {
+    const { client, mock } = setup();
+    const scoped = client.forGame("cs2");
+    await scoped.pricing.get(selectors.cs2, {
+      markets: ["skinport"],
+      currency: "EUR",
+    });
+    await scoped.nbbo.get({ marketHashName: selectors.cs2, currency: "JPY" });
+    await scoped.nbbo.depth({ marketHashName: selectors.cs2 });
+    const [pricing, nbbo, depth] = mock.calls.map(
+      (call) => new URL(call.url).searchParams,
+    );
+    expect(pricing?.get("currency")).toBe("EUR");
+    expect(pricing?.get("markets")).toBe("skinport");
+    expect(nbbo?.get("currency")).toBe("JPY");
+    expect(depth?.has("currency")).toBe(false);
+  });
+
+  it("sends no currency on the default client", async () => {
+    const { client, mock } = setup();
+    await client.pricing.get(selectors.cs2);
+    await client.nbbo.get({ marketHashName: selectors.cs2 });
+    for (const call of mock.calls) {
+      const url = new URL(call.url);
+      expect(url.pathname.startsWith("/v1/")).toBe(true);
+      expect(url.searchParams.has("currency")).toBe(false);
+    }
+  });
+});
+
 describe("history batch", () => {
   it("posts the items and history options with the game", async () => {
     const response = {

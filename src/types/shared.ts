@@ -16,6 +16,75 @@ export type ValueKind = "cash" | "wallet" | "bot_rate" | "unknown";
 /** Whether a sell average and maximum come from the market's own listing statistics or from observed lowest asks. */
 export type SellBasis = "listing_statistic" | "lowest_ask";
 
+/** Currencies the v2 price and history reads can serve prices in. */
+export type Currency =
+  | "USD"
+  | "EUR"
+  | "GBP"
+  | "CHF"
+  | "RUB"
+  | "PLN"
+  | "BRL"
+  | "JPY"
+  | "NOK"
+  | "IDR"
+  | "MYR"
+  | "PHP"
+  | "SGD"
+  | "THB"
+  | "VND"
+  | "KRW"
+  | "TRY"
+  | "UAH"
+  | "MXN"
+  | "CAD"
+  | "AUD"
+  | "NZD"
+  | "CNY"
+  | "INR"
+  | "CLP"
+  | "PEN"
+  | "COP"
+  | "ZAR"
+  | "HKD"
+  | "TWD"
+  | "SAR"
+  | "AED"
+  | "SEK"
+  | "ARS"
+  | "ILS"
+  | "BYN"
+  | "KZT"
+  | "KWD"
+  | "QAR"
+  | "CRC"
+  | "UYU"
+  | "BGN"
+  | "HRK"
+  | "CZK"
+  | "DKK"
+  | "HUF"
+  | "RON";
+
+/**
+ * The one rate every converted price in a response uses. Each converted amount
+ * is the USD-cent value / 100 x `rate`, rounded half up to an integer in the
+ * minor unit of `quote`; `stdDev` is rounded to 2 decimals instead. Fields
+ * named `...Usd...`, `originalPriceCents` and `originalCurrency` are not
+ * converted.
+ */
+export interface PriceFx {
+  base: "USD";
+  quote: Currency;
+  /** Units of `quote` per 1 USD. */
+  rate: number;
+  source: string;
+  rateTime: IsoDateString | null;
+  /** Converted amounts are integers in this many decimal places of `quote`. */
+  minorUnitDigits: number;
+  rounding: "half_up";
+}
+
 export interface MarketPricePoint {
   market: string;
   price: Cents;

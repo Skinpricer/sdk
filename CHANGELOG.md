@@ -4,11 +4,13 @@
 
 ### Minor Changes
 
-- Add `history.batch()` on game-scoped clients for `POST /v2/pricing/history/batch`: the aggregate history of up to 100 items in one request, with `items` and `errors` keyed by the entry as sent and an optional `currency` whose rate is returned in `fx`. New exported types: `PriceHistoryBatchParams`, `PriceHistoryBatchResponse`, `PriceHistoryBatchError`, `HistoryFx`, `HistoryCurrency` and `SaleHistoryBasis`.
+- Add `history.batch()` on game-scoped clients for `POST /v2/pricing/history/batch`: the aggregate history of up to 100 items in one request, with `items` and `errors` keyed by the entry as sent and an optional `currency` whose rate is returned in `fx`. New exported types: `PriceHistoryBatchParams`, `PriceHistoryBatchResponse`, `PriceHistoryBatchError`, `HistoryFx`, `Currency` and `SaleHistoryBasis`.
 - `history.get()` takes `basis`, and on game-scoped clients `history.get()` and `history.byMarket()` take `currency` with its rate in `fx`. `PriceHistoryResponse` adds `basis`, `statistic`, `volumeBasis`, `steamWallet`, `corrections` and `fx`, and `PriceHistoryByMarketResponse` adds `corrections` and `fx`. New exported types: `GamePriceHistoryParams`, `HistoryCorrection` and `SteamWalletHistory`.
 - Add `sales.daily()` for `GET /v2/sales/daily`: every item's observed sales for one closed UTC day, decompressed into typed `SalesDailyRow` objects, with the file's `etag`, `final` and `receivedThrough`. Pass `ifNoneMatch` to get `null` for an unchanged file.
 
 - `PriceHistoryPoint` adds the fields the API sends: `netBestBidCents` and `netSpreadBps`, `contributingMarkets` and `observations` on combined `SALE_HISTORY`, and `originalPriceCents` and `originalCurrency` on per-market `SELL_OFFER`. New exported type: `SaleHistoryObservation`.
+
+- Game-scoped `pricing.get()` and `nbbo.get()`, and `prices.latestAll()`, take an optional `currency`. With a currency other than USD, prices are integers in its minor unit and the response carries the rate in `fx`. `LatestPricesResponse.currency` widens from `"USD"` to `Currency`, and the snapshot's `ETag` differs per currency. New exported types: `PriceFx`, `GameCurrentPriceParams` and `GameNbboParams`. `HistoryFx` extends `PriceFx`.
 
 ### Breaking changes
 

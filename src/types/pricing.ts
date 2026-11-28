@@ -2,14 +2,22 @@ import type { KnownMarket } from "./markets";
 import type {
   AggregatePriceData,
   Cents,
+  Currency,
   IsoDateString,
   MarketPricePoint,
   NbboBestPrice,
+  PriceFx,
 } from "./shared";
 
 export interface CurrentPriceParams {
   /** Restrict the response to these market ids. */
   markets?: KnownMarket[];
+}
+
+/** Current price options of a game-scoped client, which can also convert prices. */
+export interface GameCurrentPriceParams extends CurrentPriceParams {
+  /** Serve prices in this currency instead of USD cents; see {@link PriceFx}. */
+  currency?: Currency;
 }
 
 /** `GET /v1/pricing/:marketHashName` (camelCase). */
@@ -25,6 +33,8 @@ export interface CurrentPriceResponse {
   marketCount?: number;
   freshMarketCount?: number;
   calculatedAt: IsoDateString;
+  /** Present only when `currency` is not USD. */
+  fx?: PriceFx;
 }
 
 export interface PricingListingsParams {

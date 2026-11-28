@@ -2,7 +2,10 @@ import { expectTypeOf } from "vitest";
 import {
   SkinpricerClient,
   type HistoryCorrection,
+  type CurrentPriceResponse,
   type HistoryFx,
+  type NbboResponse,
+  type PriceFx,
   type MarketSeries,
   type PriceHistoryByMarketResponse,
   type PriceHistoryPoint,
@@ -77,6 +80,25 @@ expectTypeOf<PriceHistoryPoint["observations"]>().toEqualTypeOf<
 expectTypeOf<PriceHistoryPoint["originalCurrency"]>().toEqualTypeOf<
   string | null | undefined
 >();
+expectTypeOf<CurrentPriceResponse["fx"]>().toEqualTypeOf<PriceFx | undefined>();
+expectTypeOf<NbboResponse["fx"]>().toEqualTypeOf<PriceFx | undefined>();
+expectTypeOf<LatestPricesResponse["fx"]>().toEqualTypeOf<PriceFx | undefined>();
+expectTypeOf<LatestPricesResponse["currency"]>().toEqualTypeOf<
+  PriceFx["quote"]
+>();
+expectTypeOf<HistoryFx>().toMatchTypeOf<PriceFx>();
+void rust.pricing.get("Tempered AK47", { currency: "EUR" });
+void rust.nbbo.get({ marketHashName: "Tempered AK47", currency: "EUR" });
+void client.prices.latestAll({ game: "rust", currency: "EUR" });
+// @ts-expect-error The v1 current price route does not convert currencies.
+void client.pricing.get("AK-47 | Redline (Field-Tested)", { currency: "EUR" });
+void client.nbbo.get({
+  marketHashName: "AK-47 | Redline (Field-Tested)",
+  // @ts-expect-error The v1 NBBO route does not convert currencies.
+  currency: "EUR",
+});
+// @ts-expect-error Only listed fiat currencies are served.
+void rust.pricing.get("Tempered AK47", { currency: "BTC" });
 void rust.history.get("Tempered AK47", { currency: "EUR" });
 // @ts-expect-error The v1 history routes do not convert currencies.
 void client.history.get("AK-47 | Redline (Field-Tested)", { currency: "EUR" });
