@@ -236,7 +236,7 @@ and the final `ServerError` reports it as `rateLimit.retryAfterSeconds`.
 own `ETag` for each currency, so keep one `ifNoneMatch` value per currency.
 `latestAll({ game, include: "priceLevels" })` adds `priceSince`, `previousPrice`
 and `previousPriceSince` to every `markets[]` and `buyOrders[]` quote, but not to
-`bestAsk` or `bestBid`. That body is about twice as large gzipped and has its own
+`bestAsk` or `bestBid`. That body is up to twice as large gzipped and has its own
 `ETag`, so keep one `ifNoneMatch` value per currency and `include`. The first such
 request after a quiet period can take up to 30 seconds.
 
