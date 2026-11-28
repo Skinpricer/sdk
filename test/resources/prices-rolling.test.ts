@@ -70,6 +70,20 @@ describe("prices.rolling", () => {
     expect(points?.windows["7d"].median).toBeNull();
   });
 
+  it("reads a file of several gzip members", async () => {
+    const lines = fixture.split(/(?<=\n)/);
+    const { client } = setup({
+      bytes: Buffer.concat(lines.map((line) => gzipSync(line))),
+      headers: fileHeaders,
+    });
+    const file = await client.prices.rolling({ game: "cs2" });
+    expect(file.rows.map((row) => row.market)).toEqual([
+      "csfloat",
+      "youpin",
+      "steamcommunity",
+    ]);
+  });
+
   it("reads a body the fetch has already decompressed", async () => {
     const { client } = setup({ text: fixture, headers: fileHeaders });
     const file = await client.prices.rolling({ game: "rust" });
@@ -107,6 +121,15 @@ describe("prices.rolling", () => {
       status: 503,
       rateLimit: { retryAfterSeconds: 300 },
     });
+  });
+
+  it("rejects a corrupt gzip body", async () => {
+    const body = gzipSync(fixture);
+    const { client } = setup({
+      bytes: body.subarray(0, body.length - 8),
+      headers: fileHeaders,
+    });
+    await expect(client.prices.rolling({ game: "cs2" })).rejects.toThrow();
   });
 
   it("throws a ParseError for a malformed line", async () => {
