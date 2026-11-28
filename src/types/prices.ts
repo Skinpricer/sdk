@@ -3,7 +3,7 @@ import type {
   Cents,
   Currency,
   IsoDateString,
-  NbboBestPrice,
+  LatestBestPrice,
   PriceFx,
   SourceTimeKind,
   ValueKind,
@@ -58,9 +58,9 @@ export interface LatestPriceItem {
   /** Market hash name. */
   name: string;
   canonicalItemId: string;
-  bestAsk: NbboBestPrice | null;
+  bestAsk: LatestBestPrice | null;
   /** Best bid among markets that pay out in cash. */
-  bestBid: NbboBestPrice | null;
+  bestBid: LatestBestPrice | null;
   markets: LatestPriceAskPoint[];
   buyOrders: LatestPriceBidPoint[];
 }

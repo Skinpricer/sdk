@@ -109,6 +109,15 @@ and `sourceAgeSeconds` (the data's age when it was read). Use `sourceAgeSeconds`
 to judge how old the source's data is. Most sources state no such time, so these
 fields are usually absent. Treat an absent value as unknown, not as fresh.
 
+Current price `markets[]`, `buyOrders[]`, `bestAsk` and `bestBid`, and NBBO
+`bestAsk` and `bestBid`, can add `priceSince`, when the price was first observed
+on that market and side, with `previousPrice` and `previousPriceSince` for the
+level before it. `priceSince` is the start of the current price level, not the
+listing time, and its resolution is the observation cadence. CS2 `swapgg` and
+`itrade` asks also add `secondBestPrice` and `listingsWithin2Percent`, the next
+listing and the listings priced at most 2% above the ask. Each field is absent
+when unknown. The all-item snapshot does not include them.
+
 CS2 arbitrage `spreadBps` and `spreadCents` describe gross price differences.
 `netSpreadBps` and `estimatedNetCents` account for estimated seller commission;
 withdrawal and transfer costs are excluded. Both `minSpreadBps` and

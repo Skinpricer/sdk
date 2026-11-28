@@ -73,4 +73,49 @@ describe("market price points", () => {
     expect(result.markets).toEqual(markets);
     expect(result.markets[1]?.sourceAgeSeconds).toBeUndefined();
   });
+
+  it("returns price levels and swapgg ask depth as sent", async () => {
+    const markets = [
+      {
+        market: "swapgg",
+        price: 1550,
+        currency: "USD",
+        fetchedAt: "2026-11-27T10:00:00.000Z",
+        priceSince: "2026-11-27T09:40:12.000Z",
+        previousPrice: 1580,
+        previousPriceSince: "2026-11-26T22:10:03.000Z",
+        secondBestPrice: 1570,
+        listingsWithin2Percent: 3,
+      },
+      {
+        market: "csfloat",
+        price: 1600,
+        currency: "USD",
+        fetchedAt: "2026-11-27T10:00:00.000Z",
+      },
+    ];
+    const bestAsk = {
+      market: "swapgg",
+      price: 1550,
+      updatedAt: "2026-11-27T10:00:00.000Z",
+      isStale: false,
+      priceSince: "2026-11-27T09:40:12.000Z",
+      previousPrice: 1580,
+      previousPriceSince: "2026-11-26T22:10:03.000Z",
+    };
+    const { client } = setup({
+      canonicalItemId: "cm1",
+      name: "AK-47 | Redline (Field-Tested)",
+      markets,
+      bestAsk,
+      calculatedAt: "2026-11-27T10:01:00.000Z",
+    });
+    const result = await client
+      .forGame("cs2")
+      .pricing.get("AK-47 | Redline (Field-Tested)");
+    expect(result.markets).toEqual(markets);
+    expect(result.bestAsk).toEqual(bestAsk);
+    expect(result.markets[0]?.secondBestPrice).toBe(1570);
+    expect(result.markets[1]?.priceSince).toBeUndefined();
+  });
 });

@@ -4,6 +4,7 @@ import type {
   Cents,
   Currency,
   IsoDateString,
+  MarketAskPricePoint,
   MarketPricePoint,
   NbboBestPrice,
   PriceFx,
@@ -25,7 +26,7 @@ export interface CurrentPriceResponse {
   canonicalItemId: string;
   name: string;
   aggregate?: AggregatePriceData;
-  markets: MarketPricePoint[];
+  markets: MarketAskPricePoint[];
   buyOrders?: MarketPricePoint[];
   bestAsk?: NbboBestPrice | null;
   bestBid?: NbboBestPrice | null;
