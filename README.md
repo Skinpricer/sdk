@@ -116,7 +116,7 @@ level before it. `priceSince` is the start of the current price level, not the
 listing time, and its resolution is the observation cadence. CS2 `swapgg` and
 `itrade` asks also add `secondBestPrice` and `listingsWithin2Percent`, the next
 listing and the listings priced at most 2% above the ask. Each field is absent
-when unknown. The all-item snapshot does not include them.
+when unknown. `prices.latestAll` does not return them.
 
 CS2 arbitrage `spreadBps` and `spreadCents` describe gross price differences.
 `netSpreadBps` and `estimatedNetCents` account for estimated seller commission;
