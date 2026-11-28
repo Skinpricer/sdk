@@ -267,6 +267,42 @@ a market's own statistics. Rows from different markets are never added together,
 and an item or market without a row is unknown for the day. Files are kept for 31
 days; an older or future date is a `NotFoundError` or `ValidationError`.
 
+## Rolling statistics file
+
+Pro and Enterprise plans can download one file per game with every item's 7, 30
+and 90-day ask medians and 7, 30, 90, 180 and 365-day sale medians, per market.
+`prices.rolling()` decompresses the gzip NDJSON file and returns its rows.
+
+```ts
+const file = await client.prices.rolling({ game: "cs2" });
+
+for (const row of file.rows) {
+  const week = row.windows["7d"];
+  // week.median is null when the window has no value. That is not zero.
+}
+
+const update = await client.prices.rolling({
+  game: "cs2",
+  ifNoneMatch: file.etag ?? undefined,
+});
+if (update !== null) {
+  // A newer build replaced the file.
+}
+```
+
+Every window ends with `windowEnd`, the last closed UTC day; the file is rebuilt
+at about 06:40 UTC daily. Ask rows (`kind: "ask"`) take the median of each day's
+lowest ask on the market, and `count` is the days that had one. Sales rows
+(`evidence: "sales"`) take the exact median of the market's sales in its
+`currency`; points rows (`evidence: "points"`) take the unit-weighted median of the
+market's own price history, and `count` is units. `median` is decimal text in the
+row's `currency`, and `usdCentsMedian` converts it at the rate of `fxDate`, or is
+null without one. `completeness` says whether a window is `complete`, a
+`lower_bound` because markets do not report every sale, or a `partial_window` that
+starts before the market was captured. Rows from different markets or evidence are
+never combined, and an item or market without a row is unknown. Before the first
+build the API answers 503 with `Retry-After`, which arrives as a `ServerError`.
+
 ## Configuration
 
 ```ts
@@ -299,7 +335,7 @@ const client = new SkinpricerClient({
 | `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest` |
 | `client.markets`         | `health`                                      |
 | `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`   |
-| `client.prices`          | `latestAll`                                   |
+| `client.prices`          | `latestAll`, `rolling`                        |
 | `client.sales`           | `daily`                                       |
 
 Response fields are camelCase (`marketHashName`, `updatedAt`). The API no longer

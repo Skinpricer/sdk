@@ -78,3 +78,99 @@ export interface LatestPricesResponse {
   items: LatestPriceItem[];
   itemCount: number;
 }
+
+export interface PricesRollingParams {
+  game: Game;
+  /** ETag of a file you already hold. HTTP 304 returns null. */
+  ifNoneMatch?: string;
+}
+
+/**
+ * `complete`: the window lies inside what is captured for the source.
+ * `lower_bound`: the source was watched for the whole window, but markets do
+ * not report every sale. `partial_window`: the window starts before capture
+ * began, so it holds only what the market's history still returned.
+ */
+export type RollingCompleteness = "complete" | "lower_bound" | "partial_window";
+
+export interface RollingWindow {
+  /** Days with an ask, sales or units, as the row's `countBasis` says. */
+  count: number;
+  /** The native median in the row's `currency`, as exact decimal text. Null is unknown, not zero. */
+  median: string | null;
+  /** The median in USD cents at the rate of `fxDate`. Null without a value or a rate. */
+  usdCentsMedian: Cents | null;
+  completeness: RollingCompleteness;
+}
+
+export type RollingAskWindow = "7d" | "30d" | "90d";
+export type RollingSaleWindow = RollingAskWindow | "180d" | "365d";
+
+interface RollingRowBase {
+  game: Game;
+  /** The last closed UTC day every window includes, `YYYY-MM-DD`. */
+  windowEnd: string;
+  itemId: string | null;
+  itemName: string | null;
+  phase: string | null;
+  paintIndex: number | null;
+  market: string;
+  currency: string;
+  /** The UTC day of the rate a non-USD median was converted at. */
+  fxDate: string | null;
+}
+
+/** One market's daily lowest asks: each window is the median of those days. */
+export interface RollingAskRow extends RollingRowBase {
+  kind: "ask";
+  evidence: "quotes";
+  basis: "daily_lowest_ask";
+  countBasis: "days";
+  lanes: null;
+  side: null;
+  economicBasis: null;
+  windows: Record<RollingAskWindow, RollingWindow>;
+}
+
+/** One market lane group and side: each window is the exact median of its sales. */
+export interface RollingSalesRow extends RollingRowBase {
+  kind: "sale";
+  evidence: "sales";
+  basis: "sale_prices";
+  countBasis: "sales";
+  lanes: string[];
+  side: string;
+  economicBasis: string;
+  windows: Record<RollingSaleWindow, RollingWindow>;
+}
+
+/** A market's own median series: each window is the unit-weighted median of its points. */
+export interface RollingPointsRow extends RollingRowBase {
+  kind: "sale";
+  evidence: "points";
+  basis: "unit_weighted_point_medians";
+  countBasis: "units";
+  lanes: string[];
+  side: null;
+  economicBasis: string;
+  windows: Record<RollingSaleWindow, RollingWindow>;
+}
+
+/**
+ * One line of the rolling statistics file. Markets and evidence are never
+ * combined; an item or market without a row is unknown.
+ */
+export type PricesRollingRow =
+  | RollingAskRow
+  | RollingSalesRow
+  | RollingPointsRow;
+
+export interface PricesRollingFile {
+  /** Send it as `ifNoneMatch` to skip an unchanged file. */
+  etag: string | null;
+  /** The last closed UTC day the windows include. */
+  windowEnd: string | null;
+  /** Archive receipts after this time are not in the file. */
+  receivedThrough: IsoDateString | null;
+  rows: PricesRollingRow[];
+}

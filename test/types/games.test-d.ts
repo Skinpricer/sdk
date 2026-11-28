@@ -17,6 +17,9 @@ import {
   type LiquidityBulkResponse,
   type LatestPriceBidPoint,
   type LatestPricesResponse,
+  type PricesRollingFile,
+  type PricesRollingRow,
+  type RollingWindow,
   type SalesDailyFile,
   type SalesDailyRow,
   type SchemaSnapshotResponse,
@@ -139,6 +142,22 @@ expectTypeOf<LatestPriceBidPoint>().not.toHaveProperty("isSourceStale");
 void client.prices.latestAll({});
 // @ts-expect-error The snapshot accepts only CS2 and Rust.
 void client.prices.latestAll({ game: "tf2" });
+expectTypeOf(client.prices.rolling({ game: "cs2" })).toEqualTypeOf<
+  Promise<PricesRollingFile>
+>();
+expectTypeOf(
+  client.prices.rolling({ game: "rust", ifNoneMatch: '"1"' }),
+).toEqualTypeOf<Promise<PricesRollingFile | null>>();
+expectTypeOf<RollingWindow["median"]>().toEqualTypeOf<string | null>();
+declare const rollingRow: PricesRollingRow;
+if (rollingRow.kind === "ask") {
+  // @ts-expect-error Ask rows have no 180-day window.
+  void rollingRow.windows["180d"];
+} else {
+  expectTypeOf(rollingRow.windows["365d"]).toEqualTypeOf<RollingWindow>();
+}
+// @ts-expect-error The rolling file requires a game.
+void client.prices.rolling({});
 expectTypeOf(
   client.sales.daily({ game: "cs2", date: "2026-11-26" }),
 ).toEqualTypeOf<Promise<SalesDailyFile>>();
