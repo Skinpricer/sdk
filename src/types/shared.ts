@@ -69,8 +69,9 @@ export type Currency =
 /**
  * The one rate every converted price in a response uses. Each converted amount
  * is the USD-cent value / 100 x `rate`, rounded half up to an integer in the
- * minor unit of `quote`. Fields named `...Usd...`, `originalPriceCents` and
- * `originalCurrency` are not converted.
+ * minor unit of `quote`; `stdDev` is rounded to 2 decimals instead. Fields
+ * named `...Usd...`, `originalPriceCents` and `originalCurrency` are not
+ * converted.
  */
 export interface PriceFx {
   base: "USD";
