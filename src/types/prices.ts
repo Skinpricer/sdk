@@ -5,6 +5,7 @@ import type {
   IsoDateString,
   LatestBestPrice,
   PriceFx,
+  PriceLevel,
   SourceTimeKind,
   ValueKind,
 } from "./shared";
@@ -13,12 +14,14 @@ export interface LatestPricesParams {
   game: Game;
   /** Serve prices in this currency instead of USD cents; see {@link PriceFx}. */
   currency?: Currency;
-  /** ETag from the preceding snapshot of the same currency. HTTP 304 returns null. */
+  /** `priceLevels` adds the {@link PriceLevel} fields to every `markets[]` and `buyOrders[]` point. */
+  include?: "priceLevels";
+  /** ETag from the preceding snapshot of the same currency and `include`. HTTP 304 returns null. */
   ifNoneMatch?: string;
 }
 
-/** Fields shared by every quote in the all-item snapshot. */
-export interface LatestPricePoint {
+/** Fields shared by every quote in the all-item snapshot. The {@link PriceLevel} fields come only with `include: "priceLevels"`. */
+export interface LatestPricePoint extends PriceLevel {
   market: string;
   price: Cents;
   /** When the price was last read or confirmed still current. Not the age of the data. */

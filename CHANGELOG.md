@@ -14,6 +14,8 @@
 
 - Game-scoped `pricing.get()` and `nbbo.get()`, and `prices.latestAll()`, take an optional `currency`. With a currency other than USD, prices are integers in its minor unit and the response carries the rate in `fx`. `LatestPricesResponse.currency` widens from `"USD"` to `Currency`, and the snapshot's `ETag` differs per currency. New exported types: `PriceFx`, `GameCurrentPriceParams` and `GameNbboParams`. `HistoryFx` extends `PriceFx`.
 
+- `prices.latestAll()` takes `include: "priceLevels"`, which adds the optional `priceSince`, `previousPrice` and `previousPriceSince` to every `markets[]` and `buyOrders[]` quote. `LatestPriceAskPoint` and `LatestPriceBidPoint` extend `PriceLevel`. That body has its own `ETag`, so keep one `ifNoneMatch` value per currency and `include`. The snapshot's `bestAsk` and `bestBid` do not carry these fields.
+
 ### Breaking changes
 
 - The snake_case response fields are gone from the aggregations, market analytics, recommendations, freshness and latency status, and bulk liquidity map types, because the API no longer sends them. Read the camelCase names instead, for example `marketHashName` for `market_hash_name`.

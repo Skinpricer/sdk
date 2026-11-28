@@ -6,6 +6,7 @@ import {
   type HistoryFx,
   type NbboResponse,
   type PriceFx,
+  type PriceLevel,
   type MarketSeries,
   type PriceHistoryByMarketResponse,
   type PriceHistoryPoint,
@@ -15,6 +16,7 @@ import {
   type LiquidityBadge,
   type LiquidityBulkManifest,
   type LiquidityBulkResponse,
+  type LatestPriceAskPoint,
   type LatestPriceBidPoint,
   type LatestPricesResponse,
   type PricesRollingFile,
@@ -93,6 +95,9 @@ expectTypeOf<HistoryFx>().toMatchTypeOf<PriceFx>();
 void rust.pricing.get("Tempered AK47", { currency: "EUR" });
 void rust.nbbo.get({ marketHashName: "Tempered AK47", currency: "EUR" });
 void client.prices.latestAll({ game: "rust", currency: "EUR" });
+void client.prices.latestAll({ game: "cs2", include: "priceLevels" });
+expectTypeOf<LatestPriceAskPoint>().toMatchTypeOf<PriceLevel>();
+expectTypeOf<LatestPriceBidPoint>().toMatchTypeOf<PriceLevel>();
 // @ts-expect-error The v1 current price route does not convert currencies.
 void client.pricing.get("AK-47 | Redline (Field-Tested)", { currency: "EUR" });
 void client.nbbo.get({

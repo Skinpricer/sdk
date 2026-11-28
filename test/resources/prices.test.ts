@@ -85,6 +85,30 @@ describe("prices.latestAll", () => {
     expect(result).toEqual(converted);
   });
 
+  it("sends include and returns the price levels on each quote", async () => {
+    const leveled = {
+      ...snapshot,
+      items: snapshot.items.map((item) => ({
+        ...item,
+        markets: item.markets.map((point) => ({
+          ...point,
+          priceSince: "2026-11-27T09:40:12.000Z",
+          previousPrice: 1580,
+          previousPriceSince: "2026-11-26T22:10:03.000Z",
+        })),
+      })),
+    };
+    const { client, mock } = setup({ json: leveled });
+    const result = await client.prices.latestAll({
+      game: "cs2",
+      include: "priceLevels",
+    });
+    expect(mock.calls[0]?.url).toBe(
+      "https://pricing.skinpricer.com/v2/prices/latest?game=cs2&include=priceLevels",
+    );
+    expect(result).toEqual(leveled);
+  });
+
   it("returns null when the snapshot is unchanged", async () => {
     const { client, mock } = setup({ status: 304 });
     const result = await client.prices.latestAll({

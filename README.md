@@ -116,7 +116,8 @@ level before it. `priceSince` is the start of the current price level, not the
 listing time, and its resolution is the observation cadence. CS2 `swapgg` and
 `itrade` asks also add `secondBestPrice` and `listingsWithin2Percent`, the next
 listing and the listings priced at most 2% above the ask. Each field is absent
-when unknown. `prices.latestAll` does not return them.
+when unknown. `prices.latestAll` returns the first three on `markets[]` and
+`buyOrders[]` only with `include: "priceLevels"`.
 
 CS2 arbitrage `spreadBps` and `spreadCents` describe gross price differences.
 `netSpreadBps` and `estimatedNetCents` account for estimated seller commission;
@@ -233,6 +234,11 @@ answers 503 with `Retry-After`. GET retries wait for it, up to `retry.maxDelayMs
 and the final `ServerError` reports it as `rateLimit.retryAfterSeconds`.
 `latestAll({ game, currency })` serves the snapshot in another currency, with its
 own `ETag` for each currency, so keep one `ifNoneMatch` value per currency.
+`latestAll({ game, include: "priceLevels" })` adds `priceSince`, `previousPrice`
+and `previousPriceSince` to every `markets[]` and `buyOrders[]` quote, but not to
+`bestAsk` or `bestBid`. That body is up to twice as large gzipped and has its own
+`ETag`, so keep one `ifNoneMatch` value per currency and `include`. The first such
+request after a quiet period can take up to 30 seconds.
 
 ## Daily sales file
 
