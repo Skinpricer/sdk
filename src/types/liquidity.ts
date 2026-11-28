@@ -77,6 +77,89 @@ export interface LiquidityMarketMetric {
   listingsDataAgeMinutes: number | null;
 }
 
+export type BuyOrderEstimateMarket = "dmarket" | "steamcommunity" | "csfloat";
+
+/** `estimate`: DMarket labels buy-order fills. `upper_bound`: Steam gives a new listing to the oldest eligible buy order, so a new order fills at most this often. */
+export type BuyOrderEstimateKind = "estimate" | "upper_bound";
+
+/** `calibration_failed` carries the failing cohort in `calibration`. */
+export type BuyOrderEstimateUnavailableReason =
+  | "no_bid"
+  | "stale_book"
+  | "unsupported_item"
+  | "unsupported_market"
+  | "no_recent_history"
+  | "source_unavailable"
+  | "not_calibrated"
+  | "calibration_failed";
+
+/** Items grouped by `salesAtOrBelowPriceCount`. */
+export type BuyOrderCohort = "0" | "1-2" | "3-9" | "10-49" | "50+";
+
+/** Out-of-time check of the item's cohort against a baseline that counts every sale. */
+export interface BuyOrderCalibration {
+  cohort: BuyOrderCohort;
+  horizonHours: number;
+  samples: number;
+  predicted: number;
+  observed: number;
+  /** `upper_bound` only: share with an hour that could hold a sale at or below the price. */
+  possible?: number;
+  /** `predicted - observed`. */
+  error: number;
+  baselinePredicted: number;
+  tolerance: number;
+  passed: boolean;
+  calibratedAt: IsoDateString;
+}
+
+export interface BuyOrderEvidence {
+  basis:
+    | "labeled_buy_order_sales_at_or_below_price"
+    | "hourly_sales_at_or_below_price_upper_bound";
+  /** Hours of sale history read, up to 168. */
+  windowHours: number;
+  salesAtOrBelowPriceCount: number;
+}
+
+export interface BuyOrderFillProbability {
+  horizonHours: 1 | 24;
+  /** 0-1; with `kind: "upper_bound"` the fill probability is at most this. */
+  probability: number;
+}
+
+export interface AvailableBuyOrderEstimate {
+  market: BuyOrderEstimateMarket;
+  available: true;
+  kind: BuyOrderEstimateKind;
+  model: string;
+  /** Hourly. */
+  calculatedAt: IsoDateString;
+  /** When the best bid was read. */
+  quoteAt: IsoDateString;
+  bestBidCents: Cents;
+  bestAskCents: Cents | null;
+  /** The order scored: one cent above the best bid. */
+  orderPriceCents: Cents;
+  evidence: BuyOrderEvidence;
+  fillProbability: BuyOrderFillProbability[];
+  /** An upper bound is at most `MEDIUM`. */
+  confidence: "LOW" | "MEDIUM" | "HIGH";
+  calibration: BuyOrderCalibration;
+}
+
+export interface UnavailableBuyOrderEstimate {
+  market: BuyOrderEstimateMarket;
+  available: false;
+  reason: BuyOrderEstimateUnavailableReason;
+  calibration?: BuyOrderCalibration;
+}
+
+/** How likely a buy order one cent above a market's best bid is to fill, from sale history alone. Check `available` before reading the estimate. */
+export type BuyOrderEstimate =
+  | AvailableBuyOrderEstimate
+  | UnavailableBuyOrderEstimate;
+
 /** `GET /v1/liquidity/:marketHashName` — full liquidity model for one item. */
 export interface LiquidityResponse {
   canonicalItemId: string;
@@ -102,6 +185,8 @@ export interface LiquidityResponse {
   metrics: LiquidityMarketMetric[];
   /** Data-quality flags, e.g. `sales_data_stale:marketcsgo`. */
   notes: string[];
+  /** CS2 only, advisory, one entry per market; absent when the API has no estimates to serve. */
+  buyOrderEstimates?: BuyOrderEstimate[];
   calculatedAt: IsoDateString;
 }
 

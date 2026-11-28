@@ -5,6 +5,8 @@ import type {
   ArbitrageQuote,
   BestPrice,
   KnownMarket,
+  BuyOrderEstimate,
+  LiquidityBatchResponse,
   LiquidityBulkItem,
   LiquidityResponse,
   LiquiditySummaryResponse,
@@ -163,3 +165,61 @@ expectTypeOf<
 expectTypeOf<NonNullable<LatestPriceItem["bestAsk"]>>().not.toHaveProperty(
   "priceSince",
 );
+
+expectTypeOf<LiquidityResponse["buyOrderEstimates"]>().toEqualTypeOf<
+  BuyOrderEstimate[] | undefined
+>();
+expectTypeOf<
+  LiquidityBatchResponse["results"][number]["buyOrderEstimates"]
+>().toEqualTypeOf<BuyOrderEstimate[] | undefined>();
+expectTypeOf<LiquiditySummaryResponse>().not.toHaveProperty(
+  "buyOrderEstimates",
+);
+expectTypeOf<LiquidityBulkItem>().not.toHaveProperty("buyOrderEstimates");
+
+const buyOrderEstimates: BuyOrderEstimate[] = [
+  {
+    market: "dmarket",
+    available: true,
+    kind: "estimate",
+    model: "top-of-book-gamma-v1",
+    calculatedAt: "2026-11-27T15:39:15.000Z",
+    quoteAt: "2026-11-27T15:31:02.000Z",
+    bestBidCents: 3511,
+    bestAskCents: 4440,
+    orderPriceCents: 3512,
+    evidence: {
+      basis: "labeled_buy_order_sales_at_or_below_price",
+      windowHours: 168,
+      salesAtOrBelowPriceCount: 11,
+    },
+    fillProbability: [
+      { horizonHours: 1, probability: 0.04 },
+      { horizonHours: 24, probability: 0.43 },
+    ],
+    confidence: "HIGH",
+    calibration: {
+      cohort: "10-49",
+      horizonHours: 24,
+      samples: 6670,
+      predicted: 0.3879,
+      observed: 0.4,
+      error: -0.0121,
+      baselinePredicted: 0.7013,
+      tolerance: 0.08,
+      passed: true,
+      calibratedAt: "2026-11-27T15:39:15.000Z",
+    },
+  },
+  { market: "steamcommunity", available: false, reason: "no_recent_history" },
+  { market: "csfloat", available: false, reason: "unsupported_market" },
+];
+const [first] = buyOrderEstimates;
+if (first?.available) {
+  expectTypeOf(first.fillProbability).toEqualTypeOf<
+    { horizonHours: 1 | 24; probability: number }[]
+  >();
+} else if (first) {
+  expectTypeOf(first.reason).toBeString();
+  expectTypeOf(first).not.toHaveProperty("fillProbability");
+}
