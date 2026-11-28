@@ -18,8 +18,11 @@ import type {
   MarketMaxOrder,
   MarketFreshness,
   MarketMinPrice,
+  LatestPriceItem,
+  MarketAskPricePoint,
   MarketPricePoint,
   NbboBestPrice,
+  NbboResponse,
   PriceHistoryPoint,
   RecommendationResponse,
 } from "../../src";
@@ -130,3 +133,33 @@ expectTypeOf<
 
 expectTypeOf<"buff163">().toMatchTypeOf<KnownMarket>();
 expectTypeOf<"a-brand-new-market">().toMatchTypeOf<KnownMarket>();
+
+expectTypeOf<MarketPricePoint["priceSince"]>().toEqualTypeOf<
+  string | undefined
+>();
+expectTypeOf<MarketPricePoint["previousPrice"]>().toEqualTypeOf<
+  number | undefined
+>();
+expectTypeOf<MarketPricePoint["previousPriceSince"]>().toEqualTypeOf<
+  string | undefined
+>();
+expectTypeOf<NbboBestPrice["priceSince"]>().toEqualTypeOf<string | undefined>();
+expectTypeOf<NbboBestPrice["previousPrice"]>().toEqualTypeOf<
+  number | undefined
+>();
+expectTypeOf<NbboResponse["bestAsk"]>().toEqualTypeOf<NbboBestPrice | null>();
+expectTypeOf<CurrentPriceResponse["markets"]>().toEqualTypeOf<
+  MarketAskPricePoint[]
+>();
+expectTypeOf<MarketAskPricePoint["secondBestPrice"]>().toEqualTypeOf<
+  number | undefined
+>();
+expectTypeOf<MarketAskPricePoint["listingsWithin2Percent"]>().toEqualTypeOf<
+  number | undefined
+>();
+expectTypeOf<
+  NonNullable<CurrentPriceResponse["buyOrders"]>[number]
+>().not.toHaveProperty("secondBestPrice");
+expectTypeOf<NonNullable<LatestPriceItem["bestAsk"]>>().not.toHaveProperty(
+  "priceSince",
+);

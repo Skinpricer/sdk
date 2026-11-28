@@ -85,7 +85,17 @@ export interface PriceFx {
   rounding: "half_up";
 }
 
-export interface MarketPricePoint {
+/** When the current price level started, and the level before it. Each field is absent when unknown. */
+export interface PriceLevel {
+  /** When this price was first observed on this market and side: the start of the current price level, not the listing time. */
+  priceSince?: IsoDateString;
+  /** The price of the level before the current one, on the same market and side. */
+  previousPrice?: Cents;
+  /** When `previousPrice` was first observed. */
+  previousPriceSince?: IsoDateString;
+}
+
+export interface MarketPricePoint extends PriceLevel {
   market: string;
   price: Cents;
   currency: string;
@@ -119,6 +129,13 @@ export interface MarketPricePoint {
   valueKind?: ValueKind;
 }
 
+export interface MarketAskPricePoint extends MarketPricePoint {
+  /** CS2 `swapgg` and `itrade` only: the second-cheapest listing as fresh as this ask. Equal to `price` when two listings share the best price. Absent when only one listing is quoted. */
+  secondBestPrice?: Cents;
+  /** CS2 `swapgg` and `itrade` only: listings as fresh as this ask priced at most 2% above it, this one included. */
+  listingsWithin2Percent?: number;
+}
+
 export interface AggregatePriceData {
   minPrice: Cents | null;
   maxPrice: Cents | null;
@@ -134,7 +151,8 @@ export interface AggregatePriceData {
   priceKind?: "ask_statistic";
 }
 
-export interface NbboBestPrice {
+/** A best ask or bid in the all-item snapshot. */
+export interface LatestBestPrice {
   market: string;
   price: Cents;
   updatedAt: IsoDateString;
@@ -143,6 +161,8 @@ export interface NbboBestPrice {
   /** True only for an ask you can buy at now. Always false on a bid. */
   purchasable?: boolean;
 }
+
+export interface NbboBestPrice extends LatestBestPrice, PriceLevel {}
 
 export interface BestPrice {
   market: string;
