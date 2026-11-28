@@ -35,7 +35,12 @@ async function readPricesRollingFile(
 export class PricesResource extends BaseResource {
   /** `GET /v2/prices/latest`. Enterprise: every item of one game with each market's ask and bid. */
   latestAll(
-    params: { game: Game; currency?: Currency; ifNoneMatch?: undefined },
+    params: {
+      game: Game;
+      currency?: Currency;
+      include?: "priceLevels";
+      ifNoneMatch?: undefined;
+    },
     options?: RequestOptions,
   ): Promise<LatestPricesResponse>;
   /** A matching conditional ETag returns null. */
@@ -52,7 +57,11 @@ export class PricesResource extends BaseResource {
         method: "GET",
         path: "/prices/latest",
         baseUrl: this.http.versionedBaseUrl("v2"),
-        query: { game: params.game, currency: params.currency },
+        query: {
+          game: params.game,
+          currency: params.currency,
+          include: params.include,
+        },
         ifNoneMatch: params.ifNoneMatch,
       },
       options,
