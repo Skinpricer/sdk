@@ -246,6 +246,66 @@ and `previousPriceSince` to every `markets[]` and `buyOrders[]` quote, but not t
 `ETag`, so keep one `ifNoneMatch` value per currency and `include`. The first such
 request after a quiet period can take up to 30 seconds.
 
+### Keeping a copy current
+
+A mirror holds one game's snapshot and applies the change feed to it, so you
+download the full snapshot once and then only what changed.
+
+```ts
+const mirror = client.prices.mirror({ game: "cs2" });
+
+// Over HTTP: the first call loads a snapshot, later calls apply the new links.
+await mirror.sync();
+mirror.item("<canonicalItemId>")?.markets;
+
+// Or pushed over a WebSocket until the signal aborts.
+const controller = new AbortController();
+await mirror.stream({
+  signal: controller.signal,
+  onLink: (link) => {
+    // link.changes lists the fields replaced since the previous snapshot.
+  },
+  onSnapshot: (reason) => {
+    // A new snapshot replaced the copy, after a reset when reason is set.
+  },
+});
+```
+
+After each link the copy equals the published snapshot on every field except
+`fetchedAt`, `updatedAt`, `sourceUpdatedAt` and `sourceAgeSeconds`, which keep
+their value as of the point's last change. The feed does not keep the order of
+`markets` and `buyOrders`: a replaced point keeps its place and a new one is
+appended. `toSnapshot()` returns the copy with items ordered by `canonicalItemId`.
+
+The feed keeps 15 minutes of links. When the cursor is older, or the chain broke
+after it, the feed answers with a reset and the mirror loads a new snapshot.
+`stream()` reconnects from the last applied link after a disconnect and rejects
+with a `PermissionError` when the key is no longer admitted.
+
+Pass `markets`, `items` (canonicalItemIds, at most 1,000), `sides` (`ask`, `bid`)
+or `best` to `mirror()` to follow part of the snapshot. The copy then holds only
+what the filter selects, and `bestAsk` and `bestBid` are null when the filter does
+not send their changes; `best` is off by default with `markets`. To widen a filter,
+create a new mirror.
+
+`prices.changes()` and `prices.stream()` are the endpoints underneath, for your
+own transport: apply their links with `mirror.load(snapshot, etag)` and
+`mirror.apply(link)`. The feed follows the default snapshot, read without
+`currency` or `include`. `stream()` uses the global `WebSocket`, which Node.js 22 and
+later provide. On older runtimes pass a factory, for example with the
+[ws](https://github.com/websockets/ws) package:
+
+```ts
+import WebSocket from "ws";
+
+const client = new SkinpricerClient({
+  apiKey: "sk_live_...",
+  webSocket: (url, headers) => new WebSocket(url, { headers }),
+});
+```
+
+Browsers cannot send the key on a WebSocket, so stream from a server.
+
 ## Daily sales file
 
 Pro and Enterprise plans can download every item's observed sales for one closed
@@ -326,29 +386,30 @@ const client = new SkinpricerClient({
   retry: { maxRetries: 2 }, // or `false` to disable
   headers: { "X-Tenant": "acme" }, // extra headers (Authorization is not overridable)
   // fetch: customFetch,          // bring your own fetch
+  // webSocket: (url, headers) => new WebSocket(url, { headers }), // for prices.stream()
 });
 ```
 
 ## Resources
 
-| Namespace                | Methods                                       |
-| ------------------------ | --------------------------------------------- |
-| `client.pricing`         | `get`, `listings`                             |
-| `client.history`         | `get`, `byMarket`                             |
-| `client.nbbo`            | `get`, `depth`                                |
-| `client.aggregations`    | `minPrices`, `maxOrders`                      |
-| `client.items`           | `search`, `all`                               |
-| `client.status`          | `freshness`, `marketLatency`                  |
-| `client.arbitrage`       | `opportunities`                               |
-| `client.recommendations` | `get`                                         |
-| `client.marketAnalytics` | `get`                                         |
-| `client.attributePrices` | `latest`, `history`                           |
-| `client.buff163`         | `latest`, `history`                           |
-| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest` |
-| `client.markets`         | `health`                                      |
-| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`   |
-| `client.prices`          | `latestAll`, `rolling`                        |
-| `client.sales`           | `daily`                                       |
+| Namespace                | Methods                                               |
+| ------------------------ | ----------------------------------------------------- |
+| `client.pricing`         | `get`, `listings`                                     |
+| `client.history`         | `get`, `byMarket`                                     |
+| `client.nbbo`            | `get`, `depth`                                        |
+| `client.aggregations`    | `minPrices`, `maxOrders`                              |
+| `client.items`           | `search`, `all`                                       |
+| `client.status`          | `freshness`, `marketLatency`                          |
+| `client.arbitrage`       | `opportunities`                                       |
+| `client.recommendations` | `get`                                                 |
+| `client.marketAnalytics` | `get`                                                 |
+| `client.attributePrices` | `latest`, `history`                                   |
+| `client.buff163`         | `latest`, `history`                                   |
+| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`         |
+| `client.markets`         | `health`                                              |
+| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`           |
+| `client.prices`          | `latestAll`, `rolling`, `changes`, `stream`, `mirror` |
+| `client.sales`           | `daily`                                               |
 
 Response fields are camelCase (`marketHashName`, `updatedAt`). The API no longer
 sends the snake_case aliases (`market_hash_name`, `updated_at`) that SDK 0.5.0
