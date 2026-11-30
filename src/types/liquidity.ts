@@ -71,10 +71,64 @@ export interface LiquidityMarketMetric {
   salesPerDay: number | null;
   activeListings: number | null;
   bestAskUsdCents: Cents | null;
+  /** `bestAskUsdCents` in its source currency and minor unit, before conversion. */
+  originalPriceCents: number | null;
+  /** Null exactly when `originalPriceCents` is null. */
+  originalCurrency: string | null;
+  /** The ask this market's time-to-sell assumes: `askPrice`, or one cent below the best ask. */
+  referenceAskUsdCents: Cents | null;
   medianTimeToSellHours: number | null;
   p90TimeToSellHours: number | null;
+  /** `medianTimeToSellHours` in whole minutes, rounded up, so never 0. */
+  medianTimeToSellMinutes: number | null;
+  p90TimeToSellMinutes: number | null;
   salesDataAgeMinutes: number | null;
   listingsDataAgeMinutes: number | null;
+}
+
+/** `observed`/`observed_zero`: a complete 24h window was verified. `partial`: the count is a lower bound. */
+export type LiquiditySalesEvidenceStatus =
+  | "missing"
+  | "partial"
+  | "observed_zero"
+  | "observed";
+
+export type LiquiditySalesEvidenceLimitation =
+  | "no_listing_title"
+  | "no_acquisition"
+  | "no_complete_acquisition"
+  | "market_scope_only"
+  | "aggregate_only"
+  | "source_cannot_prove_window"
+  | "economic_basis_mismatch"
+  | "coverage_not_exhaustive"
+  | "window_not_fresh"
+  | "window_not_covered"
+  | "rejected_rows"
+  | "truncated_response";
+
+export interface LiquidityMarketSalesEvidence {
+  market: string;
+  status: LiquiditySalesEvidenceStatus;
+  lane: string | null;
+  kind: "sale" | "aggregate" | null;
+  /** A lower bound unless `status` is `observed` or `observed_zero`. */
+  observedCount: number | null;
+  observedUnit: "sales" | "points" | null;
+  observedBasis: "complete" | "lower_bound" | null;
+  /** Verified sales in the 24h window ending `windowTo`; only for `observed` and `observed_zero`. */
+  salesPer24h: number | null;
+  windowFrom: IsoDateString | null;
+  windowTo: IsoDateString | null;
+  receivedAt: IsoDateString | null;
+  limitations: LiquiditySalesEvidenceLimitation[];
+}
+
+/** Verified sale counts per market, cash and Steam Wallet kept apart. */
+export interface LiquiditySalesEvidence {
+  version: "sale_evidence_v1";
+  cash: LiquidityMarketSalesEvidence[];
+  steamWallet: LiquidityMarketSalesEvidence[];
 }
 
 export type BuyOrderEstimateMarket = "dmarket" | "steamcommunity" | "csfloat";
@@ -169,6 +223,9 @@ export interface LiquidityResponse {
   coverage: LiquidityCoverage;
   medianTimeToSellHours: number | null;
   p90TimeToSellHours: number | null;
+  /** `medianTimeToSellHours` in whole minutes, rounded up, so never 0. */
+  medianTimeToSellMinutes: number | null;
+  p90TimeToSellMinutes: number | null;
   bestMarketToList: string | null;
   /** What `bestMarketToList` pays; null exactly when it is null. Steam Community Market pays Steam Wallet funds, which cannot be withdrawn. */
   bestMarketToListPayout?: LiquidityPayout | null;
@@ -187,6 +244,8 @@ export interface LiquidityResponse {
   notes: string[];
   /** CS2 only, advisory, one entry per market; absent when the API has no estimates to serve. */
   buyOrderEstimates?: BuyOrderEstimate[];
+  /** Present only when a requested market has a source that can verify a 24h window; null when it could not be read in time. */
+  salesEvidence?: LiquiditySalesEvidence | null;
   calculatedAt: IsoDateString;
 }
 

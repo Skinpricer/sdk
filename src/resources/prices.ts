@@ -139,7 +139,8 @@ export class PricesResource extends BaseResource {
   /**
    * Opens the WebSocket at `/v2/prices/stream`. It sends one `hello`, then a
    * `link` message per published snapshot, or a `reset` before closing with
-   * code 4009. {@link mirror} handles the protocol.
+   * code 4009; each parses as a `LatestPricesStreamMessage`.
+   * {@link mirror} handles the protocol.
    */
   stream(params: LatestPricesChangesParams): WebSocketLike {
     return this.http.openWebSocket({

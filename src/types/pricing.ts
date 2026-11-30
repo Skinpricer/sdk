@@ -47,21 +47,94 @@ export interface PricingListingsParams {
   markets?: KnownMarket[];
 }
 
+/** A sticker or patch applied to a listed item. */
+export interface ListingSticker {
+  /** Market hash name, e.g. `Sticker | Crown (Foil)`. */
+  name: string;
+  /** Zero-based slot. */
+  slot: number;
+  /** Scrape wear in [0, 1], when the market reports it. */
+  wear?: number | null;
+}
+
+/** A charm or Sticker Slab attached to a listed item. */
+export interface ListingCharm {
+  name: string;
+  /** Zero-based attachment slot. */
+  slot: number;
+  pattern: number | null;
+}
+
+/** `4x`/`5x`: the same sticker in every one of 4 or 5 slots. `same_team`: every sticker is of one tournament team. `holo`, `foil`, `gold`: every sticker has that print. */
+export type ListingStickerCraftTag =
+  | "4x"
+  | "5x"
+  | "same_team"
+  | "holo"
+  | "foil"
+  | "gold";
+
+export interface ListingStickerSlotValue {
+  slot: number;
+  name: string;
+  /** Null when the name matches no catalog sticker. */
+  canonicalItemId: string | null;
+  wear: number | null;
+  /** True when wear is above 0. `price` is still the price of a new sticker. */
+  scraped: boolean;
+  /** `priced`: a fresh cash ask exists. `unpriced`: a catalog sticker without one. `unmatched`: no catalog sticker. */
+  status: "priced" | "unpriced" | "unmatched";
+  /** Best fresh cash ask across markets; null unless `priced`. */
+  price: Cents | null;
+  market: string | null;
+  quoteAgeSeconds: number | null;
+}
+
+/** What the applied stickers and patches cost to buy new today, from fresh cash asks. */
+export interface ListingStickerValue {
+  /** Sum of the priced slots. Scraped stickers are not discounted. */
+  totalCents: Cents;
+  /** The part of `totalCents` from slots with wear above 0. */
+  scrapedTotalCents: Cents;
+  /** True when a slot is unpriced or unmatched, so `totalCents` leaves it out. */
+  partial: boolean;
+  craftTags: ListingStickerCraftTag[];
+  /** One entry per applied sticker or patch, in slot order. */
+  slots: ListingStickerSlotValue[];
+}
+
 export interface PricingListing {
   listingId: string | null;
   market: string;
   price: Cents;
   currency: "USD";
+  /** `price` in the market's own currency and minor unit, before conversion. */
+  originalPriceCents: number | null;
+  originalCurrency: string | null;
   floatValue: number | null;
   paintSeed: number | null;
   paintIndex: number | null;
   inspectLink: string | null;
-  stickers: unknown[];
+  listingUrl: string | null;
+  stickers: ListingSticker[];
+  charms: ListingCharm[];
+  /** CS2 only. Null when the listing has no stickers, and on `ask` rows. */
+  stickerValue: ListingStickerValue | null;
   isStatTrak: boolean;
   fetchedAt: IsoDateString;
+  isStale: boolean;
   /** `listing` for a single listing, `ask` for a market's lowest-ask row. */
   priceKind?: "ask" | "listing";
   purchasable?: boolean;
+}
+
+/** A listing of a pattern tier of the requested item. */
+export interface PricingTierListing extends PricingListing {
+  tierName: string;
+  /** 1 is the rarest pattern group. */
+  tierLevel: number;
+  tierCanonicalItemId: string;
+  tierMarketHashName: string;
 }
 
 export interface PricingListingFloatCoverage {
@@ -76,6 +149,7 @@ export interface PricingListingObservedFloatSource {
   market: string;
   price: Cents;
   fetchedAt: IsoDateString;
+  isStale: boolean;
 }
 
 export interface PricingListingFloatSummary {
@@ -94,5 +168,6 @@ export interface PricingListingsResponse {
   floatCoverage: PricingListingFloatCoverage;
   floatSummary: PricingListingFloatSummary | null;
   listings: PricingListing[];
+  tierListings: PricingTierListing[];
   calculatedAt: IsoDateString;
 }

@@ -2,6 +2,7 @@ import type { KnownMarket } from "./markets";
 import type { Cents, IsoDateString } from "./shared";
 
 export type AttributeType = "float" | "fade" | "tag";
+export type AttributeAvgAskBasis = "listing_mean" | "lowest_ask" | "mixed";
 export type AttributeGranularity = "10m" | "1h" | "1d";
 
 export interface AttributeRangeDimension {
@@ -42,6 +43,8 @@ export interface AttributePriceBucket {
   bidOrderCount: number | null;
   sourceUpdatedAt: IsoDateString;
   collectedAt: IsoDateString;
+  /** True when `sourceUpdatedAt` is more than 30 minutes old. */
+  isStale: boolean;
 }
 
 export interface AttributePriceItem {
@@ -58,6 +61,8 @@ export interface AttributeHistoryPoint {
   lowAskCents: Cents | null;
   closeAskCents: Cents | null;
   avgAskCents: Cents | null;
+  /** `listing_mean`: every observation had a listing mean. `lowest_ask`: none did. `mixed`: some did. Null when `avgAskCents` is null. */
+  avgAskBasis: AttributeAvgAskBasis | null;
   closeBidCents: Cents | null;
   askListingCount: number | null;
   bidOrderCount: number | null;

@@ -43,6 +43,8 @@ export interface SchemaItem {
   weapon?: string;
   finish?: string;
   paintIndex?: string;
+  /** Every paint index of the name, `paintIndex` first; only when there is more than one. */
+  paintIndexes?: string[];
   rarity?: string;
   wear?: string;
   wears?: string[];
@@ -58,6 +60,8 @@ export interface SchemaItem {
   collections?: string[];
   containers?: string[];
   image?: string;
+  /** WebP images keyed by maximum width in pixels; never upscaled. */
+  imageSizes?: { "128": string; "256": string; "512": string };
   releaseDate?: IsoDateString;
   ids: Record<string, string>;
   aliases?: Record<string, string>;
