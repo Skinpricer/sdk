@@ -5,6 +5,7 @@
 ### Patch Changes
 
 - A 429 or 503 whose `Retry-After` exceeds `retry.maxDelayMs` is no longer retried early: the request fails at once instead of after up to `maxRetries` attempts that would be refused again. A `Retry-After` within `maxDelayMs` is still waited for, and backoff without `Retry-After` is unchanged. With `autoThrottle: true`, a retry also waits for the rate-limit window a 429 reported. Error `name` values such as `"RateLimitError"` survive minification. A 403 is a `FeatureNotAvailableError` only when its `code` is `FEATURE_NOT_AVAILABLE` or it is the API's plan feature gate; other 403s whose message mentions a plan or feature are a `PermissionError`.
+- `LatestPricesMirror.stream()` retries a snapshot that fails to load after a reset, with the same backoff and 10-attempt limit as opening the stream, and waits for `Retry-After` when the error carries one. It used to reject on the first failure. A 4xx other than 408 and 429 still rejects at once. `apply()` checks every change of a link before changing the copy, so a link that names an item the copy does not hold throws and leaves the copy as it was.
 
 ## 0.6.0
 

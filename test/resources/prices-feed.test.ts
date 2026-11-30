@@ -2,8 +2,10 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   APIError,
+  AuthenticationError,
   NetworkError,
   PermissionError,
+  ServerError,
   SkinpricerClient,
   type LatestPriceItem,
   type LatestPricesLink,
@@ -319,6 +321,36 @@ describe("prices.mirror", () => {
     expect(other.cursor).toBe(first.from);
   });
 
+  it("applies a link whole or not at all", () => {
+    const { client } = setup({ json: {} });
+    const mirror = client.prices.mirror({ game: "cs2" });
+    const link = chain.links.all[0] as LatestPricesLink;
+    const [first, second] = link.changes as [
+      LatestPricesLink["changes"][number],
+      LatestPricesLink["changes"][number],
+    ];
+    mirror.load(chain.first, chain.etag);
+    const before = mirror.toSnapshot();
+    expect(() =>
+      mirror.apply({
+        ...link,
+        changes: [first, { ...second, item: "unknown" }],
+      }),
+    ).toThrow(/unknown, which the copy does not hold/);
+    expect(mirror.toSnapshot()).toEqual(before);
+    expect(mirror.cursor).toBe(link.from);
+
+    const added = {
+      ...link,
+      changes: [
+        { id: 1, item: "new", field: "name", value: "New item" },
+        { ...second, item: "new" },
+      ],
+    } as LatestPricesLink;
+    expect(mirror.apply(added)).toBe(true);
+    expect(mirror.item("new")?.name).toBe("New item");
+  });
+
   it("syncs over HTTP page by page and takes a new snapshot on a reset", async () => {
     const links = chain.links.all;
     const page = (from: number, to: number, complete: boolean) => ({
@@ -459,6 +491,74 @@ describe("prices.mirror", () => {
     await vi.runAllTimersAsync();
     expect(await done).toBeInstanceOf(NetworkError);
     expect(sockets).toHaveLength(10);
+  });
+
+  it("retries a snapshot reload that fails after a reset", async () => {
+    vi.useFakeTimers();
+    const [l0] = chain.links.all as [LatestPricesLink];
+    const { client, mock, sockets, scripts } = setup([
+      snapshotResponse(chain.first, l0.from),
+      { status: 503, headers: { "retry-after": "5" }, json: {} },
+      snapshotResponse(chain.last, lastLink(chain.links.all).to),
+    ]);
+    const controller = new AbortController();
+    const onSnapshot = vi.fn();
+    scripts.push(
+      (socket) => {
+        socket.send(hello(l0.from));
+        socket.send({ type: "reset", game: "cs2", reason: "chain_break" });
+        socket.serverClose(4009);
+      },
+      (socket) => {
+        socket.send(hello(lastLink(chain.links.all).to));
+        controller.abort();
+      },
+    );
+    const done = client.prices
+      .mirror({ game: "cs2" })
+      .stream({ signal: controller.signal, onSnapshot });
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(mock.calls).toHaveLength(2);
+    await vi.runAllTimersAsync();
+    await expect(done).resolves.toBeUndefined();
+
+    expect(mock.calls).toHaveLength(3);
+    expect(onSnapshot.mock.calls).toEqual([[null], ["chain_break"]]);
+    expect(sockets.map((socket) => socket.since)).toEqual([
+      l0.from,
+      lastLink(chain.links.all).to,
+    ]);
+  });
+
+  it("gives up after the snapshot fails to load 10 times in a row", async () => {
+    vi.useFakeTimers();
+    const [l0] = chain.links.all as [LatestPricesLink];
+    const { client, mock, sockets, scripts } = setup([
+      snapshotResponse(chain.first, l0.from),
+      { status: 503, json: { message: "rebuilding" } },
+    ]);
+    scripts.push((socket) => {
+      socket.send({ type: "reset", game: "cs2", reason: "gap" });
+      socket.serverClose(4009);
+    });
+    const done = client.prices
+      .mirror({ game: "cs2" })
+      .stream()
+      .catch((caught: unknown) => caught);
+    await vi.runAllTimersAsync();
+    const error = await done;
+    expect(error).toBeInstanceOf(ServerError);
+    expect(error).toMatchObject({ message: "rebuilding" });
+    expect(mock.calls).toHaveLength(11);
+    expect(sockets).toHaveLength(1);
+  });
+
+  it("does not retry a snapshot the key may not load", async () => {
+    const { client, mock } = setup({ status: 401, json: {} });
+    await expect(
+      client.prices.mirror({ game: "cs2" }).stream(),
+    ).rejects.toBeInstanceOf(AuthenticationError);
+    expect(mock.calls).toHaveLength(1);
   });
 
   it("accepts the global WebSocket type", () => {
