@@ -13,6 +13,12 @@ export type QuotePriceKind = "ask" | "bid";
 /** What a seller receives when a bid fills: withdrawable cash, Steam Wallet funds, or credit at the venue's own rate. */
 export type ValueKind = "cash" | "wallet" | "bot_rate" | "unknown";
 
+/** What a buyer pays an ask with: money (or a balance topped up one for one), Steam Wallet funds, venue credit that cannot be cashed out, or `unknown` for a market that is not profiled. */
+export type PayWith = "cash" | "wallet" | "site_credit" | "unknown";
+
+/** How well an ask's `buyerCostCents` is established. With `unavailable`, no money cost can be stated and `buyerCostCents` is null. */
+export type BuyerCostStatus = "complete" | "partial" | "unavailable";
+
 /** Whether a sell average and maximum come from the market's own listing statistics or from observed lowest asks. */
 export type SellBasis = "listing_statistic" | "lowest_ask";
 
@@ -104,6 +110,8 @@ export interface MarketPricePoint extends PriceLevel {
   originalCurrency?: string | null;
   /** When the price was last read or confirmed still current. Not the age of the data. */
   fetchedAt: IsoDateString;
+  /** The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner. */
+  validUntil?: IsoDateString;
   ingestedAt?: IsoDateString;
   /** Count the source reports for this quote. Null when unknown, which is not zero. */
   quoteSize?: number | null;
@@ -125,11 +133,19 @@ export interface MarketPricePoint extends PriceLevel {
   priceKind?: QuotePriceKind;
   /** True only for an ask you can buy at now. Always false on a bid. */
   purchasable?: boolean;
+  /** CS2 asks without a `markets` filter: the best ask held by one venue with at most 3 listings, with no other ask and no bid within 10x. */
+  isLoneAsk?: boolean;
+  /** A lone ask that the item's 30-day sales do not back. It is still a real listing. */
+  isUnbackedLoneAsk?: boolean;
   /** Bids only. */
   valueKind?: ValueKind;
 }
 
 export interface MarketAskPricePoint extends MarketPricePoint {
+  /** CS2 only: what a buyer pays at checkout from site balance, in minor units of `currency`. Null when `buyerCostStatus` is `unavailable`. */
+  buyerCostCents?: number | null;
+  buyerCostStatus?: BuyerCostStatus;
+  payWith?: PayWith;
   /** CS2 `swapgg` and `itrade` only: the second-cheapest listing as fresh as this ask. Equal to `price` when two listings share the best price. Absent when only one listing is quoted. */
   secondBestPrice?: Cents;
   /** CS2 `swapgg` and `itrade` only: listings as fresh as this ask priced at most 2% above it, this one included. */
@@ -155,6 +171,9 @@ export interface AggregatePriceData {
 export interface LatestBestPrice {
   market: string;
   price: Cents;
+  /** Source price in minor units of `originalCurrency`, before conversion. Null when the market reports USD without a native amount. */
+  originalPriceCents?: number | null;
+  originalCurrency?: string | null;
   updatedAt: IsoDateString;
   isStale: boolean;
   priceKind?: QuotePriceKind;
@@ -162,17 +181,22 @@ export interface LatestBestPrice {
   purchasable?: boolean;
 }
 
-export interface NbboBestPrice extends LatestBestPrice, PriceLevel {}
-
-export interface BestPrice {
-  market: string;
-  price: Cents;
-  updatedAt: IsoDateString;
-  isStale: boolean;
-  priceKind?: QuotePriceKind;
-  /** True only for an ask you can buy at now. Always false on a bid. */
-  purchasable?: boolean;
+export interface NbboBestPrice extends LatestBestPrice, PriceLevel {
+  /** The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner. */
+  validUntil?: IsoDateString;
 }
+
+/** A current price `bestAsk`. The buyer cost fields are CS2 only. */
+export interface BestAskPrice extends NbboBestPrice {
+  /** What a buyer pays at checkout from site balance, in minor units of `currency`. Null when `buyerCostStatus` is `unavailable`. */
+  buyerCostCents?: number | null;
+  /** Currency of `buyerCostCents`. */
+  currency?: string;
+  buyerCostStatus?: BuyerCostStatus;
+  payWith?: PayWith;
+}
+
+export type BestPrice = LatestBestPrice;
 
 export interface PaginationMeta {
   perPage: number;

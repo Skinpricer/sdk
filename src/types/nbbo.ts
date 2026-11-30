@@ -31,6 +31,9 @@ export interface ExecutionAdjustedBestPrice {
   market: string;
   price: Cents;
   rawPrice: Cents;
+  /** `rawPrice` in minor units of `originalCurrency`, before conversion and fees. Null when the market reports USD without a native amount. */
+  originalPriceCents?: number | null;
+  originalCurrency?: string | null;
   /** Null on an ask when `feeStatus` is `unknown`. */
   appliedFeeBps: number | null;
   /** Null rather than zero when the market is not in the fee model. */
@@ -44,6 +47,8 @@ export interface ExecutionAdjustedBestPrice {
   priceKind?: QuotePriceKind;
   /** True only for an ask you can buy at now. Always false on a bid. */
   purchasable?: boolean;
+  /** The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner. */
+  validUntil?: IsoDateString;
 }
 
 /** Execution-adjusted NBBO block: fee-aware best bid/ask re-ranked by executability. */
@@ -59,6 +64,26 @@ export interface ExecutionAdjustedNbbo {
   calculatedAt: IsoDateString;
 }
 
+/** Why the Rust Item Store price does or does not cap the market. */
+export type NbboStoreReason =
+  | "in_store_marketable"
+  | "left_store"
+  | "account_bound"
+  | "availability_unknown";
+
+/** The Rust Item Store's fixed price beside the market. */
+export interface NbboStore {
+  /** Buyer-paid store price. Null for an account-bound item, which never trades. */
+  priceUsdCents: Cents | null;
+  /** Whether the store sells it now, from an observation at most two hours old. Null when unknown. */
+  inStoreNow: boolean | null;
+  /** Whether the store price caps the market. True only while the item is on sale. */
+  isCeiling: boolean;
+  /** Best ask against the store price, buyer-paid on both sides. Negative when the market is cheaper. Null when the item is not in the store now or either price is missing. */
+  marketVsStoreBps: number | null;
+  reason: NbboStoreReason;
+}
+
 /** `GET /v1/nbbo` (camelCase). */
 export interface NbboResponse {
   marketHashName: string;
@@ -66,6 +91,8 @@ export interface NbboResponse {
   bestAsk: NbboBestPrice | null;
   bestBid: NbboBestPrice | null;
   spreadBps: number | null;
+  /** Rust only: absent for CS2, null for an item the store has never offered. */
+  store?: NbboStore | null;
   marketCount: number;
   freshMarketCount: number;
   locked: boolean;
@@ -87,6 +114,9 @@ export interface NbboDepthQuote {
   market: string;
   level: number;
   price: Cents;
+  /** Source price in minor units of `originalCurrency`, before conversion. Null when the market reports USD without a native amount. */
+  originalPriceCents?: number | null;
+  originalCurrency?: string | null;
   quantity: number;
   ordersCount: number;
   updatedAt: IsoDateString;

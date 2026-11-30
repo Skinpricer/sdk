@@ -121,6 +121,15 @@ listing and the listings priced at most 2% above the ask. Each field is absent
 when unknown. `prices.latestAll` returns the first three on `markets[]` and
 `buyOrders[]` only with `include: "priceLevels"`.
 
+CS2 current price asks, in `markets[]` and `bestAsk`, add `payWith` and
+`buyerCostCents`. `payWith` says what a buyer pays with: `cash`, `wallet`
+(Steam Wallet funds), `site_credit` (venue credit that cannot be cashed out) or
+`unknown`. A `site_credit` ask has no money price, so do not compare it with cash
+asks; without a `markets` filter, `bestAsk` leaves those asks out.
+`buyerCostCents` is the checkout price from site balance, excluding top-up and
+payment fees, and is null when `buyerCostStatus` is `unavailable`. The all-item
+snapshot states the same terms once per market in `buyerTerms`.
+
 CS2 arbitrage `spreadBps` and `spreadCents` describe gross price differences.
 `netSpreadBps` and `estimatedNetCents` account for estimated seller commission;
 withdrawal and transfer costs are excluded. Both `minSpreadBps` and

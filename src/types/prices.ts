@@ -1,10 +1,12 @@
 import type { Game } from "./games";
 import type {
+  BuyerCostStatus,
   Cents,
   Currency,
   IsoDateString,
   LatestBestPrice,
   PriceFx,
+  PayWith,
   PriceLevel,
   SourceTimeKind,
   ValueKind,
@@ -80,6 +82,16 @@ export interface LatestPricesResponse {
   /** Ordered by `canonicalItemId`. */
   items: LatestPriceItem[];
   itemCount: number;
+  /** CS2 only: version of the model behind `buyerTerms`. */
+  buyerCostModelVersion?: string;
+  /** CS2 only: buyer terms by market, for every market with an ask in `markets[]`. An ask's buyer cost is its price unless its market's `buyerCostStatus` is `unavailable`. */
+  buyerTerms?: Record<string, LatestPriceBuyerTerms>;
+}
+
+/** The buyer terms every CS2 ask on one market shares. */
+export interface LatestPriceBuyerTerms {
+  buyerCostStatus: BuyerCostStatus;
+  payWith: PayWith;
 }
 
 export interface PricesRollingParams {
