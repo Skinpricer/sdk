@@ -67,6 +67,7 @@
     "test:watch": "vitest",
     "test:cov": "vitest run --coverage",
     "test:types": "vitest --typecheck run",
+    "test:dist": "node --test test/dist/smoke.test.mjs",
     "check:package": "publint && attw --pack .",
     "prepublishOnly": "pnpm lint && pnpm typecheck && pnpm test && pnpm build && pnpm check:package",
     "release": "changeset publish"
