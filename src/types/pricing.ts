@@ -1,6 +1,7 @@
 import type { KnownMarket } from "./markets";
 import type {
   AggregatePriceData,
+  BestAskPrice,
   Cents,
   Currency,
   IsoDateString,
@@ -28,11 +29,13 @@ export interface CurrentPriceResponse {
   aggregate?: AggregatePriceData;
   markets: MarketAskPricePoint[];
   buyOrders?: MarketPricePoint[];
-  bestAsk?: NbboBestPrice | null;
+  bestAsk?: BestAskPrice | null;
   bestBid?: NbboBestPrice | null;
   spreadBps?: number | null;
   marketCount?: number;
   freshMarketCount?: number;
+  /** CS2 only: version of the model behind `buyerCostCents`, `buyerCostStatus` and `payWith` on the asks. */
+  buyerCostModelVersion?: string;
   calculatedAt: IsoDateString;
   /** Present only when `currency` is not USD. */
   fx?: PriceFx;

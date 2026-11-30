@@ -4,7 +4,13 @@ import type {
   ArbitrageOpportunity,
   ArbitrageQuote,
   BestPrice,
+  BuyerCostStatus,
   KnownMarket,
+  KNOWN_MARKETS,
+  LatestBestPrice,
+  LatestPricesResponse,
+  NbboDepthResponse,
+  PayWith,
   BuyOrderEstimate,
   LiquidityBatchResponse,
   LiquidityBulkItem,
@@ -223,3 +229,242 @@ if (first?.available) {
   expectTypeOf(first.reason).toBeString();
   expectTypeOf(first).not.toHaveProperty("fillProbability");
 }
+
+expectTypeOf<BestPrice>().toEqualTypeOf<LatestBestPrice>();
+expectTypeOf<"49skins">().toMatchTypeOf<(typeof KNOWN_MARKETS)[number]>();
+expectTypeOf<"steam-itemstore">().toMatchTypeOf<
+  (typeof KNOWN_MARKETS)[number]
+>();
+expectTypeOf<MarketAskPricePoint["payWith"]>().toEqualTypeOf<
+  PayWith | undefined
+>();
+expectTypeOf<MarketAskPricePoint["buyerCostStatus"]>().toEqualTypeOf<
+  BuyerCostStatus | undefined
+>();
+expectTypeOf<MarketAskPricePoint["buyerCostCents"]>().toEqualTypeOf<
+  number | null | undefined
+>();
+
+const currentPrice = {
+  canonicalItemId: "cs2-ak-47-redline-ft",
+  name: "AK-47 | Redline (Field-Tested)",
+  markets: [
+    {
+      market: "csfloat",
+      price: 1550,
+      currency: "USD",
+      originalPriceCents: null,
+      originalCurrency: null,
+      fetchedAt: "2026-11-26T07:00:05.000Z",
+      validUntil: "2026-11-26T08:00:05.000Z",
+      isStale: false,
+      priceKind: "ask",
+      purchasable: true,
+      isLoneAsk: false,
+      isUnbackedLoneAsk: false,
+      buyerCostCents: 1550,
+      buyerCostStatus: "complete",
+      payWith: "cash",
+    },
+    {
+      market: "swapgg",
+      price: 1900,
+      currency: "USD",
+      fetchedAt: "2026-11-26T07:01:12.000Z",
+      validUntil: "2026-11-26T08:01:12.000Z",
+      isStale: false,
+      priceKind: "ask",
+      purchasable: true,
+      buyerCostCents: null,
+      buyerCostStatus: "unavailable",
+      payWith: "site_credit",
+      secondBestPrice: 1910,
+      listingsWithin2Percent: 2,
+    },
+  ],
+  buyOrders: [
+    {
+      market: "buff163",
+      price: 1380,
+      currency: "USD",
+      originalPriceCents: 9940,
+      originalCurrency: "CNY",
+      fetchedAt: "2026-11-26T06:58:40.000Z",
+      validUntil: "2026-11-26T07:58:40.000Z",
+      priceKind: "bid",
+      purchasable: false,
+      valueKind: "cash",
+    },
+  ],
+  bestAsk: {
+    market: "csfloat",
+    price: 1550,
+    originalPriceCents: null,
+    originalCurrency: null,
+    updatedAt: "2026-11-26T07:00:05.000Z",
+    isStale: false,
+    priceKind: "ask",
+    purchasable: true,
+    validUntil: "2026-11-26T08:00:05.000Z",
+    buyerCostCents: 1550,
+    currency: "USD",
+    buyerCostStatus: "complete",
+    payWith: "cash",
+  },
+  bestBid: {
+    market: "buff163",
+    price: 1380,
+    originalPriceCents: 9940,
+    originalCurrency: "CNY",
+    updatedAt: "2026-11-26T06:58:40.000Z",
+    isStale: false,
+    priceKind: "bid",
+    purchasable: false,
+    validUntil: "2026-11-26T07:58:40.000Z",
+  },
+  spreadBps: 1232,
+  marketCount: 3,
+  freshMarketCount: 3,
+  buyerCostModelVersion: "cs2-ask-buyer-cost-v1",
+  calculatedAt: "2026-11-26T07:02:00.000Z",
+} satisfies CurrentPriceResponse;
+expectTypeOf(currentPrice).toMatchTypeOf<CurrentPriceResponse>();
+
+const latestPrices = {
+  generatedAt: "2026-11-26T07:00:00.000Z",
+  game: "cs2",
+  currency: "USD",
+  items: [
+    {
+      name: "AK-47 | Redline (Field-Tested)",
+      canonicalItemId: "cs2-ak-47-redline-ft",
+      bestAsk: {
+        market: "youpin",
+        price: 1520,
+        originalPriceCents: 10950,
+        originalCurrency: "CNY",
+        updatedAt: "2026-11-26T06:59:31.000Z",
+        isStale: false,
+      },
+      bestBid: null,
+      markets: [
+        {
+          market: "youpin",
+          price: 1520,
+          fetchedAt: "2026-11-26T06:59:31.000Z",
+          isStale: false,
+          originalPriceCents: 10950,
+          originalCurrency: "CNY",
+          quoteSize: 41,
+        },
+      ],
+      buyOrders: [],
+    },
+  ],
+  itemCount: 1,
+  buyerCostModelVersion: "cs2-ask-buyer-cost-v1",
+  buyerTerms: {
+    youpin: { buyerCostStatus: "partial", payWith: "cash" },
+    swapgg: { buyerCostStatus: "unavailable", payWith: "site_credit" },
+  },
+} satisfies LatestPricesResponse;
+expectTypeOf(latestPrices).toMatchTypeOf<LatestPricesResponse>();
+
+const nbbo = {
+  marketHashName: "Tempered AK47",
+  canonicalItemId: "rust-tempered-ak47",
+  bestAsk: {
+    market: "rustskins",
+    price: 203,
+    originalPriceCents: null,
+    originalCurrency: null,
+    updatedAt: "2026-11-26T07:00:05.000Z",
+    isStale: false,
+    priceKind: "ask",
+    purchasable: true,
+    validUntil: "2026-11-26T08:00:05.000Z",
+  },
+  bestBid: null,
+  spreadBps: null,
+  store: {
+    priceUsdCents: 249,
+    inStoreNow: true,
+    isCeiling: true,
+    marketVsStoreBps: -1847,
+    reason: "in_store_marketable",
+  },
+  marketCount: 2,
+  freshMarketCount: 2,
+  locked: false,
+  crossed: false,
+  confidence: 0.81,
+  calculatedAt: "2026-11-26T07:02:00.000Z",
+  executionAdjusted: {
+    bestAsk: {
+      market: "rustskins",
+      price: 203,
+      rawPrice: 203,
+      originalPriceCents: null,
+      originalCurrency: null,
+      appliedFeeBps: null,
+      feeStatus: "unknown",
+      feeModelVersion: "exec-fees-v3-estimated",
+      executability: 0.86,
+      updatedAt: "2026-11-26T07:00:05.000Z",
+      isStale: false,
+      reasons: ["assumed_fees"],
+      priceKind: "ask",
+      purchasable: true,
+      validUntil: "2026-11-26T08:00:05.000Z",
+    },
+    bestBid: null,
+    spreadBps: null,
+    locked: false,
+    crossed: false,
+    executableConfidence: 0.62,
+    reasons: ["assumed_fees"],
+    feeModelVersion: "exec-fees-v3-estimated",
+    calculatedAt: "2026-11-26T07:02:00.000Z",
+  },
+} satisfies NbboResponse;
+expectTypeOf(nbbo).toMatchTypeOf<NbboResponse>();
+
+const nbboDepth = {
+  marketHashName: "AK-47 | Redline (Field-Tested)",
+  canonicalItemId: "cs2-ak-47-redline-ft",
+  depth: 1,
+  marketCount: 1,
+  asks: [
+    {
+      rank: 1,
+      price: 1520,
+      quantity: 41,
+      ordersCount: 41,
+      marketCount: 1,
+      cumulativeQuantity: 41,
+      updatedAt: "2026-11-26T06:59:31.000Z",
+      isStale: false,
+      quotes: [
+        {
+          market: "youpin",
+          level: 1,
+          price: 1520,
+          originalPriceCents: 10950,
+          originalCurrency: "CNY",
+          quantity: 41,
+          ordersCount: 41,
+          updatedAt: "2026-11-26T06:59:31.000Z",
+          isStale: false,
+          priceKind: "ask",
+          purchasable: true,
+        },
+      ],
+    },
+  ],
+  bids: [],
+  spreadBps: null,
+  locked: false,
+  crossed: false,
+  calculatedAt: "2026-11-26T07:02:00.000Z",
+} satisfies NbboDepthResponse;
+expectTypeOf(nbboDepth).toMatchTypeOf<NbboDepthResponse>();
