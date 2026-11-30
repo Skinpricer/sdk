@@ -5,7 +5,7 @@ current and historical CS2 and Rust market pricing, NBBO, order-book depth,
 liquidity, and item schemas. CS2 also supports arbitrage, recommendations, and attribute pricing.
 
 - **Fully typed** — every request param and response is typed; responses mirror the API exactly.
-- **Zero runtime dependencies** — built on the platform `fetch` (Node 18+, Bun, Deno, edge, browsers).
+- **Zero runtime dependencies** — built on the platform `fetch`.
 - **Typed errors** — `AuthenticationError`, `RateLimitError`, `FeatureNotAvailableError`, and more.
 - **Batteries included** — request timeouts, `AbortSignal` cancellation, automatic retries with
   backoff, and rate-limit metadata.
@@ -17,7 +17,10 @@ npm install @skinpricer/sdk
 # or: pnpm add @skinpricer/sdk / yarn add @skinpricer/sdk
 ```
 
-Requires Node.js ≥ 18.17 (or any runtime with a global `fetch`).
+Requires Node.js ≥ 18.17, or another server-side runtime with a global `fetch`,
+such as Bun, Deno or an edge runtime. Do not put your API key in a browser, because
+every visitor to the page can read it. Call the API from your server, or
+point `baseUrl` at your own proxy that adds the key.
 
 ## Quick start
 
@@ -247,9 +250,9 @@ Each item lists every market's ask in `markets` and bid in `buyOrders`, with
 `bestAsk` and `bestBid`. Items without a servable quote are left out. The response
 is large; runtimes with a built-in `fetch` request and decode gzip themselves, so
 the SDK sets no `Accept-Encoding` header. While no current snapshot exists, the API
-answers 503 with `Retry-After`. A GET retries after that many seconds when they fit
-within `retry.maxDelayMs`; a longer `Retry-After` is not retried, and the
-`ServerError` reports it as `rateLimit.retryAfterSeconds`.
+answers 503 with `Retry-After`, which is retried as described under
+[Retries and timeouts](#retries-and-timeouts); the `ServerError` reports it as
+`rateLimit.retryAfterSeconds`.
 `latestAll({ game, currency })` serves the snapshot in another currency, with its
 own `ETag` for each currency, so keep one `ifNoneMatch` value per currency.
 `latestAll({ game, include: "priceLevels" })` adds `priceSince`, `previousPrice`
@@ -316,8 +319,6 @@ const client = new SkinpricerClient({
   webSocket: (url, headers) => new WebSocket(url, { headers }),
 });
 ```
-
-Browsers cannot send the key on a WebSocket, so stream from a server.
 
 ## Daily sales file
 
@@ -394,7 +395,7 @@ build the API answers 503 with `Retry-After`, which arrives as a `ServerError`.
 const client = new SkinpricerClient({
   apiKey: "sk_live_...", // required
   baseUrl: "https://pricing.skinpricer.com/v1", // default
-  timeoutMs: 30_000, // per-request timeout
+  timeoutMs: 30_000, // per attempt, including the body download
   authScheme: "Bearer", // or 'ApiKey'
   retry: { maxRetries: 2 }, // or `false` to disable
   headers: { "X-Tenant": "acme" }, // extra headers (Authorization is not overridable)
@@ -405,24 +406,26 @@ const client = new SkinpricerClient({
 
 ## Resources
 
-| Namespace                | Methods                                               |
-| ------------------------ | ----------------------------------------------------- |
-| `client.pricing`         | `get`, `listings`                                     |
-| `client.history`         | `get`, `byMarket`                                     |
-| `client.nbbo`            | `get`, `depth`                                        |
-| `client.aggregations`    | `minPrices`, `maxOrders`                              |
-| `client.items`           | `search`, `all`                                       |
-| `client.status`          | `freshness`, `marketLatency`                          |
-| `client.arbitrage`       | `opportunities`                                       |
-| `client.recommendations` | `get`                                                 |
-| `client.marketAnalytics` | `get`                                                 |
-| `client.attributePrices` | `latest`, `history`                                   |
-| `client.buff163`         | `latest`, `history`                                   |
-| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`         |
-| `client.markets`         | `health`                                              |
-| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`           |
-| `client.prices`          | `latestAll`, `rolling`, `changes`, `stream`, `mirror` |
-| `client.sales`           | `daily`                                               |
+| Namespace                | Methods                                                  |
+| ------------------------ | -------------------------------------------------------- |
+| `client.pricing`         | `get`, `listings`                                        |
+| `client.history`         | `get`, `byMarket`                                        |
+| `client.nbbo`            | `get`, `depth`                                           |
+| `client.aggregations`    | `minPrices`, `maxOrders`, `minPricesAll`, `maxOrdersAll` |
+| `client.items`           | `search`, `searchEach`, `all`                            |
+| `client.status`          | `freshness`, `marketLatency`                             |
+| `client.arbitrage`       | `opportunities`                                          |
+| `client.recommendations` | `get`                                                    |
+| `client.marketAnalytics` | `get`                                                    |
+| `client.attributePrices` | `latest`, `latestEach`, `history`                        |
+| `client.buff163`         | `latest`, `latestEach`, `history`                        |
+| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`            |
+| `client.markets`         | `health`                                                 |
+| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`              |
+| `client.prices`          | `latestAll`, `rolling`, `changes`, `stream`, `mirror`    |
+| `client.sales`           | `daily`                                                  |
+
+`client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
 Response fields are camelCase (`marketHashName`, `updatedAt`). The API no longer
 sends the snake_case aliases (`market_hash_name`, `updated_at`) that SDK 0.5.0
@@ -475,7 +478,32 @@ const meta = getMeta(nbbo);
 console.log(meta?.rateLimit.remaining, meta?.rateLimit.resetSeconds);
 ```
 
-## Cancellation & timeouts
+## Retries and timeouts
+
+By default the client retries a GET request after a network error, a timeout, a 429
+or a 5xx, up to `retry.maxRetries` times (default 2) with exponential backoff capped
+at `retry.maxDelayMs` (default 8,000 ms). When the response sends `Retry-After`, the
+retry waits that long instead, unless `retry.respectRetryAfter` is `false`. A
+`Retry-After` longer than `retry.maxDelayMs` ends the retries, and the call throws
+the error at once. Other methods, such as the POST behind `history.batch()`, are
+retried only when `retry.retryOnMethods` includes them.
+
+`timeoutMs` (default 30,000 ms) limits each attempt, from sending the request until
+the whole body has been downloaded and parsed, and a timed-out attempt is retried
+from the start. A call can therefore take up to `maxRetries + 1` times `timeoutMs`
+plus the backoff, not counting time spent in `autoThrottle` waits or hooks. The
+large downloads, `prices.latestAll()`, `prices.rolling()` and `sales.daily()`, can
+run past 30 seconds on a slow connection and then download again from the start, so
+give them a larger `timeoutMs`:
+
+```ts
+const latest = await client.prices.latestAll(
+  { game: "cs2" },
+  { timeoutMs: 120_000 },
+);
+```
+
+Pass an `AbortSignal` to cancel a call, including its retries:
 
 ```ts
 const controller = new AbortController();
@@ -545,25 +573,10 @@ const client = new SkinpricerClient({
 });
 ```
 
-## Local verification
+## Contributing
 
-Run the same checks before opening a pull request. Tests use one worker to keep
-memory use bounded. The GitHub workflow runs only when started manually.
-
-```bash
-pnpm install --frozen-lockfile
-pnpm lint
-pnpm typecheck
-pnpm exec vitest run --coverage --maxWorkers=1 --minWorkers=1 --no-file-parallelism
-pnpm build
-pnpm test:dist
-pnpm check:package
-```
-
-`pnpm test:dist` loads the built `dist/index.js` and `dist/index.cjs` and checks
-that importing only `centsToUsd` bundles to under 1 KB. Run the tests on the lowest
-supported Node.js version (18.17) and on the current LTS, because the runtimes
-differ, for example in how `DecompressionStream` handles gzip data.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run before opening a pull
+request.
 
 ## License
 
