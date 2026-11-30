@@ -33,11 +33,11 @@ function setup(responses: MockResponseInit | MockResponseInit[]) {
   return { client, mock };
 }
 
-/** NDJSON of `{"i":n}` rows padded to exactly `length` bytes. */
+/** NDJSON of `{"i":n}` rows and one long line, exactly `length` bytes. */
 function paddedNdjson(length: number): string {
   const lines: string[] = [];
   let size = 0;
-  for (let i = 0; size < length - 1000; i += 1) {
+  for (let i = 0; size < length - 200_000; i += 1) {
     const line = `${JSON.stringify({ i })}\n`;
     lines.push(line);
     size += line.length;
@@ -117,6 +117,23 @@ describe("prices.rolling", () => {
     const file = await client.prices.rolling({ game: "cs2" });
     expect(file.rows).toHaveLength(4);
     expect(file.rows[3]).toEqual({ itemName: "Süd" });
+  });
+
+  it("drops a byte order mark only at the start of the file", async () => {
+    const { client } = setup({
+      bytes: gzipSync(`\uFEFF${fixture}`),
+      headers: fileHeaders,
+    });
+    const file = await client.prices.rolling({ game: "cs2" });
+    expect(file.rows).toHaveLength(3);
+
+    const later = setup({
+      bytes: Buffer.concat([gzipSync(fixture), gzipSync("\uFEFF{}\n")]),
+      headers: fileHeaders,
+    });
+    await expect(
+      later.client.prices.rolling({ game: "cs2" }),
+    ).rejects.toMatchObject({ name: "ParseError", responseBody: "\uFEFF{}" });
   });
 
   it("reads a body the fetch has already decompressed", async () => {

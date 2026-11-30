@@ -22,17 +22,33 @@ function byteStream(
   });
 }
 
-function concat(head: Uint8Array, tail: Uint8Array): Uint8Array {
-  const out = new Uint8Array(head.length + tail.length);
-  out.set(head);
-  out.set(tail, head.length);
+function concat(parts: Uint8Array[]): Uint8Array {
+  if (parts.length === 1) return parts[0] as Uint8Array;
+  const out = new Uint8Array(
+    parts.reduce((size, part) => size + part.length, 0),
+  );
+  let at = 0;
+  for (const part of parts) {
+    out.set(part, at);
+    at += part.length;
+  }
   return out;
 }
 
-interface Lines<T> {
-  rows: T[];
+const utf8 = new TextDecoder("utf-8", { ignoreBOM: true });
+
+interface LineState {
   /** The bytes after the last newline, carried into the next member. */
-  rest: Uint8Array;
+  rest: Uint8Array[];
+  /** Whether text was decoded already, so a byte order mark is not leading. */
+  started: boolean;
+}
+
+function decode(bytes: Uint8Array, state: LineState): string {
+  const text = utf8.decode(bytes);
+  if (state.started) return text;
+  state.started = true;
+  return text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
 }
 
 /** Parses each complete line of the stream, holding one chunk at a time. */
@@ -40,32 +56,32 @@ async function parseLines<T>(
   stream: ReadableStream<Uint8Array>,
   parse: (line: string) => T,
   signal: AbortSignal,
-  rest: Uint8Array,
-): Promise<Lines<T>> {
+  from: LineState,
+): Promise<{ rows: T[]; state: LineState }> {
   const reader = stream.getReader();
-  const decoder = new TextDecoder();
+  const state = { rest: [...from.rest], started: from.started };
   const rows: T[] = [];
   try {
     for (;;) {
       signal.throwIfAborted();
       const { done, value } = await reader.read();
       if (done) break;
-      const chunk = rest.length === 0 ? value : concat(rest, value);
-      const end = chunk.lastIndexOf(0x0a);
+      const end = value.lastIndexOf(0x0a);
       if (end < 0) {
-        rest = chunk;
+        state.rest.push(value);
         continue;
       }
-      for (const line of decoder.decode(chunk.subarray(0, end)).split("\n"))
+      state.rest.push(value.subarray(0, end));
+      for (const line of decode(concat(state.rest), state).split("\n"))
         if (line.length > 0) rows.push(parse(line));
-      rest = chunk.subarray(end + 1);
+      state.rest = end + 1 < value.length ? [value.subarray(end + 1)] : [];
     }
   } catch (error) {
     reader.cancel().catch(() => {});
     throw error;
   }
   signal.throwIfAborted();
-  return { rows, rest };
+  return { rows, state };
 }
 
 /** Reads a gzip (or already decompressed) NDJSON body into its rows. */
@@ -90,11 +106,11 @@ export async function readNdjsonRows<T>(
   };
   const bytes = new Uint8Array(await response.arrayBuffer());
   const rows: T[] = [];
-  let rest: Uint8Array = new Uint8Array(0);
+  let state: LineState = { rest: [], started: false };
   const read = async (stream: ReadableStream<Uint8Array>) => {
-    const lines = await parseLines(stream, parse, signal, rest);
+    const lines = await parseLines(stream, parse, signal, state);
     for (const row of lines.rows) rows.push(row);
-    rest = lines.rest;
+    state = lines.state;
   };
 
   if (!isGzip(bytes, 0)) {
@@ -127,6 +143,7 @@ export async function readNdjsonRows<T>(
       }
     }
   }
-  if (rest.length > 0) rows.push(parse(new TextDecoder().decode(rest)));
+  const last = decode(concat(state.rest), state);
+  if (last.length > 0) rows.push(parse(last));
   return rows;
 }
