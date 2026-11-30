@@ -8,6 +8,7 @@ import type {
   SchemaSnapshotResponse,
 } from "../types/schema";
 import { encodePathSegment } from "../utils/url";
+import { paginate } from "./paginate";
 import { BaseResource } from "./resource";
 
 /** Item catalog snapshots, single-item lookup, and incremental changes. */
@@ -63,13 +64,13 @@ export class SchemaResource extends BaseResource {
     params: SchemaChangesParams,
     options?: RequestOptions,
   ): AsyncGenerator<SchemaItem> {
-    let cursor = params.cursor;
-    for (;;) {
-      const response = await this.changes({ ...params, cursor }, options);
-      for (const item of response.items) yield item;
-      const next = response.nextCursor;
-      if (!response.hasMore || next === null || next === cursor) return;
-      cursor = next;
-    }
+    yield* paginate(params.cursor, async (cursor) => {
+      const res = await this.changes({ ...params, cursor }, options);
+      const next = res.nextCursor;
+      return {
+        items: res.items,
+        next: !res.hasMore || next === cursor ? null : next,
+      };
+    });
   }
 }

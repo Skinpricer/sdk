@@ -6,6 +6,7 @@ import type {
   Buff163HistoryParams,
   Buff163LatestParams,
 } from "../types/attribute-prices";
+import { paginate } from "./paginate";
 import { BaseResource } from "./resource";
 
 /** Buff163-specific attribute bucket prices. */
@@ -61,15 +62,10 @@ export class Buff163Resource extends BaseResource {
     params: Buff163LatestParams = {},
     options?: RequestOptions,
   ): AsyncGenerator<AttributePriceItem> {
-    let cursor = params.cursor;
-    for (;;) {
+    yield* paginate(params.cursor, async (cursor) => {
       const res = await this.latest({ ...params, cursor }, options);
-      for (const item of res.items) {
-        yield item;
-      }
       const next = res.nextCursor;
-      if (next === null || next === cursor) return;
-      cursor = next;
-    }
+      return { items: res.items, next: next === cursor ? null : next };
+    });
   }
 }

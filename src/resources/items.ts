@@ -5,6 +5,7 @@ import type {
   ItemSearchParams,
 } from "../types/items";
 import type { CurrentPriceResponse } from "../types/pricing";
+import { paginate } from "./paginate";
 import { BaseResource } from "./resource";
 
 /** Item discovery / search. */
@@ -34,16 +35,14 @@ export class ItemSearchResource extends BaseResource {
     params: ItemSearchParams = {},
     options?: RequestOptions,
   ): AsyncGenerator<CurrentPriceResponse> {
-    let page = params.page ?? 1;
-    for (;;) {
+    yield* paginate(params.page ?? 1, async (page) => {
       const res = await this.search({ ...params, page }, options);
-      for (const item of res.data) {
-        yield item;
-      }
       const next = res.pagination.nextPage;
-      if (next === null || next <= page) return;
-      page = next;
-    }
+      return {
+        items: res.data,
+        next: next !== null && next > page ? next : null,
+      };
+    });
   }
 }
 

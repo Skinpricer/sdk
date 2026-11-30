@@ -10,7 +10,7 @@ import type {
 import { encodePathSegment } from "../utils/url";
 import { BaseResource } from "./resource";
 
-function historyQuery(params: GamePriceHistoryParams) {
+function historyQuery(params: GamePriceHistoryParams = {}) {
   return {
     from: params.from,
     to: params.to,
@@ -24,11 +24,13 @@ function historyQuery(params: GamePriceHistoryParams) {
 }
 
 /** Historical price series for an item. */
-export class HistoryResource extends BaseResource {
+export class HistoryResource<
+  P extends PriceHistoryParams = PriceHistoryParams,
+> extends BaseResource {
   /** `GET /v1/pricing/:marketHashName/history` — aggregated time series. */
   get(
     marketHashName: string,
-    params: PriceHistoryParams = {},
+    params?: P,
     options?: RequestOptions,
   ): Promise<PriceHistoryResponse> {
     return this.call<PriceHistoryResponse>(
@@ -44,7 +46,7 @@ export class HistoryResource extends BaseResource {
   /** `GET /v1/pricing/:marketHashName/history/markets` — per-market series. */
   byMarket(
     marketHashName: string,
-    params: Omit<PriceHistoryParams, "basis"> = {},
+    params?: Omit<P, "basis">,
     options?: RequestOptions,
   ): Promise<PriceHistoryByMarketResponse> {
     return this.call<PriceHistoryByMarketResponse>(
@@ -59,23 +61,7 @@ export class HistoryResource extends BaseResource {
 }
 
 /** Game-scoped history, which adds `currency` and the batch read. */
-export class GameHistoryResource extends HistoryResource {
-  override get(
-    marketHashName: string,
-    params: GamePriceHistoryParams = {},
-    options?: RequestOptions,
-  ): Promise<PriceHistoryResponse> {
-    return super.get(marketHashName, params, options);
-  }
-
-  override byMarket(
-    marketHashName: string,
-    params: Omit<GamePriceHistoryParams, "basis"> = {},
-    options?: RequestOptions,
-  ): Promise<PriceHistoryByMarketResponse> {
-    return super.byMarket(marketHashName, params, options);
-  }
-
+export class GameHistoryResource extends HistoryResource<GamePriceHistoryParams> {
   /**
    * `POST /v2/pricing/history/batch` — the aggregate series of {@link get} for
    * up to 100 items. Entries that do not resolve are listed in `errors` and

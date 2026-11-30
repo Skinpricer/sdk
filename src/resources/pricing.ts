@@ -9,16 +9,18 @@ import type {
 import { encodePathSegment } from "../utils/url";
 import { BaseResource } from "./resource";
 
-function currentPriceQuery(params: GameCurrentPriceParams) {
+function currentPriceQuery(params: GameCurrentPriceParams = {}) {
   return { markets: params.markets, currency: params.currency };
 }
 
 /** Current cross-market pricing for a single item. */
-export class PricingResource extends BaseResource {
+export class PricingResource<
+  P extends CurrentPriceParams = CurrentPriceParams,
+> extends BaseResource {
   /** `GET /v1/pricing/:marketHashName` — full cross-market pricing snapshot. */
   get(
     marketHashName: string,
-    params: CurrentPriceParams = {},
+    params?: P,
     options?: RequestOptions,
   ): Promise<CurrentPriceResponse> {
     return this.call<CurrentPriceResponse>(
@@ -45,16 +47,5 @@ export class PricingResource extends BaseResource {
       },
       options,
     );
-  }
-}
-
-/** Game-scoped pricing, which adds `currency` to {@link get}. */
-export class GamePricingResource extends PricingResource {
-  override get(
-    marketHashName: string,
-    params: GameCurrentPriceParams = {},
-    options?: RequestOptions,
-  ): Promise<CurrentPriceResponse> {
-    return super.get(marketHashName, params, options);
   }
 }
