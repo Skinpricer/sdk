@@ -43,7 +43,11 @@ export function formatUsd(
   options: FormatUsdOptions = {},
 ): string {
   const { currency = "USD", locale = "en-US" } = options;
-  return new Intl.NumberFormat(locale, { style: "currency", currency }).format(
-    cents / 10 ** minorUnitDigits(currency, locale),
-  );
+  const wholeUnits = currency.toUpperCase() in MINOR_UNIT_DIGITS_EXCEPTIONS;
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    // Older ICU versions show these currencies with 2 decimals.
+    ...(wholeUnits && { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
+  }).format(cents / 10 ** minorUnitDigits(currency, locale));
 }

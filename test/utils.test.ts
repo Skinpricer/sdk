@@ -26,6 +26,8 @@ describe("money", () => {
     expect(formatUsd(1550, { currency: "EUR" })).toBe("€15.50");
     expect(formatUsd(150000, { currency: "IDR" })).toBe("IDR\u00a01,500");
     expect(formatUsd(150000, { currency: "idr" })).toBe("IDR\u00a01,500");
+    expect(formatUsd(150000, { currency: "COP" })).toBe("COP\u00a01,500");
+    expect(formatUsd(150000, { currency: "HUF" })).toBe("HUF\u00a01,500");
   });
 
   it("uses the API's minor unit digits for every currency", () => {
@@ -84,9 +86,13 @@ describe("money", () => {
         currency,
       }).resolvedOptions().maximumFractionDigits;
       expect(minorUnitDigits(currency), currency).toBe(digits);
-      expect(MINOR_UNIT_DIGITS_EXCEPTIONS[currency], currency).toBe(
-        intlDigits === digits ? undefined : digits,
-      );
+      expect(
+        MINOR_UNIT_DIGITS_EXCEPTIONS[currency] ?? intlDigits,
+        currency,
+      ).toBe(digits);
+    }
+    for (const currency of Object.keys(MINOR_UNIT_DIGITS_EXCEPTIONS)) {
+      expect(apiDigits, currency).toHaveProperty(currency);
     }
   });
 });
