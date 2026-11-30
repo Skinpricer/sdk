@@ -155,6 +155,49 @@ describe("errorFromResponse — custom envelope and odd bodies", () => {
     expect(err.message).toBe("No feature access");
   });
 
+  it("maps a FEATURE_NOT_AVAILABLE 403 to FeatureNotAvailableError whatever the message", () => {
+    for (const message of [
+      "Sales history requires a Pro or Enterprise API key",
+      "Your current plan (Developer) does not include access to this feature (feature:liquidity_metrics).",
+      "Upgrade required",
+    ]) {
+      const err = errorFromResponse({
+        status: 403,
+        body: {
+          success: false,
+          error: {
+            code: "FEATURE_NOT_AVAILABLE",
+            message,
+            details: "Forbidden",
+            statusCode: 403,
+          },
+        },
+        meta: meta(),
+      });
+      expect(err).toBeInstanceOf(FeatureNotAvailableError);
+      expect(err.code).toBe("FEATURE_NOT_AVAILABLE");
+      expect(err.message).toBe(message);
+    }
+  });
+
+  it("still maps the old FORBIDDEN plan gate 403 to FeatureNotAvailableError", () => {
+    const err = errorFromResponse({
+      status: 403,
+      body: {
+        success: false,
+        error: {
+          code: "FORBIDDEN",
+          message:
+            "Your current plan (Developer) does not include access to this feature (feature:liquidity_metrics).",
+          statusCode: 403,
+        },
+      },
+      meta: meta(),
+    });
+    expect(err).toBeInstanceOf(FeatureNotAvailableError);
+    expect(err.code).toBe("FORBIDDEN");
+  });
+
   it("lists the envelope's validation details and its requestId", () => {
     const err = errorFromResponse({
       status: 400,
