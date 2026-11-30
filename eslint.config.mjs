@@ -28,4 +28,10 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "off",
     },
   },
+  {
+    files: ["test/dist/**/*.mjs"],
+    languageOptions: {
+      globals: { process: "readonly", Response: "readonly", URL: "readonly" },
+    },
+  },
 );
