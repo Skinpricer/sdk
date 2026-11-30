@@ -10,6 +10,7 @@ import {
   type LatestPriceItem,
   type LatestPricesLink,
   type LatestPricesResponse,
+  type LatestPricesStreamMessage,
   type WebSocketEventLike,
   type WebSocketLike,
 } from "../../src";
@@ -27,12 +28,11 @@ interface Chain {
   links: Record<"all" | "filtered" | "asks", LatestPricesLink[]>;
 }
 
-const chain = JSON.parse(
-  readFileSync(
-    new URL("../fixtures/latest-prices-chain.json", import.meta.url),
-    "utf8",
-  ),
-) as Chain;
+const chainJson = readFileSync(
+  new URL("../fixtures/latest-prices-chain.json", import.meta.url),
+  "utf8",
+);
+const chain = JSON.parse(chainJson) as Chain;
 const lastLink = (links: LatestPricesLink[]) =>
   links[links.length - 1] as LatestPricesLink;
 
@@ -250,6 +250,20 @@ describe("prices.mirror", () => {
     expect(mirror.cursor).toBe(lastLink(chain.links.all).to);
     // Only the time fields kept their value as of each point's last change.
     expect(withoutTimes(replayed)).not.toEqual(replayed);
+  });
+
+  it("replays the recorded links read as stream messages", () => {
+    const { links } = JSON.parse(chainJson) as {
+      links: { all: LatestPricesStreamMessage[] };
+    };
+    const { client } = setup({ json: {} });
+    const mirror = client.prices.mirror({ game: "cs2" });
+    mirror.load(chain.first, chain.etag);
+    for (const message of links.all) {
+      expect(message.type).toBe("link");
+      if (message.type === "link") expect(mirror.apply(message)).toBe(true);
+    }
+    expect(comparable(mirror.toSnapshot())).toEqual(comparable(chain.last));
   });
 
   it("holds only what a filter selects", () => {

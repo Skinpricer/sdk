@@ -2,6 +2,8 @@ import { expectTypeOf } from "vitest";
 import type {
   AggregatePriceData,
   ArbitrageOpportunity,
+  AttributeHistoryPoint,
+  AttributePriceBucket,
   ArbitrageQuote,
   BestPrice,
   BuyerCostStatus,
@@ -27,12 +29,17 @@ import type {
   MarketFreshness,
   MarketMinPrice,
   LatestPriceItem,
+  LatestPricesLink,
+  LatestPricesStreamMessage,
+  ListingSticker,
   MarketAskPricePoint,
   MarketPricePoint,
   NbboBestPrice,
   NbboResponse,
   PriceHistoryPoint,
+  PricingListingsResponse,
   RecommendationResponse,
+  SchemaItem,
 } from "../../src";
 
 expectTypeOf<NbboBestPrice>().toHaveProperty("updatedAt");
@@ -468,3 +475,214 @@ const nbboDepth = {
   calculatedAt: "2026-11-26T07:02:00.000Z",
 } satisfies NbboDepthResponse;
 expectTypeOf(nbboDepth).toMatchTypeOf<NbboDepthResponse>();
+const listings: PricingListingsResponse = {
+  marketHashName: "AK-47 | Redline (Field-Tested)",
+  canonicalItemId: "cm0000001",
+  totalListings: 214,
+  sampledListings: 2,
+  floatCoverage: {
+    coverage: "partial",
+    sampledListings: 2,
+    listingsWithFloat: 1,
+    marketsWithFloat: ["csfloat"],
+    marketsWithoutFloat: ["buff163"],
+  },
+  floatSummary: {
+    observed: 0.2412,
+    itemMin: 0.1,
+    itemMax: 0.7,
+    observedSource: {
+      market: "csfloat",
+      price: 3120,
+      fetchedAt: "2026-11-30T10:02:11.000Z",
+      isStale: false,
+    },
+  },
+  listings: [
+    {
+      listingId: "812345678901",
+      market: "csfloat",
+      price: 3120,
+      currency: "USD",
+      originalPriceCents: null,
+      originalCurrency: null,
+      floatValue: 0.2412,
+      paintSeed: 661,
+      paintIndex: 282,
+      inspectLink: null,
+      listingUrl: "https://csfloat.com/item/812345678901",
+      stickers: [
+        { name: "Sticker | Crown (Foil)", slot: 0, wear: 0 },
+        { name: "Sticker | Crown (Foil)", slot: 1 },
+      ],
+      charms: [{ name: "Charm | Lil' Whiskers", slot: 0, pattern: 1203 }],
+      stickerValue: {
+        totalCents: 82400,
+        scrapedTotalCents: 0,
+        partial: false,
+        craftTags: ["foil"],
+        slots: [
+          {
+            slot: 0,
+            name: "Sticker | Crown (Foil)",
+            canonicalItemId: "cm0000002",
+            wear: 0,
+            scraped: false,
+            status: "priced",
+            price: 41200,
+            market: "csfloat",
+            quoteAgeSeconds: 95,
+          },
+          {
+            slot: 1,
+            name: "Sticker | Crown (Foil)",
+            canonicalItemId: "cm0000002",
+            wear: null,
+            scraped: false,
+            status: "priced",
+            price: 41200,
+            market: "csfloat",
+            quoteAgeSeconds: 95,
+          },
+        ],
+      },
+      isStatTrak: false,
+      fetchedAt: "2026-11-30T10:02:11.000Z",
+      isStale: false,
+      priceKind: "listing",
+      purchasable: true,
+    },
+    {
+      listingId: null,
+      market: "buff163",
+      price: 2985,
+      currency: "USD",
+      originalPriceCents: 21500,
+      originalCurrency: "CNY",
+      floatValue: null,
+      paintSeed: null,
+      paintIndex: null,
+      inspectLink: null,
+      listingUrl: null,
+      stickers: [],
+      charms: [],
+      stickerValue: null,
+      isStatTrak: false,
+      fetchedAt: "2026-11-30T09:58:40.000Z",
+      isStale: false,
+      priceKind: "ask",
+      purchasable: true,
+    },
+  ],
+  tierListings: [],
+  calculatedAt: "2026-11-30T10:03:00.000Z",
+};
+expectTypeOf(listings.listings[0]!.stickers).toEqualTypeOf<ListingSticker[]>();
+expectTypeOf<ListingSticker["wear"]>().toEqualTypeOf<
+  number | null | undefined
+>();
+expectTypeOf(listings.tierListings[0]!.tierLevel).toEqualTypeOf<number>();
+
+const liquidity: Pick<
+  LiquidityResponse,
+  | "medianTimeToSellHours"
+  | "p90TimeToSellHours"
+  | "medianTimeToSellMinutes"
+  | "p90TimeToSellMinutes"
+  | "metrics"
+  | "salesEvidence"
+> = {
+  medianTimeToSellHours: 0,
+  p90TimeToSellHours: 1.38,
+  medianTimeToSellMinutes: 26,
+  p90TimeToSellMinutes: 83,
+  metrics: [
+    {
+      market: "buff163",
+      salesPerDay: 41.2,
+      activeListings: 318,
+      bestAskUsdCents: 63,
+      originalPriceCents: 450,
+      originalCurrency: "CNY",
+      referenceAskUsdCents: 62,
+      medianTimeToSellHours: 617.6,
+      p90TimeToSellHours: 621.9,
+      medianTimeToSellMinutes: 37056,
+      p90TimeToSellMinutes: 37314,
+      salesDataAgeMinutes: 12,
+      listingsDataAgeMinutes: 4,
+    },
+  ],
+  salesEvidence: {
+    version: "sale_evidence_v1",
+    cash: [
+      {
+        market: "csfloat",
+        status: "partial",
+        lane: "csfloat_sales",
+        kind: "sale",
+        observedCount: 7,
+        observedUnit: "sales",
+        observedBasis: "lower_bound",
+        salesPer24h: null,
+        windowFrom: "2026-11-29T10:00:00.000Z",
+        windowTo: "2026-11-30T10:00:00.000Z",
+        receivedAt: "2026-11-30T09:55:00.000Z",
+        limitations: ["coverage_not_exhaustive"],
+      },
+    ],
+    steamWallet: [],
+  },
+};
+expectTypeOf(liquidity.salesEvidence).toEqualTypeOf<
+  LiquidityResponse["salesEvidence"]
+>();
+
+const bucket: Pick<AttributePriceBucket, "sourceUpdatedAt" | "isStale"> = {
+  sourceUpdatedAt: "2026-11-30T09:40:00.000Z",
+  isStale: false,
+};
+expectTypeOf(bucket.isStale).toEqualTypeOf<boolean>();
+expectTypeOf<AttributeHistoryPoint["avgAskBasis"]>().toEqualTypeOf<
+  "listing_mean" | "lowest_ask" | "mixed" | null
+>();
+
+const schemaItem: SchemaItem = {
+  id: "cm0000003",
+  marketHashName: "★ Karambit | Doppler (Factory New)",
+  slug: "karambit-doppler-factory-new",
+  category: "knife",
+  paintIndex: "418",
+  paintIndexes: ["418", "1482"],
+  image: "https://images.example.com/cm0000003.png",
+  imageSizes: {
+    "128": "https://images.example.com/cm0000003-128.webp",
+    "256": "https://images.example.com/cm0000003-256.webp",
+    "512": "https://images.example.com/cm0000003-512.webp",
+  },
+  ids: { csfloat: "karambit-doppler-factory-new" },
+};
+expectTypeOf(schemaItem.paintIndexes).toEqualTypeOf<string[] | undefined>();
+
+const streamMessages: LatestPricesStreamMessage[] = [
+  {
+    type: "hello",
+    game: "cs2",
+    since: "6a8dd6cd12708edcc315476ecd91da07",
+    head: "b08ed69c050a6735cb597a11c1d98077",
+    retentionSeconds: 3600,
+    filter: {
+      markets: ["buff163", "csfloat"],
+      items: 15,
+      sides: null,
+      best: false,
+    },
+  },
+  { type: "reset", game: "cs2", reason: "cursor_unknown" },
+];
+for (const message of streamMessages) {
+  if (message.type === "link")
+    expectTypeOf(message).toEqualTypeOf<LatestPricesLink>();
+  else if (message.type === "reset") expectTypeOf(message.reason).toBeString();
+  else expectTypeOf(message.filter.items).toEqualTypeOf<number | null>();
+}
