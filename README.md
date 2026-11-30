@@ -94,7 +94,9 @@ price.fx; // { base: "USD", quote: "EUR", rate: 0.9127, minorUnitDigits: 2, ... 
 `minorUnitDigits` is 2 for most currencies, 0 for JPY, KRW, VND and CLP, and 3 for
 KWD. Fields named in USD, such as `withdrawalFlatUsdCents`, stay USD cents, and
 `originalPriceCents` keeps the venue's own amount. The SDK does not convert prices
-itself. The default client's v1 routes do not take `currency`.
+itself. The default client's v1 routes do not take `currency`. To display a
+converted amount, pass its currency to `formatUsd(amount, { currency: price.fx.quote })`,
+which divides by the currency's minor unit; `centsToUsd` is for USD cents only.
 
 Pricing `buyOrders[]` entries can report `quoteSize: null` and `totalQuantity: null`
 when a source publishes a best bid without its size. Null means the quantity is
