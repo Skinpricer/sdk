@@ -83,7 +83,7 @@ function extractErrorFields(body: unknown, status: number): ExtractedError {
   return { message: defaultMessage(status) };
 }
 
-// The API's plan gate answers 403 without a code; match its message.
+// The API's plan gate answers 403 without a feature-specific code; match its message.
 function isPlanFeatureGate(message: string): boolean {
   return /does not include access to this feature/.test(message);
 }
