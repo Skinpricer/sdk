@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   getMeta,
   ParseError,
@@ -33,7 +33,27 @@ function setup(responses: MockResponseInit | MockResponseInit[]) {
   return { client, mock };
 }
 
+/** NDJSON of `{"i":n}` rows and one long line, exactly `length` bytes. */
+function paddedNdjson(length: number): string {
+  const lines: string[] = [];
+  let size = 0;
+  for (let i = 0; size < length - 200_000; i += 1) {
+    const line = `${JSON.stringify({ i })}\n`;
+    lines.push(line);
+    size += line.length;
+  }
+  const last = `{"pad":""}\n`;
+  lines.push(
+    last.replace('""', `"${"x".repeat(length - size - last.length)}"`),
+  );
+  return lines.join("");
+}
+
 describe("prices.rolling", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("downloads, decompresses and parses the file", async () => {
     const { client, mock } = setup({
       bytes: gzipSync(fixture),
@@ -82,6 +102,38 @@ describe("prices.rolling", () => {
       "youpin",
       "steamcommunity",
     ]);
+  });
+
+  it("reads a line split across two gzip members", async () => {
+    const text = Buffer.from(`${fixture}{"itemName":"Süd"}\n`);
+    const cut = text.indexOf("ü") + 1;
+    const { client } = setup({
+      bytes: Buffer.concat([
+        gzipSync(text.subarray(0, cut)),
+        gzipSync(text.subarray(cut)),
+      ]),
+      headers: fileHeaders,
+    });
+    const file = await client.prices.rolling({ game: "cs2" });
+    expect(file.rows).toHaveLength(4);
+    expect(file.rows[3]).toEqual({ itemName: "Süd" });
+  });
+
+  it("drops a byte order mark only at the start of the file", async () => {
+    const { client } = setup({
+      bytes: gzipSync(`\uFEFF${fixture}`),
+      headers: fileHeaders,
+    });
+    const file = await client.prices.rolling({ game: "cs2" });
+    expect(file.rows).toHaveLength(3);
+
+    const later = setup({
+      bytes: Buffer.concat([gzipSync(fixture), gzipSync("\uFEFF{}\n")]),
+      headers: fileHeaders,
+    });
+    await expect(
+      later.client.prices.rolling({ game: "cs2" }),
+    ).rejects.toMatchObject({ name: "ParseError", responseBody: "\uFEFF{}" });
   });
 
   it("reads a body the fetch has already decompressed", async () => {
@@ -140,5 +192,64 @@ describe("prices.rolling", () => {
     await expect(client.prices.rolling({ game: "cs2" })).rejects.toBeInstanceOf(
       ParseError,
     );
+  });
+
+  it("throws a ParseError that carries the line and request id", async () => {
+    const { client } = setup({
+      bytes: gzipSync(`${fixture}{"game":\n`),
+      headers: { ...fileHeaders, "x-request-id": "req-1" },
+    });
+    const error = await client.prices
+      .rolling({ game: "cs2" })
+      .catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(ParseError);
+    expect(error).toMatchObject({
+      message: "Failed to parse a rolling statistics file line.",
+      status: 200,
+      responseBody: '{"game":',
+      requestId: "req-1",
+    });
+  });
+
+  it("skips a gzip header sequence inside a member", async () => {
+    // The trailer stores the length 0x00088b1f as 1f 8b 08 00.
+    const text = paddedNdjson(0x88b1f);
+    const member = gzipSync(text);
+    expect(member.subarray(-4)).toEqual(Buffer.from([0x1f, 0x8b, 0x08, 0x00]));
+    const { client } = setup({
+      bytes: Buffer.concat([member, gzipSync(fixture)]),
+      headers: fileHeaders,
+    });
+    const file = await client.prices.rolling({ game: "cs2" });
+    const lines = text.trim().split("\n").length;
+    expect(file.rows).toHaveLength(lines + 3);
+    expect(file.rows[0]).toEqual({ i: 0 });
+    expect(file.rows[lines]).toMatchObject({ market: "csfloat" });
+  });
+
+  it("rejects with the abort reason when aborted during decoding", async () => {
+    const controller = new AbortController();
+    const reason = new Error("stop");
+    let members = 0;
+    const Native = globalThis.DecompressionStream;
+    vi.stubGlobal(
+      "DecompressionStream",
+      class extends Native {
+        constructor(format: CompressionFormat) {
+          super(format);
+          members += 1;
+          if (members === 2) controller.abort(reason);
+        }
+      },
+    );
+    const lines = fixture.split(/(?<=\n)/);
+    const { client } = setup({
+      bytes: Buffer.concat(lines.map((line) => gzipSync(line))),
+      headers: fileHeaders,
+    });
+    await expect(
+      client.prices.rolling({ game: "cs2" }, { signal: controller.signal }),
+    ).rejects.toBe(reason);
+    expect(members).toBe(2);
   });
 });
