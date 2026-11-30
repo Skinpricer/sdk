@@ -10,6 +10,7 @@ export interface SkinpricerErrorOptions {
 }
 
 export class SkinpricerError extends Error {
+  override name = "SkinpricerError";
   readonly status?: number;
   readonly code?: string;
   readonly requestId: string | null;
@@ -21,7 +22,6 @@ export class SkinpricerError extends Error {
       message,
       options.cause !== undefined ? { cause: options.cause } : undefined,
     );
-    this.name = new.target.name;
     this.status = options.status;
     this.code = options.code;
     this.requestId = options.requestId ?? null;

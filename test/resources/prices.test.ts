@@ -123,7 +123,7 @@ describe("prices.latestAll", () => {
     );
   });
 
-  it("retries a 503 after its Retry-After, within the retry delay cap", async () => {
+  it("does not retry a 503 whose Retry-After exceeds the retry delay cap", async () => {
     const onRetry = vi.fn();
     const mock = createMockFetch([
       {
@@ -139,15 +139,11 @@ describe("prices.latestAll", () => {
       retry: { maxRetries: 1, baseDelayMs: 0, maxDelayMs: 5 },
       hooks: { onRetry },
     });
-    await expect(client.prices.latestAll({ game: "cs2" })).resolves.toEqual(
-      snapshot,
-    );
-    expect(onRetry).toHaveBeenCalledTimes(1);
-    expect(onRetry.mock.calls[0]?.[0]).toMatchObject({
-      status: 503,
-      delayMs: 5,
-    });
-    expect(mock.calls).toHaveLength(2);
+    await expect(
+      client.prices.latestAll({ game: "cs2" }),
+    ).rejects.toBeInstanceOf(ServerError);
+    expect(onRetry).not.toHaveBeenCalled();
+    expect(mock.calls).toHaveLength(1);
   });
 
   it("reports Retry-After on the final 503", async () => {

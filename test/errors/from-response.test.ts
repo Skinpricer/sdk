@@ -66,6 +66,19 @@ describe("errorFromResponse — default NestJS shape", () => {
     expect(err).toBeInstanceOf(PermissionError);
   });
 
+  it("maps a 403 whose message only mentions plans to PermissionError", () => {
+    const err = errorFromResponse({
+      status: 403,
+      body: nest(
+        403,
+        "The requested game is not included in current API plans.",
+      ),
+      meta: meta(),
+    });
+    expect(err).toBeInstanceOf(PermissionError);
+    expect(err).not.toBeInstanceOf(FeatureNotAvailableError);
+  });
+
   it("maps a non-feature 403 to PermissionError", () => {
     const err = errorFromResponse({
       status: 403,
@@ -136,7 +149,8 @@ describe("errorFromResponse — custom envelope and odd bodies", () => {
       },
       meta: meta(),
     });
-    expect(err).toBeInstanceOf(FeatureNotAvailableError);
+    expect(err).toBeInstanceOf(PermissionError);
+    expect(err).not.toBeInstanceOf(FeatureNotAvailableError);
     expect(err.code).toBe("FORBIDDEN");
     expect(err.message).toBe("No feature access");
   });

@@ -36,14 +36,16 @@ export interface RetryDelayInput {
   rng?: () => number;
 }
 
-export function retryDelayMs(input: RetryDelayInput): number {
+/** Returns `null` when `Retry-After` asks for longer than `maxDelayMs`: the request should not be retried. */
+export function retryDelayMs(input: RetryDelayInput): number | null {
   const { attempt, retry, retryAfterSeconds, rng } = input;
   if (
     retry.respectRetryAfter &&
     retryAfterSeconds !== null &&
     retryAfterSeconds >= 0
   ) {
-    return Math.min(retryAfterSeconds * 1000, retry.maxDelayMs);
+    const delayMs = retryAfterSeconds * 1000;
+    return delayMs > retry.maxDelayMs ? null : delayMs;
   }
   return backoffDelayMs(attempt, retry, rng);
 }

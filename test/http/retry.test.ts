@@ -72,14 +72,21 @@ describe("backoffDelayMs", () => {
 });
 
 describe("retryDelayMs", () => {
-  it("honors Retry-After clamped to maxDelayMs", () => {
+  it("honors Retry-After up to maxDelayMs", () => {
     const cfg: RetryConfig = { ...retry, maxDelayMs: 5000 };
     expect(retryDelayMs({ attempt: 0, retry: cfg, retryAfterSeconds: 2 })).toBe(
       2000,
     );
+    expect(retryDelayMs({ attempt: 0, retry: cfg, retryAfterSeconds: 5 })).toBe(
+      5000,
+    );
+  });
+
+  it("returns null when Retry-After exceeds maxDelayMs", () => {
+    const cfg: RetryConfig = { ...retry, maxDelayMs: 5000 };
     expect(
       retryDelayMs({ attempt: 0, retry: cfg, retryAfterSeconds: 30 }),
-    ).toBe(5000);
+    ).toBeNull();
   });
 
   it("falls back to backoff when Retry-After is absent", () => {

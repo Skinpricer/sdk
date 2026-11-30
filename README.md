@@ -236,8 +236,9 @@ Each item lists every market's ask in `markets` and bid in `buyOrders`, with
 `bestAsk` and `bestBid`. Items without a servable quote are left out. The response
 is large; runtimes with a built-in `fetch` request and decode gzip themselves, so
 the SDK sets no `Accept-Encoding` header. While no current snapshot exists, the API
-answers 503 with `Retry-After`. GET retries wait for it, up to `retry.maxDelayMs`,
-and the final `ServerError` reports it as `rateLimit.retryAfterSeconds`.
+answers 503 with `Retry-After`. A GET retries after that many seconds when they fit
+within `retry.maxDelayMs`; a longer `Retry-After` is not retried, and the
+`ServerError` reports it as `rateLimit.retryAfterSeconds`.
 `latestAll({ game, currency })` serves the snapshot in another currency, with its
 own `ETag` for each currency, so keep one `ifNoneMatch` value per currency.
 `latestAll({ game, include: "priceLevels" })` adds `priceSince`, `previousPrice`
