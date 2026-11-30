@@ -480,19 +480,21 @@ console.log(meta?.rateLimit.remaining, meta?.rateLimit.resetSeconds);
 
 ## Retries and timeouts
 
-The client retries a GET request after a network error, a timeout, a 429 or a 5xx, up to
-`retry.maxRetries` times (default 2) with exponential backoff capped at
-`retry.maxDelayMs` (default 8,000 ms). When the response sends `Retry-After`, the
-retry waits that long instead. A `Retry-After` longer than `retry.maxDelayMs` ends
-the retries, and the call throws the error at once. Other methods, such as the
-POST behind `history.batch()`, are never retried.
+By default the client retries a GET request after a network error, a timeout, a 429
+or a 5xx, up to `retry.maxRetries` times (default 2) with exponential backoff capped
+at `retry.maxDelayMs` (default 8,000 ms). When the response sends `Retry-After`, the
+retry waits that long instead, unless `retry.respectRetryAfter` is `false`. A
+`Retry-After` longer than `retry.maxDelayMs` ends the retries, and the call throws
+the error at once. Other methods, such as the POST behind `history.batch()`, are
+retried only when `retry.retryOnMethods` includes them.
 
 `timeoutMs` (default 30,000 ms) limits each attempt, from sending the request until
 the whole body has been downloaded and parsed, and a timed-out attempt is retried
 from the start. A call can therefore take up to `maxRetries + 1` times `timeoutMs`
-plus the backoff. The large downloads, `prices.latestAll()`, `prices.rolling()` and
-`sales.daily()`, can run past 30 seconds on a slow connection and then download
-again from the start, so give them a larger `timeoutMs`:
+plus the backoff, not counting time spent in `autoThrottle` waits or hooks. The
+large downloads, `prices.latestAll()`, `prices.rolling()` and `sales.daily()`, can
+run past 30 seconds on a slow connection and then download again from the start, so
+give them a larger `timeoutMs`:
 
 ```ts
 const latest = await client.prices.latestAll(
