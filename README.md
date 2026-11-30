@@ -280,8 +280,9 @@ appended. `toSnapshot()` returns the copy with items ordered by `canonicalItemId
 
 The feed keeps 15 minutes of links. When the cursor is older, or the chain broke
 after it, the feed answers with a reset and the mirror loads a new snapshot.
-`stream()` reconnects from the last applied link after a disconnect and rejects
-with a `PermissionError` when the key is no longer admitted.
+`stream()` reconnects from the last applied link after a disconnect, retries a
+snapshot that fails to load (after `Retry-After` when the API sends one), and
+rejects with a `PermissionError` when the key is no longer admitted.
 
 Pass `markets`, `items` (canonicalItemIds, at most 1,000), `sides` (`ask`, `bid`)
 or `best` to `mirror()` to follow part of the snapshot. The copy then holds only
