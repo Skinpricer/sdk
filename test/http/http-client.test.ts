@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { HttpClient } from "../../src/http/http-client";
 import { resolveConfig } from "../../src/config";
 import {
@@ -158,5 +158,54 @@ describe("HttpClient.request", () => {
       .catch((e: unknown) => e);
     expect((err as Error).name).toBe("AbortError");
     expect(err).not.toBeInstanceOf(TimeoutError);
+  });
+});
+
+describe("HttpClient.request with Retry-After", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const tooManyRequests = (retryAfter: string): MockResponseInit => ({
+    status: 429,
+    json: { statusCode: 429, message: "slow down" },
+    headers: { "retry-after": retryAfter },
+  });
+
+  it("throws at once when Retry-After exceeds maxDelayMs", async () => {
+    const onRetry = vi.fn();
+    const { client, mock } = clientFor(
+      [tooManyRequests("60"), { json: { ok: true } }],
+      {
+        retry: { maxRetries: 2, baseDelayMs: 0, maxDelayMs: 100 },
+        hooks: { onRetry },
+      },
+    );
+    const err = await client
+      .request({ method: "GET", path: "/nbbo" })
+      .catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(RateLimitError);
+    expect((err as RateLimitError).retryAfterSeconds).toBe(60);
+    expect(mock.calls).toHaveLength(1);
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it("waits for a Retry-After within maxDelayMs before retrying", async () => {
+    vi.useFakeTimers();
+    const onRetry = vi.fn();
+    const { client, mock } = clientFor(
+      [tooManyRequests("2"), { json: { ok: true } }],
+      {
+        retry: { maxRetries: 2, baseDelayMs: 0, maxDelayMs: 2000 },
+        hooks: { onRetry },
+      },
+    );
+    const pending = client.request({ method: "GET", path: "/nbbo" });
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(mock.calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(mock.calls).toHaveLength(2);
+    expect(onRetry.mock.calls[0]?.[0]).toMatchObject({ delayMs: 2000 });
   });
 });

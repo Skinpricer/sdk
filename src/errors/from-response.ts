@@ -83,8 +83,9 @@ function extractErrorFields(body: unknown, status: number): ExtractedError {
   return { message: defaultMessage(status) };
 }
 
-function looksLikeFeatureError(message: string): boolean {
-  return /feature|does not include|plan/i.test(message);
+// The API's plan gate answers 403 without a code; match its message.
+function isPlanFeatureGate(message: string): boolean {
+  return /does not include access to this feature/.test(message);
 }
 
 export function errorFromResponse(input: ErrorResponseInput): SkinpricerError {
@@ -108,7 +109,7 @@ export function errorFromResponse(input: ErrorResponseInput): SkinpricerError {
     case 401:
       return new AuthenticationError(message, base);
     case 403:
-      return code === "FEATURE_NOT_AVAILABLE" || looksLikeFeatureError(message)
+      return code === "FEATURE_NOT_AVAILABLE" || isPlanFeatureGate(message)
         ? new FeatureNotAvailableError(message, base)
         : new PermissionError(message, base);
     case 404:

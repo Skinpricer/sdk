@@ -79,11 +79,10 @@ export class HttpClient {
     const callerSignal = options.signal;
     const { hooks } = this.config;
 
-    await this.awaitThrottle(callerSignal);
-
     let attempt = 0;
 
     for (;;) {
+      await this.awaitThrottle(callerSignal);
       const handle = withTimeout(timeoutMs, callerSignal);
       await runHook(hooks.onRequest, {
         method: input.method,
@@ -138,6 +137,7 @@ export class HttpClient {
               ? failure.retryAfterSeconds
               : (failure.rateLimit?.retryAfterSeconds ?? null);
           const delayMs = retryDelayMs({ attempt, retry, retryAfterSeconds });
+          if (delayMs === null) throw failure;
           await runHook(hooks.onRetry, {
             method: input.method,
             url: prepared.url,

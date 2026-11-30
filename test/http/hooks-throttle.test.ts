@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { resolveConfig, type ClientConfig } from "../../src/config";
 import { HttpClient } from "../../src/http/http-client";
 import { createMockFetch, type MockResponseInit } from "../helpers/mock-fetch";
@@ -79,6 +79,35 @@ describe("hooks", () => {
 });
 
 describe("autoThrottle", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("delays a retry after a 429 until the window resets", async () => {
+    vi.useFakeTimers();
+    const { client, mock } = clientFor(
+      [
+        {
+          status: 429,
+          json: { statusCode: 429, message: "slow down" },
+          headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1" },
+        },
+        { json: { ok: true } },
+      ],
+      {
+        autoThrottle: true,
+        retry: { maxRetries: 1, baseDelayMs: 0, maxDelayMs: 0 },
+      },
+    );
+
+    const pending = client.request({ method: "GET", path: "/a" });
+    await vi.advanceTimersByTimeAsync(999);
+    expect(mock.calls).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await pending;
+    expect(mock.calls).toHaveLength(2);
+  });
+
   it("delays the next request after remaining hits 0", async () => {
     const { client, mock } = clientFor(
       {
