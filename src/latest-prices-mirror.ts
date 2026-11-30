@@ -18,6 +18,7 @@ import type {
   LatestPricesFeedSide,
   LatestPricesLink,
   LatestPricesResponse,
+  LatestPricesStreamMessage,
 } from "./types/prices";
 import { sleep } from "./utils/sleep";
 
@@ -456,16 +457,14 @@ export class LatestPricesMirror {
         opened = true;
         let applied: LatestPricesLink | null = null;
         try {
-          const message = JSON.parse(messageText(event.data)) as {
-            type?: unknown;
-            reason?: unknown;
-          };
+          const message = JSON.parse(
+            messageText(event.data),
+          ) as LatestPricesStreamMessage;
           if (message.type === "reset") {
             this.copy.version = null;
-            onReset(message.reason as LatestPricesFeedResetReason);
+            onReset(message.reason);
           } else if (message.type === "link") {
-            const link = message as LatestPricesLink;
-            if (this.apply(link)) applied = link;
+            if (this.apply(message)) applied = message;
           }
         } catch {
           // A message that cannot be applied leaves the copy behind the feed.

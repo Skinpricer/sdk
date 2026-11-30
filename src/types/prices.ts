@@ -259,3 +259,34 @@ export type LatestPricesFeedResetReason =
   | "cursor_unknown"
   | "chain_break"
   | "gap";
+
+/** The first `prices.stream()` message after a resumable `since`. */
+export interface LatestPricesHello {
+  type: "hello";
+  game: Game;
+  since: string;
+  /** The cursor after the last link already waiting to be sent. */
+  head: string;
+  retentionSeconds: number;
+  /** The filter the socket applies; null where it selects everything. */
+  filter: {
+    markets: string[] | null;
+    /** How many items are selected. */
+    items: number | null;
+    sides: LatestPricesFeedSide[] | null;
+    best: boolean;
+  };
+}
+
+/** Sent before the socket closes with code 4009: load a new snapshot. */
+export interface LatestPricesReset {
+  type: "reset";
+  game: Game;
+  reason: LatestPricesFeedResetReason;
+}
+
+/** A message of the `prices.stream()` WebSocket; narrow on `type`. */
+export type LatestPricesStreamMessage =
+  | LatestPricesHello
+  | LatestPricesLink
+  | LatestPricesReset;
