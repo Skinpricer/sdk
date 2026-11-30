@@ -24,7 +24,7 @@ export const MINOR_UNIT_DIGITS_EXCEPTIONS: Readonly<Record<string, number>> = {
 /** The number of decimal places of `currency` that an API amount is an integer of. */
 export function minorUnitDigits(currency: string, locale = "en-US"): number {
   return (
-    MINOR_UNIT_DIGITS_EXCEPTIONS[currency] ??
+    MINOR_UNIT_DIGITS_EXCEPTIONS[currency.toUpperCase()] ??
     new Intl.NumberFormat(locale, {
       style: "currency",
       currency,

@@ -25,6 +25,7 @@ describe("money", () => {
     expect(formatUsd(1500, { currency: "KWD" })).toBe("KWD\u00a01.500");
     expect(formatUsd(1550, { currency: "EUR" })).toBe("€15.50");
     expect(formatUsd(150000, { currency: "IDR" })).toBe("IDR\u00a01,500");
+    expect(formatUsd(150000, { currency: "idr" })).toBe("IDR\u00a01,500");
   });
 
   it("uses the API's minor unit digits for every currency", () => {
