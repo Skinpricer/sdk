@@ -6,6 +6,7 @@ import type {
   AttributeLatestResponse,
   AttributePriceItem,
 } from "../types/attribute-prices";
+import { paginate } from "./paginate";
 import { BaseResource } from "./resource";
 
 /** Cross-market attribute (float/fade/tag) bucket prices. */
@@ -63,15 +64,10 @@ export class AttributePricesResource extends BaseResource {
     params: AttributeLatestParams = {},
     options?: RequestOptions,
   ): AsyncGenerator<AttributePriceItem> {
-    let cursor = params.cursor;
-    for (;;) {
+    yield* paginate(params.cursor, async (cursor) => {
       const res = await this.latest({ ...params, cursor }, options);
-      for (const item of res.items) {
-        yield item;
-      }
       const next = res.nextCursor;
-      if (next === null || next === cursor) return;
-      cursor = next;
-    }
+      return { items: res.items, next: next === cursor ? null : next };
+    });
   }
 }

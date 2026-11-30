@@ -18,9 +18,11 @@ function nbboQuery(params: GameNbboParams) {
 }
 
 /** National Best Bid and Offer (top of book) and aggregated depth. */
-export class NbboResource extends BaseResource {
+export class NbboResource<
+  P extends NbboParams = NbboParams,
+> extends BaseResource {
   /** `GET /v1/nbbo` — best bid/ask across markets. Pass `id` or `marketHashName`. */
-  get(params: NbboParams, options?: RequestOptions): Promise<NbboResponse> {
+  get(params: P, options?: RequestOptions): Promise<NbboResponse> {
     return this.call<NbboResponse>(
       {
         method: "GET",
@@ -49,15 +51,5 @@ export class NbboResource extends BaseResource {
       },
       options,
     );
-  }
-}
-
-/** Game-scoped NBBO, which adds `currency` to {@link get}. */
-export class GameNbboResource extends NbboResource {
-  override get(
-    params: GameNbboParams,
-    options?: RequestOptions,
-  ): Promise<NbboResponse> {
-    return super.get(params, options);
   }
 }

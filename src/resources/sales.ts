@@ -1,13 +1,12 @@
 import type { RequestOptions } from "../http/http-client";
 import { readNdjsonRows } from "../http/ndjson";
 import type { ResponseMeta } from "../meta";
-import type { Game } from "../types/games";
 import type {
   SalesDailyFile,
   SalesDailyParams,
   SalesDailyRow,
 } from "../types/sales";
-import { BaseResource } from "./resource";
+import { BaseResource, type Unconditional } from "./resource";
 
 async function readSalesDailyFile(
   response: Response,
@@ -30,12 +29,14 @@ async function readSalesDailyFile(
 
 /** Observed sales archive files. */
 export class SalesResource extends BaseResource {
+  protected override readonly apiVersion = "v2";
+
   /**
    * `GET /v2/sales/daily`. Pro and Enterprise: every item's observed sales
    * for one closed UTC day, downloaded and decompressed.
    */
   daily(
-    params: { game: Game; date: string; ifNoneMatch?: undefined },
+    params: Unconditional<SalesDailyParams>,
     options?: RequestOptions,
   ): Promise<SalesDailyFile>;
   /** A matching conditional ETag returns null. */
@@ -51,7 +52,6 @@ export class SalesResource extends BaseResource {
       {
         method: "GET",
         path: "/sales/daily",
-        baseUrl: this.http.versionedBaseUrl("v2"),
         query: { game: params.game, date: params.date },
         ifNoneMatch: params.ifNoneMatch,
       },

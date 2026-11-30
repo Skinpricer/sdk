@@ -15,8 +15,7 @@ import type {
   PricesRollingParams,
   PricesRollingRow,
 } from "../types/prices";
-import type { Currency } from "../types/shared";
-import { BaseResource } from "./resource";
+import { BaseResource, type Unconditional } from "./resource";
 
 async function readPricesRollingFile(
   response: Response,
@@ -50,14 +49,11 @@ function feedQuery(params: LatestPricesChangesParams): QueryParams {
 
 /** All-item price snapshots and their change feed. */
 export class PricesResource extends BaseResource {
+  protected override readonly apiVersion = "v2";
+
   /** `GET /v2/prices/latest`. Enterprise: every item of one game with each market's ask and bid. */
   latestAll(
-    params: {
-      game: Game;
-      currency?: Currency;
-      include?: "priceLevels";
-      ifNoneMatch?: undefined;
-    },
+    params: Unconditional<LatestPricesParams>,
     options?: RequestOptions,
   ): Promise<LatestPricesResponse>;
   /** A matching conditional ETag returns null. */
@@ -73,7 +69,6 @@ export class PricesResource extends BaseResource {
       {
         method: "GET",
         path: "/prices/latest",
-        baseUrl: this.http.versionedBaseUrl("v2"),
         query: {
           game: params.game,
           currency: params.currency,
@@ -91,7 +86,7 @@ export class PricesResource extends BaseResource {
    * decompressed.
    */
   rolling(
-    params: { game: Game; ifNoneMatch?: undefined },
+    params: Unconditional<PricesRollingParams>,
     options?: RequestOptions,
   ): Promise<PricesRollingFile>;
   /** A matching conditional ETag returns null. */
@@ -107,7 +102,6 @@ export class PricesResource extends BaseResource {
       {
         method: "GET",
         path: "/prices/rolling",
-        baseUrl: this.http.versionedBaseUrl("v2"),
         query: { game: params.game },
         ifNoneMatch: params.ifNoneMatch,
       },
@@ -129,7 +123,6 @@ export class PricesResource extends BaseResource {
       {
         method: "GET",
         path: "/prices/latest/changes",
-        baseUrl: this.http.versionedBaseUrl("v2"),
         query: feedQuery(params),
       },
       options,
@@ -143,10 +136,9 @@ export class PricesResource extends BaseResource {
    * {@link mirror} handles the protocol.
    */
   stream(params: LatestPricesChangesParams): WebSocketLike {
-    return this.http.openWebSocket({
+    return this.openWebSocket({
       method: "GET",
       path: "/prices/stream",
-      baseUrl: this.http.versionedBaseUrl("v2"),
       query: feedQuery(params),
     });
   }
