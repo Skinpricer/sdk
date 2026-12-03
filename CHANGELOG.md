@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `PriceHistoryPoint` includes the optional, nullable `openPrice`, `openTime`, `closePrice` and `closeTime` fields returned by `history.byMarket` for asks and bids.
 - Add `client.floatPremium.get()` and `client.floatPremium.bands()` for CS2 float premium estimates and per-market band tables on Pro and Enterprise.
 
 ## 0.6.1

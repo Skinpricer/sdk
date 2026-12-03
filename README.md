@@ -180,6 +180,21 @@ fees, are in `steamWallet` instead. When a response leaves out stored history kn
 to be wrong, `corrections` lists each market and range it left out. Game-scoped
 `history.get` and `history.byMarket` take `currency` and return the rate in `fx`.
 
+For `SELL_OFFER` and `BUY_ORDER`, `history.byMarket` can return `openPrice`,
+`openTime`, `closePrice` and `closeTime` on each point in `series[].history`.
+The prices are the venue's lowest ask or highest bid in the first and last
+10-minute buckets that reported one. The times are the UTC start of those
+buckets. Prices are integer USD cents by default and integer minor units of the
+requested currency when converted. On a 10-minute point the open and close both
+use the point's own `timestamp` and `minPrice` for asks or `maxPrice` for bids.
+The API omits all four fields on aggregate and `SALE_HISTORY` points.
+
+When an open or close is unavailable, its price and time are both `null`. For
+CS2 hourly and daily points, observations before 2026-11-28 leave the open pair
+null. If all observations predate that cutoff, both pairs are null. For Rust
+hourly and daily points, each pair depends on whether the corresponding first
+or last observed hour has open or close data.
+
 Liquidity may report `INSUFFICIENT_DATA`, with a null score and no numeric sale-time estimate.
 This means there is not enough evidence for an estimate, not that no trades occur.
 Rust market health can also return null counts or null history bars when the source
