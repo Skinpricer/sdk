@@ -1,5 +1,9 @@
 # @skinpricer/sdk
 
+## Unreleased
+
+- `PriceHistoryPoint` includes the optional, nullable `openPrice`, `openTime`, `closePrice` and `closeTime` fields returned by `history.byMarket` for asks and bids.
+
 ## 0.6.1
 
 ### Patch Changes

@@ -76,6 +76,18 @@ export interface PriceHistoryPoint {
   originalPriceCents?: number | null;
   /** ISO currency of `originalPriceCents`; null exactly when it is null. */
   originalCurrency?: string | null;
+  /**
+   * Per-market `SELL_OFFER` or `BUY_ORDER` only. The lowest ask or highest bid
+   * in the first 10-minute bucket that reported one. USD cents by default,
+   * or minor units of the requested `currency`. Null when the open is unknown.
+   */
+  openPrice?: Cents | null;
+  /** UTC start of the 10-minute bucket for `openPrice`. Null when `openPrice` is null. */
+  openTime?: IsoDateString | null;
+  /** Like `openPrice`, taken from the last 10-minute bucket that reported a price. */
+  closePrice?: Cents | null;
+  /** UTC start of the 10-minute bucket for `closePrice`. Null when `closePrice` is null. */
+  closeTime?: IsoDateString | null;
 }
 
 /** When one venue's trailing sales window was fetched. */
