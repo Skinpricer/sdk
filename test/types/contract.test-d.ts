@@ -95,6 +95,14 @@ expectTypeOf<MarketAnalyticsPoint["sellBasis"]>().toEqualTypeOf<
 
 expectTypeOf<CurrentPriceResponse["calculatedAt"]>().toEqualTypeOf<string>();
 expectTypeOf<PriceHistoryPoint["avgPrice"]>().toEqualTypeOf<number | null>();
+expectTypeOf<
+  Pick<PriceHistoryPoint, "openPrice" | "openTime" | "closePrice" | "closeTime">
+>().toEqualTypeOf<{
+  openPrice?: number | null;
+  openTime?: string | null;
+  closePrice?: number | null;
+  closeTime?: string | null;
+}>();
 expectTypeOf<MarketMinPrice["price"]>().toEqualTypeOf<number>();
 expectTypeOf<ArbitrageOpportunity["maxTradableQuantity"]>().toEqualTypeOf<
   number | null
