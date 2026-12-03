@@ -4,6 +4,7 @@
 
 - `PriceHistoryPoint` includes the optional, nullable `openPrice`, `openTime`, `closePrice` and `closeTime` fields returned by `history.byMarket` for asks and bids.
 - Add `client.floatPremium.get()` and `client.floatPremium.bands()` for CS2 float premium estimates and per-market band tables on Pro and Enterprise.
+- `liquidity.bulk()` types Doppler and Gamma Doppler entries in `variants` as `LiquidityBulkVariant`, keyed by display name. Each variant's `name` is its full key in `items`.
 
 ## 0.6.1
 

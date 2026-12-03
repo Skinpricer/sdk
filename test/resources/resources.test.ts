@@ -1,8 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   ConfigurationError,
   SkinpricerClient,
   type ArbitrageOpportunitiesResponse,
+  type LiquidityBulkResponse,
+  type LiquidityBulkVariant,
 } from "../../src";
 import { getMeta } from "../../src/meta";
 import { createMockFetch } from "../helpers/mock-fetch";
@@ -327,6 +329,46 @@ describe("resource routing — liquidity, markets, aggregations by name", () => 
     expect(lastUrl(mock).pathname).toBe("/v1/liquidity/items");
     await client.liquidity.manifest();
     expect(lastUrl(mock).pathname).toBe("/v1/liquidity/items/manifest");
+  });
+
+  it("liquidity.bulk returns variants by display name and full item key", async () => {
+    const marketHashName = "★ Karambit | Doppler (Factory New)";
+    const displayName = "Ruby";
+    const name = `${marketHashName} - ${displayName}`;
+    const liquidity = {
+      liquidity: "very_liquid",
+      estimatedSaleTime: "2 - 6 hours",
+      liquidityBadge: "VERY_LIQUID",
+      confidence: "HIGH",
+      score: 74,
+      bestMarketToList: "skinport",
+      bestMarketToListPayout: "cash",
+    } as const;
+    const variant = { ...liquidity, marketHashName, name, displayName };
+    const phaseItem = { ...liquidity, marketHashName: name, variants: {} };
+    const { client } = setup({
+      version: "1",
+      calculatedAt: "2026-01-01T00:00:00.000Z",
+      cadence: "PT10M",
+      markets: ["skinport"],
+      itemCount: 2,
+      items: {
+        [marketHashName]: {
+          ...liquidity,
+          marketHashName,
+          variants: { [displayName]: variant },
+        },
+        [name]: phaseItem,
+      },
+    } satisfies LiquidityBulkResponse);
+
+    const { items } = await client.liquidity.bulk();
+    const nestedVariant = items[marketHashName]?.variants[displayName];
+    expectTypeOf(nestedVariant).toEqualTypeOf<
+      LiquidityBulkVariant | undefined
+    >();
+    expect(nestedVariant).toEqual(variant);
+    expect(items[name]).toEqual(phaseItem);
   });
 
   it("liquidity.bulk and manifest return null for an unchanged ETag", async () => {
