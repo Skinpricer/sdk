@@ -66,6 +66,7 @@ export type { AggregationsBatchParams } from "./resources/aggregations";
 export { ArbitrageResource } from "./resources/arbitrage";
 export { AttributePricesResource } from "./resources/attribute-prices";
 export { Buff163Resource } from "./resources/buff163";
+export { FloatPremiumResource } from "./resources/float-premium";
 export { HistoryResource } from "./resources/history";
 export { ItemsResource } from "./resources/items";
 export { LiquidityResource } from "./resources/liquidity";

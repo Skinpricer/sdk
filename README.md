@@ -419,6 +419,7 @@ const client = new SkinpricerClient({
 | `client.marketAnalytics` | `get`                                                    |
 | `client.attributePrices` | `latest`, `latestEach`, `history`                        |
 | `client.buff163`         | `latest`, `latestEach`, `history`                        |
+| `client.floatPremium`    | `get`, `bands`                                           |
 | `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`            |
 | `client.markets`         | `health`                                                 |
 | `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`              |
@@ -432,6 +433,22 @@ sends the snake_case aliases (`market_hash_name`, `updated_at`) that SDK 0.5.0
 still typed.
 
 Every method accepts an optional trailing `RequestOptions` (`{ signal, timeoutMs, retry }`).
+
+### CS2 float premiums
+
+On Pro and Enterprise, use the default client to estimate a skin's premium
+from past sales or read its band table.
+
+```ts
+const marketHashName = "AK-47 | Redline (Field-Tested)";
+const estimate = await client.floatPremium.get({ marketHashName, float: 0.152 });
+const bands = await client.floatPremium.bands({ marketHashName });
+```
+
+Both methods accept an optional Doppler `phase`. The estimate defaults to
+`market: "dmarket_sell_listing"`. If the API has no estimate, `premium` is
+`null` and `reason` says why. The band table includes each market with data
+for the item.
 
 ## Error handling
 

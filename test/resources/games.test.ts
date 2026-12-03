@@ -249,6 +249,7 @@ describe("game scope", () => {
       "AttributePricesResource",
       "BaseResource",
       "Buff163Resource",
+      "FloatPremiumResource",
       "HistoryResource",
       "ItemsResource",
       "LiquidityResource",
@@ -282,6 +283,7 @@ describe("game scope", () => {
     const rust = client.forGame("rust");
     expect(rust).not.toHaveProperty("aggregations");
     expect(rust).not.toHaveProperty("attributePrices");
+    expect(rust).not.toHaveProperty("floatPremium");
     expect(rust.items).not.toHaveProperty("all");
     expect(rust.liquidity).not.toHaveProperty("bulk");
     expect(rust.liquidity).not.toHaveProperty("manifest");

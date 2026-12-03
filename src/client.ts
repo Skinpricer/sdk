@@ -7,6 +7,7 @@ import { AggregationsResource } from "./resources/aggregations";
 import { ArbitrageResource } from "./resources/arbitrage";
 import { AttributePricesResource } from "./resources/attribute-prices";
 import { Buff163Resource } from "./resources/buff163";
+import { FloatPremiumResource } from "./resources/float-premium";
 import { HistoryResource } from "./resources/history";
 import { ItemsResource } from "./resources/items";
 import { LiquidityResource } from "./resources/liquidity";
@@ -31,6 +32,7 @@ export class SkinpricerClient {
   readonly marketAnalytics: MarketAnalyticsResource;
   readonly attributePrices: AttributePricesResource;
   readonly buff163: Buff163Resource;
+  readonly floatPremium: FloatPremiumResource;
   readonly liquidity: LiquidityResource;
   readonly markets: MarketsResource;
   readonly schema: SchemaResource;
@@ -58,6 +60,7 @@ export class SkinpricerClient {
     this.marketAnalytics = new MarketAnalyticsResource(this.httpClient);
     this.attributePrices = new AttributePricesResource(this.httpClient);
     this.buff163 = new Buff163Resource(this.httpClient);
+    this.floatPremium = new FloatPremiumResource(this.httpClient);
     this.liquidity = new LiquidityResource(this.httpClient);
     this.markets = new MarketsResource(this.httpClient);
     this.schema = new SchemaResource(this.httpClient);
