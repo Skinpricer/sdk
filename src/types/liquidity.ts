@@ -281,8 +281,7 @@ export interface LiquidityBatchResponse {
   calculatedAt: IsoDateString;
 }
 
-/** Bulk-map entry. */
-export interface LiquidityBulkItem {
+interface LiquidityBulkFields {
   marketHashName: string;
   liquidity: LiquidityLabel;
   estimatedSaleTime: string;
@@ -292,8 +291,20 @@ export interface LiquidityBulkItem {
   bestMarketToList: string | null;
   /** What `bestMarketToList` pays; null exactly when it is null. Steam Community Market pays Steam Wallet funds, which cannot be withdrawn. */
   bestMarketToListPayout?: LiquidityPayout | null;
-  /** Reserved; always `{}` for now. */
-  variants: Record<string, never>;
+}
+
+/** A Doppler or Gamma Doppler variant. `marketHashName` identifies the base item. */
+export interface LiquidityBulkVariant extends LiquidityBulkFields {
+  /** Full variant key in `LiquidityBulkResponse.items`. */
+  name: string;
+  displayName: string;
+  bestMarketToListPayout: LiquidityPayout | null;
+}
+
+/** Bulk-map entry. */
+export interface LiquidityBulkItem extends LiquidityBulkFields {
+  /** Available phases and gems keyed by `displayName`. May be empty. */
+  variants: Record<string, LiquidityBulkVariant>;
 }
 
 export interface LiquidityBulkParams {
