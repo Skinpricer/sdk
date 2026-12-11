@@ -1,10 +1,15 @@
 # @skinpricer/sdk
 
-## Unreleased
+## 0.7.0
 
-- `PriceHistoryPoint` includes the optional, nullable `openPrice`, `openTime`, `closePrice` and `closeTime` fields returned by `history.byMarket` for asks and bids.
-- Add `client.floatPremium.get()` and `client.floatPremium.bands()` for CS2 float premium estimates and per-market band tables on Pro and Enterprise.
-- `liquidity.bulk()` types Doppler and Gamma Doppler entries in `variants` as `LiquidityBulkVariant`, keyed by display name. Each variant's `name` is its full key in `items`.
+### Minor Changes
+
+- 631416a: Add `client.floatPremium.get()` and `client.floatPremium.bands()` for CS2 float premium estimates and per-market band tables on Pro and Enterprise.
+
+### Patch Changes
+
+- c805a31: `liquidity.bulk()` types the Doppler and Gamma Doppler entries in `variants` as `LiquidityBulkVariant`, keyed by display name. Each variant's `name` is its full key in `items`.
+- cae0dc4: `PriceHistoryPoint` adds the optional, nullable `openPrice`, `openTime`, `closePrice` and `closeTime` fields that `history.byMarket()` returns for asks and bids.
 
 ## 0.6.1
 
