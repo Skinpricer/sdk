@@ -23,6 +23,7 @@ REPLACEMENTS = [
     (r"\baclose\b", "close"),
     (r"\baread\b", "read"),
     (r"\baiter_raw\b", "iter_raw"),
+    (r"\baiter_bytes\b", "iter_bytes"),
     (r"\bAsync([A-Z]\w*)", r"\1"),
 ]
 

@@ -150,3 +150,9 @@ def test_async_reads_every_member() -> None:
     lines = ROLLING.splitlines(keepends=True)
     client, _ = make_async_client(Reply(content=members(*lines), headers={**FILE_HEADERS, "content-encoding": "gzip"}))
     assert len(asyncio.run(client.prices.rolling(game="cs2"))["rows"]) == 3
+
+
+def test_rejects_a_truncated_gzip_header() -> None:
+    client, _ = make_client(Reply(content=b"\x1f\x8b\x08", headers=FILE_HEADERS))
+    with pytest.raises(ParseError):
+        client.prices.rolling(game="cs2")

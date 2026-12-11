@@ -435,3 +435,23 @@ def test_reset_needs_an_etag() -> None:
     client, _ = make_client(Reply(json=copy.deepcopy(CHAIN["first"])))
     with pytest.raises(SkinpricerError, match="no ETag"):
         client.prices.mirror(game="cs2").reset()
+
+
+def test_cancelling_a_receive_leaves_no_task_behind() -> None:
+    from skinpricer._async._io import receive
+
+    class Silent:
+        async def recv(self) -> str:
+            await asyncio.sleep(3600)
+            return ""
+
+    async def run() -> None:
+        task = asyncio.ensure_future(receive(Silent(), asyncio.Event()))
+        await asyncio.sleep(0.01)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        await asyncio.sleep(0)
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+
+    asyncio.run(run())

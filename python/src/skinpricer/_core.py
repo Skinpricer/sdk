@@ -387,15 +387,15 @@ _BOM = b"\xef\xbb\xbf"
 
 def read_ndjson_rows(raw: bytes, meta: ResponseMeta, file_name: str) -> list[Any]:
     """Parses a gzip (one or more members) or plain NDJSON body into its rows."""
-    reader: io.BufferedIOBase = io.BytesIO(raw)
-    head = raw[:3]
-    while head == _GZIP_MAGIC:
-        unzipped = gzip.GzipFile(fileobj=reader)
-        reader = unzipped
-        head = unzipped.peek(3)[:3]
     rows: list[Any] = []
     first = True
     try:
+        reader: io.BufferedIOBase = io.BytesIO(raw)
+        head = raw[:3]
+        while head == _GZIP_MAGIC:
+            unzipped = gzip.GzipFile(fileobj=reader)
+            reader = unzipped
+            head = unzipped.peek(3)[:3]
         for line in reader:
             if first:
                 first = False

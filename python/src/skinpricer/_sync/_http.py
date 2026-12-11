@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator
 from typing import Any
 
 import httpx
@@ -97,25 +98,21 @@ class HttpClient:
         allow_not_modified: bool,
         read_file: FileReader | None,
     ) -> tuple[Any, ResponseMeta]:
-        if read_file is None:
-            response = self._client.request(method, url, headers=headers, content=content, timeout=timeout)
+        # httpx timeouts bound each network wait, so the deadline bounds the whole read.
+        deadline = None if timeout is None else time.monotonic() + timeout
+        if read_file is not None:
+            headers = {**headers, "Accept-Encoding": "gzip"}
+        with self._client.stream(method, url, headers=headers, content=content, timeout=timeout) as response:
             meta = build_meta(response)
             if allow_not_modified and response.status_code == 304:
                 return None, meta
-            raise_for_error(response, response.content, meta)
-            return parse_json(response.content, meta), meta
-        # httpx keeps only the first member of a multi-member gzip body, so files
-        # are read raw and decompressed here.
-        with self._client.stream(
-            method, url, headers={**headers, "Accept-Encoding": "gzip"}, content=content, timeout=timeout
-        ) as response:
-            meta = build_meta(response)
-            if allow_not_modified and response.status_code == 304:
-                return None, meta
-            if not response.is_success:
-                raise_for_error(response, response.read(), meta)
-            raw = b"".join([chunk for chunk in response.iter_raw()])
-            return read_file(raw, meta), meta
+            if read_file is not None and response.is_success:
+                # httpx keeps only the first member of a multi-member gzip body, so
+                # files are read raw and decompressed here.
+                return read_file(_read(response.iter_raw(), deadline), meta), meta
+            body = _read(response.iter_bytes(), deadline)
+            raise_for_error(response, body, meta)
+            return parse_json(body, meta), meta
 
     def _record_rate_limit(self, rate_limit: RateLimitInfo, retry_after: int | None) -> None:
         if not self.config.auto_throttle:
@@ -134,3 +131,12 @@ class HttpClient:
         wait = self._throttle_until - time.monotonic()
         if wait > 0:
             sleep(wait)
+
+
+def _read(chunks: Iterator[bytes], deadline: float | None) -> bytes:
+    parts = []
+    for chunk in chunks:
+        parts.append(chunk)
+        if deadline is not None and time.monotonic() > deadline:
+            raise httpx.ReadTimeout("The response did not finish before the timeout.")
+    return b"".join(parts)

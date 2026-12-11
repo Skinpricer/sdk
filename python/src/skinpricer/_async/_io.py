@@ -66,12 +66,17 @@ async def receive(connection: Any, stop: StopEvent | None) -> str | bytes | None
             return message
         receiving = asyncio.ensure_future(connection.recv())
         stopping = asyncio.ensure_future(stop.wait())
-        done, pending = await asyncio.wait({receiving, stopping}, return_when=asyncio.FIRST_COMPLETED)
-        for task in pending:
-            task.cancel()
-        if receiving in done:
+        try:
+            await asyncio.wait({receiving, stopping}, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in (receiving, stopping):
+                task.cancel()
+            await asyncio.gather(receiving, stopping, return_exceptions=True)
+        if not receiving.cancelled() and receiving.exception() is None:
             message = receiving.result()
             return message
+        if not receiving.cancelled():
+            raise receiving.exception()
         return None
     except Exception as error:
         raise WebSocketClosed(close_code(error)) from error

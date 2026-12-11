@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import time
 from typing import Any
 
 import httpx
@@ -8,6 +9,7 @@ import pytest
 
 from skinpricer import (
     APIError,
+    AsyncSkinpricerClient,
     AuthenticationError,
     FeatureNotAvailableError,
     NetworkError,
@@ -18,6 +20,7 @@ from skinpricer import (
     RequestTimeoutError,
     RetryConfig,
     ServerError,
+    SkinpricerClient,
     ValidationError,
 )
 from skinpricer._core import retry_delay
@@ -188,3 +191,36 @@ def test_closes_only_its_own_http_client() -> None:
     own.close()
     with own:
         pass
+
+
+class SlowStream(httpx.SyncByteStream, httpx.AsyncByteStream):
+    """Sends a chunk every 50 ms, each well inside the per-read timeout."""
+
+    def __iter__(self) -> Any:
+        for _ in range(6):
+            time.sleep(0.05)
+            yield b" "
+        yield b"{}"
+
+    async def __aiter__(self) -> Any:
+        for _ in range(6):
+            await asyncio.sleep(0.05)
+            yield b" "
+        yield b"{}"
+
+
+def slow_handler(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(200, stream=SlowStream())
+
+
+def test_timeout_bounds_the_whole_response() -> None:
+    client = SkinpricerClient(
+        "k", timeout=0.12, retry=False, http_client=httpx.Client(transport=httpx.MockTransport(slow_handler))
+    )
+    with pytest.raises(RequestTimeoutError):
+        client.pricing.get("x")
+    async_client = AsyncSkinpricerClient(
+        "k", timeout=0.12, retry=False, http_client=httpx.AsyncClient(transport=httpx.MockTransport(slow_handler))
+    )
+    with pytest.raises(RequestTimeoutError):
+        asyncio.run(async_client.pricing.get("x"))
