@@ -46,8 +46,38 @@ from .conftest import Reply, make_async_client, make_client
             "FEATURE_NOT_AVAILABLE",
         ),
         (
-            Reply(403, json={"message": "Your plan does not include access to this feature"}),
+            Reply(
+                403,
+                json={
+                    "success": False,
+                    "error": {
+                        "code": "FEATURE_NOT_AVAILABLE",
+                        "message": "Sales history requires a Pro or Enterprise API key",
+                    },
+                },
+            ),
             FeatureNotAvailableError,
+            "Sales history requires a Pro or Enterprise API key",
+            "FEATURE_NOT_AVAILABLE",
+        ),
+        (
+            Reply(
+                403,
+                json={
+                    "success": False,
+                    "error": {
+                        "code": "FORBIDDEN",
+                        "message": "Your plan does not include access to this feature",
+                    },
+                },
+            ),
+            PermissionDeniedError,
+            "Your plan does not include access to this feature",
+            "FORBIDDEN",
+        ),
+        (
+            Reply(403, json={"message": "Your plan does not include access to this feature"}),
+            PermissionDeniedError,
             "Your plan does not include access to this feature",
             None,
         ),

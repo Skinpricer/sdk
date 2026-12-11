@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -133,10 +132,6 @@ def _extract(body: Any, status: int) -> tuple[str, str | None, list[str] | None,
     return _default_message(status), None, None, None
 
 
-# Older API versions sent the plan gate 403 with code FORBIDDEN.
-_PLAN_GATE = re.compile(r"does not include access to this feature")
-
-
 def error_from_response(status: int, body: Any, meta: ResponseMeta) -> SkinpricerError:
     """Builds the error for a non-2xx response."""
     message, code, messages, body_request_id = _extract(body, status)
@@ -152,7 +147,7 @@ def error_from_response(status: int, body: Any, meta: ResponseMeta) -> Skinprice
     if status == 401:
         return AuthenticationError(message, **base)
     if status == 403:
-        if code == "FEATURE_NOT_AVAILABLE" or _PLAN_GATE.search(message):
+        if code == "FEATURE_NOT_AVAILABLE":
             return FeatureNotAvailableError(message, **base)
         return PermissionDeniedError(message, **base)
     if status == 404:
