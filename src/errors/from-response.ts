@@ -83,12 +83,6 @@ function extractErrorFields(body: unknown, status: number): ExtractedError {
   return { message: defaultMessage(status) };
 }
 
-// Older API versions sent the plan gate 403 with code FORBIDDEN. Deprecated: this
-// match is removed in 0.8.0, after which the code alone decides.
-function isPlanFeatureGate(message: string): boolean {
-  return /does not include access to this feature/.test(message);
-}
-
 export function errorFromResponse(input: ErrorResponseInput): SkinpricerError {
   const { status, body, meta } = input;
   const { code, message, messages, requestId } = extractErrorFields(
@@ -110,7 +104,7 @@ export function errorFromResponse(input: ErrorResponseInput): SkinpricerError {
     case 401:
       return new AuthenticationError(message, base);
     case 403:
-      return code === "FEATURE_NOT_AVAILABLE" || isPlanFeatureGate(message)
+      return code === "FEATURE_NOT_AVAILABLE"
         ? new FeatureNotAvailableError(message, base)
         : new PermissionError(message, base);
     case 404:

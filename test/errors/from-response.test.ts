@@ -53,7 +53,7 @@ describe("errorFromResponse — default NestJS shape", () => {
     expect(err).toBeInstanceOf(AuthenticationError);
   });
 
-  it("maps a plan/feature 403 to FeatureNotAvailableError", () => {
+  it("maps a plan gate 403 without a code to PermissionError", () => {
     const err = errorFromResponse({
       status: 403,
       body: nest(
@@ -62,8 +62,8 @@ describe("errorFromResponse — default NestJS shape", () => {
       ),
       meta: meta(),
     });
-    expect(err).toBeInstanceOf(FeatureNotAvailableError);
     expect(err).toBeInstanceOf(PermissionError);
+    expect(err).not.toBeInstanceOf(FeatureNotAvailableError);
   });
 
   it("maps a 403 whose message only mentions plans to PermissionError", () => {
@@ -180,7 +180,7 @@ describe("errorFromResponse — custom envelope and odd bodies", () => {
     }
   });
 
-  it("still maps the old FORBIDDEN plan gate 403 to FeatureNotAvailableError", () => {
+  it("maps the old FORBIDDEN plan gate 403 to PermissionError", () => {
     const err = errorFromResponse({
       status: 403,
       body: {
@@ -194,7 +194,8 @@ describe("errorFromResponse — custom envelope and odd bodies", () => {
       },
       meta: meta(),
     });
-    expect(err).toBeInstanceOf(FeatureNotAvailableError);
+    expect(err).toBeInstanceOf(PermissionError);
+    expect(err).not.toBeInstanceOf(FeatureNotAvailableError);
     expect(err.code).toBe("FORBIDDEN");
   });
 
