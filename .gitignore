@@ -8,3 +8,9 @@ coverage/
 *.tsbuildinfo
 .env
 .env.*
+__pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+/python/dist/

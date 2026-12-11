@@ -1,0 +1,2495 @@
+# Generated from src/types by scripts/generate-python-types.mjs. Do not edit.
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any, Literal, TypeAlias
+
+from typing_extensions import NotRequired, TypedDict
+
+
+# An ISO-8601 timestamp string.
+IsoDateString: TypeAlias = str
+
+
+# A monetary value in integer USD cents.
+Cents: TypeAlias = int
+
+
+# Evidence for a source time: the payload's own timestamp, a `Last-Modified` header, or CDN cache age.
+SourceTimeKind: TypeAlias = Literal["payload", "last_modified", "cdn_age", "none"]
+
+
+# `ask` is a market's lowest sell price, `bid` its highest buy order.
+QuotePriceKind: TypeAlias = Literal["ask", "bid"]
+
+
+# What a seller receives when a bid fills: withdrawable cash, Steam Wallet funds, or credit at the venue's own rate.
+ValueKind: TypeAlias = Literal["cash", "wallet", "bot_rate", "unknown"]
+
+
+# What a buyer pays an ask with: money (or a balance topped up one for one), Steam Wallet funds, venue credit that cannot be cashed out, or `unknown` for a market that is not profiled.
+PayWith: TypeAlias = Literal["cash", "wallet", "site_credit", "unknown"]
+
+
+# How well an ask's `buyerCostCents` is established. With `unavailable`, no money cost can be stated and `buyerCostCents` is null.
+BuyerCostStatus: TypeAlias = Literal["complete", "partial", "unavailable"]
+
+
+# Whether a sell average and maximum come from the market's own listing statistics or from observed lowest asks.
+SellBasis: TypeAlias = Literal["listing_statistic", "lowest_ask"]
+
+
+# Currencies the v2 price and history reads can serve prices in.
+Currency: TypeAlias = Literal["USD", "EUR", "GBP", "CHF", "RUB", "PLN", "BRL", "JPY", "NOK", "IDR", "MYR", "PHP", "SGD", "THB", "VND", "KRW", "TRY", "UAH", "MXN", "CAD", "AUD", "NZD", "CNY", "INR", "CLP", "PEN", "COP", "ZAR", "HKD", "TWD", "SAR", "AED", "SEK", "ARS", "ILS", "BYN", "KZT", "KWD", "QAR", "CRC", "UYU", "BGN", "HRK", "CZK", "DKK", "HUF", "RON"]
+
+
+class PriceFx(TypedDict):
+    """The one rate every converted price in a response uses. Each converted amount
+    is the USD-cent value / 100 x `rate`, rounded half up to an integer in the
+    minor unit of `quote`; `stdDev` is rounded to 2 decimals instead. Fields
+    named `...Usd...`, `originalPriceCents` and `originalCurrency` are not
+    converted."""
+
+    base: Literal["USD"]
+    quote: Currency
+    # Units of `quote` per 1 USD.
+    rate: float
+    source: str
+    rateTime: IsoDateString | None
+    # Converted amounts are integers in this many decimal places of `quote`.
+    minorUnitDigits: float
+    rounding: Literal["half_up"]
+
+
+class PriceLevel(TypedDict):
+    """When the current price level started, and the level before it. Each field is absent when unknown."""
+
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+
+
+class MarketPricePoint(TypedDict):
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+    market: str
+    price: Cents
+    currency: str
+    # Source price in minor units of `originalCurrency`, before conversion and fees.
+    originalPriceCents: NotRequired[float | None]
+    originalCurrency: NotRequired[str | None]
+    # When the price was last read or confirmed still current. Not the age of the data.
+    fetchedAt: IsoDateString
+    # The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner.
+    validUntil: NotRequired[IsoDateString]
+    ingestedAt: NotRequired[IsoDateString]
+    # Count the source reports for this quote. Null when unknown, which is not zero.
+    quoteSize: NotRequired[float | None]
+    # Quantity across bid price levels. Null when unknown.
+    totalQuantity: NotRequired[float | None]
+    # Order count across bid price levels, where the source reports one.
+    totalOrdersCount: NotRequired[float | None]
+    # False when the source's book was read only in part, so quantities are lower bounds.
+    orderBookComplete: NotRequired[bool | None]
+    ingestLatencyMs: NotRequired[float]
+    isStale: NotRequired[bool]
+    # When the source produced this data. Absent or null when unknown.
+    sourceUpdatedAt: NotRequired[IsoDateString | None]
+    sourceTimeKind: NotRequired[SourceTimeKind]
+    # Age of the source's data when it was read, in seconds.
+    sourceAgeSeconds: NotRequired[float | None]
+    # True for a placeholder ask left out of the aggregate's average, median and deviation. It is still a real listing.
+    outlier: NotRequired[bool]
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+    # CS2 asks without a `markets` filter: the best ask held by one venue with at most 3 listings, with no other ask and no bid within 10x.
+    isLoneAsk: NotRequired[bool]
+    # A lone ask that the item's 30-day sales do not back. It is still a real listing.
+    isUnbackedLoneAsk: NotRequired[bool]
+    # Bids only.
+    valueKind: NotRequired[ValueKind]
+
+
+class MarketAskPricePoint(TypedDict):
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+    market: str
+    price: Cents
+    currency: str
+    # Source price in minor units of `originalCurrency`, before conversion and fees.
+    originalPriceCents: NotRequired[float | None]
+    originalCurrency: NotRequired[str | None]
+    # When the price was last read or confirmed still current. Not the age of the data.
+    fetchedAt: IsoDateString
+    # The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner.
+    validUntil: NotRequired[IsoDateString]
+    ingestedAt: NotRequired[IsoDateString]
+    # Count the source reports for this quote. Null when unknown, which is not zero.
+    quoteSize: NotRequired[float | None]
+    # Quantity across bid price levels. Null when unknown.
+    totalQuantity: NotRequired[float | None]
+    # Order count across bid price levels, where the source reports one.
+    totalOrdersCount: NotRequired[float | None]
+    # False when the source's book was read only in part, so quantities are lower bounds.
+    orderBookComplete: NotRequired[bool | None]
+    ingestLatencyMs: NotRequired[float]
+    isStale: NotRequired[bool]
+    # When the source produced this data. Absent or null when unknown.
+    sourceUpdatedAt: NotRequired[IsoDateString | None]
+    sourceTimeKind: NotRequired[SourceTimeKind]
+    # Age of the source's data when it was read, in seconds.
+    sourceAgeSeconds: NotRequired[float | None]
+    # True for a placeholder ask left out of the aggregate's average, median and deviation. It is still a real listing.
+    outlier: NotRequired[bool]
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+    # CS2 asks without a `markets` filter: the best ask held by one venue with at most 3 listings, with no other ask and no bid within 10x.
+    isLoneAsk: NotRequired[bool]
+    # A lone ask that the item's 30-day sales do not back. It is still a real listing.
+    isUnbackedLoneAsk: NotRequired[bool]
+    # Bids only.
+    valueKind: NotRequired[ValueKind]
+    # CS2 only: what a buyer pays at checkout from site balance, in minor units of `currency`. Null when `buyerCostStatus` is `unavailable`.
+    buyerCostCents: NotRequired[float | None]
+    buyerCostStatus: NotRequired[BuyerCostStatus]
+    payWith: NotRequired[PayWith]
+    # CS2 `swapgg` and `itrade` only: the second-cheapest listing as fresh as this ask. Equal to `price` when two listings share the best price. Absent when only one listing is quoted.
+    secondBestPrice: NotRequired[Cents]
+    # CS2 `swapgg` and `itrade` only: listings as fresh as this ask priced at most 2% above it, this one included.
+    listingsWithin2Percent: NotRequired[float]
+
+
+class AggregatePriceData(TypedDict):
+    minPrice: Cents | None
+    maxPrice: Cents | None
+    avgPrice: Cents | None
+    medianPrice: Cents | None
+    stdDev: float | None
+    # `corroborated_low_cluster` when placeholder asks were left out of the average, median and deviation.
+    basis: NotRequired[Literal["all_venues", "corroborated_low_cluster"]]
+    marketCount: NotRequired[float]
+    freshMarketCount: NotRequired[float]
+    listingCount: NotRequired[float]
+    updatedAt: IsoDateString
+    priceKind: NotRequired[Literal["ask_statistic"]]
+
+
+class LatestBestPrice(TypedDict):
+    """A best ask or bid in the all-item snapshot."""
+
+    market: str
+    price: Cents
+    # Source price in minor units of `originalCurrency`, before conversion. Null when the market reports USD without a native amount.
+    originalPriceCents: NotRequired[float | None]
+    originalCurrency: NotRequired[str | None]
+    updatedAt: IsoDateString
+    isStale: bool
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+
+
+class NbboBestPrice(TypedDict):
+    market: str
+    price: Cents
+    # Source price in minor units of `originalCurrency`, before conversion. Null when the market reports USD without a native amount.
+    originalPriceCents: NotRequired[float | None]
+    originalCurrency: NotRequired[str | None]
+    updatedAt: IsoDateString
+    isStale: bool
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+    # The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner.
+    validUntil: NotRequired[IsoDateString]
+
+
+class BestAskPrice(TypedDict):
+    """A current price `bestAsk`. The buyer cost fields are CS2 only."""
+
+    market: str
+    price: Cents
+    # Source price in minor units of `originalCurrency`, before conversion. Null when the market reports USD without a native amount.
+    originalPriceCents: NotRequired[float | None]
+    originalCurrency: NotRequired[str | None]
+    updatedAt: IsoDateString
+    isStale: bool
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+    # The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner.
+    validUntil: NotRequired[IsoDateString]
+    # What a buyer pays at checkout from site balance, in minor units of `currency`. Null when `buyerCostStatus` is `unavailable`.
+    buyerCostCents: NotRequired[float | None]
+    # Currency of `buyerCostCents`.
+    currency: NotRequired[str]
+    buyerCostStatus: NotRequired[BuyerCostStatus]
+    payWith: NotRequired[PayWith]
+
+
+BestPrice: TypeAlias = LatestBestPrice
+
+
+PaginationMeta = TypedDict(
+    "PaginationMeta",
+    {
+        "perPage": float,
+        "currentPage": float,
+        "from": float,
+        "to": float,
+        "total": float,
+        "lastPage": float,
+        "prevPage": float | None,
+        "nextPage": float | None,
+    },
+)
+
+
+# Market identifiers used in pricing responses. Availability differs by game.
+KNOWN_MARKETS: tuple[str, ...] = (
+    "skinport",
+    "skindeck",
+    "buff163",
+    "csfloat",
+    "csdeals",
+    "marketcsgo",
+    "cstrade",
+    "dmarket",
+    "itrade",
+    "lis-skins",
+    "swapgg",
+    "whitemarket",
+    "waxpeer",
+    "lootfarm",
+    "rapidskins",
+    "avanmarket",
+    "tradeit-store",
+    "tradeit-trade",
+    "steamcommunity",
+    "youpin",
+    "49skins",
+    "mannco-store",
+    "rusttm",
+    "rustskins",
+    "steam-itemstore",
+)
+
+
+# A known market id, or any other string.
+KnownMarket: TypeAlias = str
+
+
+# Markets that expose attribute (float/fade/tag) bucket pricing.
+ATTRIBUTE_MARKETS: tuple[str, ...] = (
+    "buff163",
+    "steamcommunity",
+    "marketcsgo",
+    "csfloat",
+    "dmarket",
+)
+
+
+AttributeMarket: TypeAlias = str
+
+
+# Per-market ingest status reported by `GET /v1/markets/health`. Distinct from
+# the freshness endpoint's `MarketHealthStatus` (`healthy | degraded | stale`)
+# in `./status` — the registry uses `live | warn | stale`.
+MarketRegistryStatus: TypeAlias = Literal["live", "warn", "stale"]
+
+
+class MarketHealthRowFreshnessCoverageBasis(TypedDict):
+    kind: Literal["observed-active-quote-identities"]
+    activeWindowHours: float
+    freshWindowMinutes: float
+    activeQuotes: float
+    freshQuotes: float
+    collectionMode: Literal["rolling-catalogue", "snapshot-feed", "unspecified"]
+
+
+class MarketHealthRowCatalogCompleteness(TypedDict):
+    basis: Literal["known-market-catalog"]
+    referenceItems: float
+    coveredItems: float
+    percentage: float
+    measuredAt: str
+
+
+class MarketHealthRow(TypedDict):
+    """One market's health row from `GET /v1/markets/health`. The `id` is the
+    canonical join key used across pricing / nbbo / aggregation responses (see
+    `KNOWN_MARKETS`). A market appears here once integrated, at any status."""
+
+    id: str
+    status: MarketRegistryStatus
+    # ISO timestamp of the latest ingest event from this marketplace.
+    lastEventAt: str | None
+    # Null when the source does not establish an inventory count.
+    listingsCount: float | None
+    # Percentage (0-100) of the market's quotes that are fresh. Null when it has none.
+    freshnessCoveragePct: float | None
+    listingsCountBasis: NotRequired[Literal["observed-listings", "observed-units", "observed-listings-subset", "observed-empty"] | None]
+    freshnessCoverageBasis: NotRequired[MarketHealthRowFreshnessCoverageBasis]
+    # CS2 coverage of the market's known item catalog. Absent without a reference.
+    catalogCompleteness: NotRequired[MarketHealthRowCatalogCompleteness]
+    # 48 half-hour bars covering the trailing 24 hours, oldest first. Values are
+    # 0 (stale), 1 (degraded), 2 (fresh), or null (unknown). Not provider uptime.
+    healthBars: list[float | None]
+
+
+# `GET /v1/markets/health` — a plain array of per-market health rows.
+MarketHealthResponse: TypeAlias = list[MarketHealthRow]
+
+
+class CurrentPriceParams(TypedDict):
+    # Restrict the response to these market ids.
+    markets: NotRequired[list[KnownMarket]]
+
+
+class GameCurrentPriceParams(TypedDict):
+    """Current price options of a game-scoped client, which can also convert prices."""
+
+    # Restrict the response to these market ids.
+    markets: NotRequired[list[KnownMarket]]
+    # Serve prices in this currency instead of USD cents; see `PriceFx`.
+    currency: NotRequired[Currency]
+
+
+class CurrentPriceResponse(TypedDict):
+    """`GET /v1/pricing/:marketHashName` (camelCase)."""
+
+    canonicalItemId: str
+    name: str
+    aggregate: NotRequired[AggregatePriceData]
+    markets: list[MarketAskPricePoint]
+    buyOrders: NotRequired[list[MarketPricePoint]]
+    bestAsk: NotRequired[BestAskPrice | None]
+    bestBid: NotRequired[NbboBestPrice | None]
+    spreadBps: NotRequired[float | None]
+    marketCount: NotRequired[float]
+    freshMarketCount: NotRequired[float]
+    # CS2 only: version of the model behind `buyerCostCents`, `buyerCostStatus` and `payWith` on the asks.
+    buyerCostModelVersion: NotRequired[str]
+    calculatedAt: IsoDateString
+    # Present only when `currency` is not USD.
+    fx: NotRequired[PriceFx]
+
+
+class PricingListingsParams(TypedDict):
+    # Max listing samples to return (1–2000, default 500).
+    limit: NotRequired[float]
+    markets: NotRequired[list[KnownMarket]]
+
+
+class ListingSticker(TypedDict):
+    """A sticker or patch applied to a listed item."""
+
+    # Market hash name, e.g. `Sticker | Crown (Foil)`.
+    name: str
+    # Zero-based slot.
+    slot: float
+    # Scrape wear in [0, 1], when the market reports it.
+    wear: NotRequired[float | None]
+
+
+class ListingCharm(TypedDict):
+    """A charm or Sticker Slab attached to a listed item."""
+
+    name: str
+    # Zero-based attachment slot.
+    slot: float
+    pattern: float | None
+
+
+# `4x`/`5x`: the same sticker in every one of 4 or 5 slots. `same_team`: every sticker is of one tournament team. `holo`, `foil`, `gold`: every sticker has that print.
+ListingStickerCraftTag: TypeAlias = Literal["4x", "5x", "same_team", "holo", "foil", "gold"]
+
+
+class ListingStickerSlotValue(TypedDict):
+    slot: float
+    name: str
+    # Null when the name matches no catalog sticker.
+    canonicalItemId: str | None
+    wear: float | None
+    # True when wear is above 0. `price` is still the price of a new sticker.
+    scraped: bool
+    # `priced`: a fresh cash ask exists. `unpriced`: a catalog sticker without one. `unmatched`: no catalog sticker.
+    status: Literal["priced", "unpriced", "unmatched"]
+    # Best fresh cash ask across markets; null unless `priced`.
+    price: Cents | None
+    market: str | None
+    quoteAgeSeconds: float | None
+
+
+class ListingStickerValue(TypedDict):
+    """What the applied stickers and patches cost to buy new today, from fresh cash asks."""
+
+    # Sum of the priced slots. Scraped stickers are not discounted.
+    totalCents: Cents
+    # The part of `totalCents` from slots with wear above 0.
+    scrapedTotalCents: Cents
+    # True when a slot is unpriced or unmatched, so `totalCents` leaves it out.
+    partial: bool
+    craftTags: list[ListingStickerCraftTag]
+    # One entry per applied sticker or patch, in slot order.
+    slots: list[ListingStickerSlotValue]
+
+
+class PricingListing(TypedDict):
+    listingId: str | None
+    market: str
+    price: Cents
+    currency: Literal["USD"]
+    # `price` in the market's own currency and minor unit, before conversion.
+    originalPriceCents: float | None
+    originalCurrency: str | None
+    floatValue: float | None
+    paintSeed: float | None
+    paintIndex: float | None
+    inspectLink: str | None
+    listingUrl: str | None
+    stickers: list[ListingSticker]
+    charms: list[ListingCharm]
+    # CS2 only. Null when the listing has no stickers, and on `ask` rows.
+    stickerValue: ListingStickerValue | None
+    isStatTrak: bool
+    fetchedAt: IsoDateString
+    isStale: bool
+    # `listing` for a single listing, `ask` for a market's lowest-ask row.
+    priceKind: NotRequired[Literal["ask", "listing"]]
+    purchasable: NotRequired[bool]
+
+
+class PricingTierListing(TypedDict):
+    """A listing of a pattern tier of the requested item."""
+
+    listingId: str | None
+    market: str
+    price: Cents
+    currency: Literal["USD"]
+    # `price` in the market's own currency and minor unit, before conversion.
+    originalPriceCents: float | None
+    originalCurrency: str | None
+    floatValue: float | None
+    paintSeed: float | None
+    paintIndex: float | None
+    inspectLink: str | None
+    listingUrl: str | None
+    stickers: list[ListingSticker]
+    charms: list[ListingCharm]
+    # CS2 only. Null when the listing has no stickers, and on `ask` rows.
+    stickerValue: ListingStickerValue | None
+    isStatTrak: bool
+    fetchedAt: IsoDateString
+    isStale: bool
+    # `listing` for a single listing, `ask` for a market's lowest-ask row.
+    priceKind: NotRequired[Literal["ask", "listing"]]
+    purchasable: NotRequired[bool]
+    tierName: str
+    # 1 is the rarest pattern group.
+    tierLevel: float
+    tierCanonicalItemId: str
+    tierMarketHashName: str
+
+
+class PricingListingFloatCoverage(TypedDict):
+    coverage: Literal["none", "partial", "complete"]
+    sampledListings: float
+    listingsWithFloat: float
+    marketsWithFloat: list[str]
+    marketsWithoutFloat: list[str]
+
+
+class PricingListingObservedFloatSource(TypedDict):
+    market: str
+    price: Cents
+    fetchedAt: IsoDateString
+    isStale: bool
+
+
+class PricingListingFloatSummary(TypedDict):
+    observed: float
+    itemMin: float | None
+    itemMax: float | None
+    observedSource: PricingListingObservedFloatSource
+
+
+class PricingListingsResponse(TypedDict):
+    """`GET /v1/pricing/:marketHashName/listings` (camelCase)."""
+
+    marketHashName: str
+    canonicalItemId: str
+    totalListings: float
+    sampledListings: float
+    floatCoverage: PricingListingFloatCoverage
+    floatSummary: PricingListingFloatSummary | None
+    listings: list[PricingListing]
+    tierListings: list[PricingTierListing]
+    calculatedAt: IsoDateString
+
+
+# Games supported by the v2 pricing API.
+Game: TypeAlias = Literal["cs2", "rust"]
+
+
+class LatestPricesParams(TypedDict):
+    game: Game
+    # Serve prices in this currency instead of USD cents; see `PriceFx`.
+    currency: NotRequired[Currency]
+    # `priceLevels` adds the `PriceLevel` fields to every `markets[]` and `buyOrders[]` point.
+    include: NotRequired[Literal["priceLevels"]]
+    # ETag from the preceding snapshot of the same currency and `include`. HTTP 304 returns null.
+    ifNoneMatch: NotRequired[str]
+
+
+class LatestPricePoint(TypedDict):
+    """Fields shared by every quote in the all-item snapshot. The `PriceLevel` fields come only with `include: "priceLevels"`."""
+
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+    market: str
+    price: Cents
+    # When the price was last read or confirmed still current. Not the age of the data.
+    fetchedAt: IsoDateString
+    # Whether the quote was older than 30 minutes when the snapshot was built.
+    isStale: bool
+    # Source price in minor units of `originalCurrency`, before conversion and fees.
+    originalPriceCents: NotRequired[float]
+    originalCurrency: NotRequired[str]
+    # When the source produced this data. Absent when unknown.
+    sourceUpdatedAt: NotRequired[IsoDateString]
+
+
+class LatestPriceAskPoint(TypedDict):
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+    market: str
+    price: Cents
+    # When the price was last read or confirmed still current. Not the age of the data.
+    fetchedAt: IsoDateString
+    # Whether the quote was older than 30 minutes when the snapshot was built.
+    isStale: bool
+    # Source price in minor units of `originalCurrency`, before conversion and fees.
+    originalPriceCents: NotRequired[float]
+    originalCurrency: NotRequired[str]
+    # When the source produced this data. Absent when unknown.
+    sourceUpdatedAt: NotRequired[IsoDateString]
+    quoteSize: float
+    # True for a placeholder ask far above the corroborated cheaper asks. It is still a real listing.
+    outlier: NotRequired[bool]
+    # Present, and false, only when the ask cannot be bought now.
+    purchasable: NotRequired[Literal[False]]
+
+
+class LatestPriceBidPoint(TypedDict):
+    # When this price was first observed on this market and side: the start of the current price level, not the listing time.
+    priceSince: NotRequired[IsoDateString]
+    # The price of the level before the current one, on the same market and side.
+    previousPrice: NotRequired[Cents]
+    # When `previousPrice` was first observed.
+    previousPriceSince: NotRequired[IsoDateString]
+    market: str
+    price: Cents
+    # When the price was last read or confirmed still current. Not the age of the data.
+    fetchedAt: IsoDateString
+    # Whether the quote was older than 30 minutes when the snapshot was built.
+    isStale: bool
+    # Source price in minor units of `originalCurrency`, before conversion and fees.
+    originalPriceCents: NotRequired[float]
+    originalCurrency: NotRequired[str]
+    # When the source produced this data. Absent when unknown.
+    sourceUpdatedAt: NotRequired[IsoDateString]
+    # Null when unknown, which is not zero.
+    quoteSize: float | None
+    # Quantity across bid price levels. Null when unknown.
+    totalQuantity: float | None
+    totalOrdersCount: NotRequired[float]
+    # False when the source's book was read only in part, so quantities are lower bounds.
+    orderBookComplete: NotRequired[bool]
+    sourceTimeKind: NotRequired[SourceTimeKind]
+    # Age of the source's data when it was read, in seconds.
+    sourceAgeSeconds: NotRequired[float]
+    valueKind: NotRequired[ValueKind]
+
+
+class LatestPriceItem(TypedDict):
+    # Market hash name.
+    name: str
+    canonicalItemId: str
+    bestAsk: LatestBestPrice | None
+    # Best bid among markets that pay out in cash.
+    bestBid: LatestBestPrice | None
+    markets: list[LatestPriceAskPoint]
+    buyOrders: list[LatestPriceBidPoint]
+
+
+class LatestPriceBuyerTerms(TypedDict):
+    """The buyer terms every CS2 ask on one market shares."""
+
+    buyerCostStatus: BuyerCostStatus
+    payWith: PayWith
+
+
+class LatestPricesResponse(TypedDict):
+    """`GET /v2/prices/latest`: every item of one game that has a servable quote."""
+
+    # When the oldest read in the snapshot started. A quote's `fetchedAt` can be later.
+    generatedAt: IsoDateString
+    game: Game
+    # Currency of every price: USD, or the requested currency.
+    currency: Currency
+    # Present only when `currency` is not USD.
+    fx: NotRequired[PriceFx]
+    # Ordered by `canonicalItemId`.
+    items: list[LatestPriceItem]
+    itemCount: float
+    # CS2 only: version of the model behind `buyerTerms`.
+    buyerCostModelVersion: NotRequired[str]
+    # CS2 only: buyer terms by market, for every market with an ask in `markets[]`. An ask's buyer cost is its price unless its market's `buyerCostStatus` is `unavailable`.
+    buyerTerms: NotRequired[dict[str, LatestPriceBuyerTerms]]
+
+
+class PricesRollingParams(TypedDict):
+    game: Game
+    # ETag of a file you already hold. HTTP 304 returns null.
+    ifNoneMatch: NotRequired[str]
+
+
+# `complete`: the window lies inside what is captured for the source.
+# `lower_bound`: the source was watched for the whole window, but markets do
+# not report every sale. `partial_window`: the window starts before capture
+# began, so it holds only what the market's history still returned.
+RollingCompleteness: TypeAlias = Literal["complete", "lower_bound", "partial_window"]
+
+
+class RollingWindow(TypedDict):
+    # Days with an ask, sales or units, as the row's `countBasis` says.
+    count: float
+    # The native median in the row's `currency`, as exact decimal text. Null is unknown, not zero.
+    median: str | None
+    # The median in USD cents at the rate of `fxDate`. Null without a value or a rate.
+    usdCentsMedian: Cents | None
+    completeness: RollingCompleteness
+
+
+RollingAskWindow: TypeAlias = Literal["7d", "30d", "90d"]
+
+
+RollingSaleWindow: TypeAlias = Literal["180d", "365d"] | RollingAskWindow
+
+
+class RollingRowBase(TypedDict):
+    game: Game
+    # The last closed UTC day every window includes, `YYYY-MM-DD`.
+    windowEnd: str
+    itemId: str | None
+    itemName: str | None
+    phase: str | None
+    paintIndex: float | None
+    market: str
+    currency: str
+    # The UTC day of the rate a non-USD median was converted at.
+    fxDate: str | None
+
+
+class RollingAskRow(TypedDict):
+    """One market's daily lowest asks: each window is the median of those days."""
+
+    game: Game
+    # The last closed UTC day every window includes, `YYYY-MM-DD`.
+    windowEnd: str
+    itemId: str | None
+    itemName: str | None
+    phase: str | None
+    paintIndex: float | None
+    market: str
+    currency: str
+    # The UTC day of the rate a non-USD median was converted at.
+    fxDate: str | None
+    kind: Literal["ask"]
+    evidence: Literal["quotes"]
+    basis: Literal["daily_lowest_ask"]
+    countBasis: Literal["days"]
+    lanes: None
+    side: None
+    economicBasis: None
+    windows: dict[RollingAskWindow, RollingWindow]
+
+
+class RollingSalesRow(TypedDict):
+    """One market lane group and side: each window is the exact median of its sales."""
+
+    game: Game
+    # The last closed UTC day every window includes, `YYYY-MM-DD`.
+    windowEnd: str
+    itemId: str | None
+    itemName: str | None
+    phase: str | None
+    paintIndex: float | None
+    market: str
+    currency: str
+    # The UTC day of the rate a non-USD median was converted at.
+    fxDate: str | None
+    kind: Literal["sale"]
+    evidence: Literal["sales"]
+    basis: Literal["sale_prices"]
+    countBasis: Literal["sales"]
+    lanes: list[str]
+    side: str
+    economicBasis: str
+    windows: dict[RollingSaleWindow, RollingWindow]
+
+
+class RollingPointsRow(TypedDict):
+    """A market's own median series: each window is the unit-weighted median of its points."""
+
+    game: Game
+    # The last closed UTC day every window includes, `YYYY-MM-DD`.
+    windowEnd: str
+    itemId: str | None
+    itemName: str | None
+    phase: str | None
+    paintIndex: float | None
+    market: str
+    currency: str
+    # The UTC day of the rate a non-USD median was converted at.
+    fxDate: str | None
+    kind: Literal["sale"]
+    evidence: Literal["points"]
+    basis: Literal["unit_weighted_point_medians"]
+    countBasis: Literal["units"]
+    lanes: list[str]
+    side: None
+    economicBasis: str
+    windows: dict[RollingSaleWindow, RollingWindow]
+
+
+# One line of the rolling statistics file. Markets and evidence are never
+# combined; an item or market without a row is unknown.
+PricesRollingRow: TypeAlias = RollingAskRow | RollingSalesRow | RollingPointsRow
+
+
+class PricesRollingFile(TypedDict):
+    # Send it as `ifNoneMatch` to skip an unchanged file.
+    etag: str | None
+    # The last closed UTC day the windows include.
+    windowEnd: str | None
+    # Archive receipts after this time are not in the file.
+    receivedThrough: IsoDateString | None
+    rows: list[PricesRollingRow]
+
+
+LatestPricesFeedSide: TypeAlias = Literal["ask", "bid"]
+
+
+class LatestPricesFeedFilter(TypedDict):
+    """Which changes a change feed sends. Every field left out selects everything."""
+
+    # Changes to `markets` and `buyOrders` of these markets only.
+    markets: NotRequired[list[str]]
+    # canonicalItemIds, at most 1,000.
+    items: NotRequired[list[str]]
+    # `ask` covers `markets` and `bestAsk`, `bid` covers `buyOrders` and `bestBid`.
+    sides: NotRequired[list[LatestPricesFeedSide]]
+    # Whether `bestAsk` and `bestBid` changes are sent. Defaults to true without `markets`, false with it.
+    best: NotRequired[bool]
+
+
+class LatestPricesChangesParams(TypedDict):
+    # Changes to `markets` and `buyOrders` of these markets only.
+    markets: NotRequired[list[str]]
+    # canonicalItemIds, at most 1,000.
+    items: NotRequired[list[str]]
+    # `ask` covers `markets` and `bestAsk`, `bid` covers `buyOrders` and `bestBid`.
+    sides: NotRequired[list[LatestPricesFeedSide]]
+    # Whether `bestAsk` and `bestBid` changes are sent. Defaults to true without `markets`, false with it.
+    best: NotRequired[bool]
+    game: Game
+    # The ETag of a default `latestAll()` snapshot, or the `to` of the last link applied.
+    since: str
+
+
+class LatestPricesChangeBase(TypedDict):
+    # `<chain>:<seq>:<index>`, the same in every replay and under every filter.
+    id: str
+    # canonicalItemId of the item.
+    item: str
+
+
+class LatestPricesChangeName(TypedDict):
+    """One replaced field of one item. A null value removes it; a null name removes the item."""
+
+    # `<chain>:<seq>:<index>`, the same in every replay and under every filter.
+    id: str
+    # canonicalItemId of the item.
+    item: str
+    field: Literal["name"]
+    value: str | None
+
+
+class LatestPricesChangeBestAsk(TypedDict):
+    """One replaced field of one item. A null value removes it; a null name removes the item."""
+
+    # `<chain>:<seq>:<index>`, the same in every replay and under every filter.
+    id: str
+    # canonicalItemId of the item.
+    item: str
+    field: Literal["bestAsk", "bestBid"]
+    value: LatestBestPrice | None
+
+
+class LatestPricesChangeMarkets(TypedDict):
+    """One replaced field of one item. A null value removes it; a null name removes the item."""
+
+    # `<chain>:<seq>:<index>`, the same in every replay and under every filter.
+    id: str
+    # canonicalItemId of the item.
+    item: str
+    field: Literal["markets"]
+    market: str
+    value: LatestPriceAskPoint | None
+
+
+class LatestPricesChangeBuyOrders(TypedDict):
+    """One replaced field of one item. A null value removes it; a null name removes the item."""
+
+    # `<chain>:<seq>:<index>`, the same in every replay and under every filter.
+    id: str
+    # canonicalItemId of the item.
+    item: str
+    field: Literal["buyOrders"]
+    market: str
+    value: LatestPriceBidPoint | None
+
+
+# One replaced field of one item. A null value removes it; a null name removes the item.
+LatestPricesChange: TypeAlias = LatestPricesChangeName | LatestPricesChangeBestAsk | LatestPricesChangeMarkets | LatestPricesChangeBuyOrders
+
+
+# Every change between two consecutive published snapshots.
+LatestPricesLink = TypedDict(
+    "LatestPricesLink",
+    {
+        "type": Literal["link"],
+        "game": Game,
+        "seq": float,
+        # The snapshot version this link applies to.
+        "from": str,
+        # The snapshot version this link produces: the next cursor.
+        "to": str,
+        # `generatedAt` of the snapshot `to`.
+        "generatedAt": IsoDateString,
+        # The snapshot's top-level fields other than `generatedAt`, `game`, `items` and `itemCount`, when they changed.
+        "envelope": NotRequired[dict[str, Any]],
+        "changes": list[LatestPricesChange],
+    },
+)
+
+
+class LatestPricesChangesResponse(TypedDict):
+    """`GET /v2/prices/latest/changes`: at most 20 links after `since`."""
+
+    game: Game
+    since: str
+    # The cursor after the last link returned.
+    head: str
+    # False while more links follow: call again with `head`.
+    complete: bool
+    retentionSeconds: float
+    links: list[LatestPricesLink]
+
+
+# Why a feed sent a reset: the cursor cannot be resumed and a new snapshot is needed.
+LatestPricesFeedResetReason: TypeAlias = Literal["cursor_unknown", "chain_break", "gap"]
+
+
+class LatestPricesHelloFilter(TypedDict):
+    markets: list[str] | None
+    # How many items are selected.
+    items: float | None
+    sides: list[LatestPricesFeedSide] | None
+    best: bool
+
+
+class LatestPricesHello(TypedDict):
+    """The first `prices.stream()` message after a resumable `since`."""
+
+    type: Literal["hello"]
+    game: Game
+    since: str
+    # The cursor after the last link already waiting to be sent.
+    head: str
+    retentionSeconds: float
+    # The filter the socket applies; null where it selects everything.
+    filter: LatestPricesHelloFilter
+
+
+class LatestPricesReset(TypedDict):
+    """Sent before the socket closes with code 4009: load a new snapshot."""
+
+    type: Literal["reset"]
+    game: Game
+    reason: LatestPricesFeedResetReason
+
+
+# A message of the `prices.stream()` WebSocket; narrow on `type`.
+LatestPricesStreamMessage: TypeAlias = LatestPricesHello | LatestPricesLink | LatestPricesReset
+
+
+class SalesDailyParams(TypedDict):
+    game: Game
+    # A closed UTC day, `YYYY-MM-DD`: yesterday or earlier.
+    date: str
+    # ETag of a file you already hold. HTTP 304 returns null.
+    ifNoneMatch: NotRequired[str]
+
+
+class SalesDailyRow(TypedDict):
+    """One line of the daily sales file. Every field is present; null is unknown,
+    never zero. An item or market without a row is unknown for the day."""
+
+    # The UTC day, `YYYY-MM-DD`.
+    date: str
+    game: Game
+    # The item's title as the market reported it.
+    itemName: str
+    phase: str | None
+    paintIndex: float | None
+    # The catalog item id when exactly one item matches `itemName`.
+    itemId: str | None
+    market: str
+    # The market's lanes in this row. Several when the market's sale feeds are merged.
+    lanes: list[str]
+    # `sales`: counted sales. `points`: the market's own statistics for the day.
+    evidence: Literal["sales", "points"]
+    # Set on `sales` rows.
+    side: str | None
+    # The market's statistic, set on `points` rows.
+    statistic: str | None
+    # Point resolutions, set on `points` rows.
+    resolutions: list[str] | None
+    # Number of points, set on `points` rows.
+    points: float | None
+    count: float | None
+    # What `count` counts. Null exactly when `count` is null.
+    countBasis: Literal["sales", "units"] | None
+    # The count is a lower bound: the source may have more sales that day.
+    completeness: Literal["lower_bound"]
+    economicBasis: str
+    currency: str
+    # Native amounts in `currency`, as exact decimal strings.
+    priceMin: str
+    priceMax: str
+    priceMedian: str | None
+    priceMean: str | None
+    # USD cents at the historical rate of `fxDate`. Null without a rate.
+    usdCentsMin: Cents | None
+    usdCentsMax: Cents | None
+    usdCentsMedian: Cents | None
+    usdCentsMean: Cents | None
+    fxDate: str | None
+    firstAt: IsoDateString
+    lastAt: IsoDateString
+
+
+class SalesDailyFile(TypedDict):
+    # Send it as `ifNoneMatch` to skip an unchanged file.
+    etag: str | None
+    # False while the day is provisional. The final build adds late sales and
+    # changes the ETag.
+    final: bool
+    # Archive receipts after this time are not in the file.
+    receivedThrough: IsoDateString | None
+    rows: list[SalesDailyRow]
+
+
+# History values are statistics over asks, bids or sales, never a single quote.
+HistoryPriceKind: TypeAlias = Literal["ask_statistic", "bid_statistic", "sale_statistic"]
+
+
+HistoryListingType: TypeAlias = Literal["SELL_OFFER", "BUY_ORDER", "SALE_HISTORY"]
+
+
+# Accepted on input; the backend also normalizes `SELL`/`BUY`/`SALES`.
+HistoryListingTypeInput: TypeAlias = Literal["SELL", "BUY", "SALES"] | HistoryListingType
+
+
+SalesHistoryWindow: TypeAlias = Literal["24h", "7d", "30d", "90d"]
+
+
+PriceHistoryInterval: TypeAlias = Literal["MINUTE_5", "MINUTE_15", "HOUR_1", "HOUR_6", "DAY_1"]
+
+
+# Economic basis of combined `SALE_HISTORY`.
+SaleHistoryBasis: TypeAlias = Literal["cash_venue_windows_v1"]
+
+
+PriceHistoryParams = TypedDict(
+    "PriceHistoryParams",
+    {
+        # Start of the range (Date or ISO string).
+        "from": NotRequired[datetime | str],
+        # End of the range (Date or ISO string).
+        "to": NotRequired[datetime | str],
+        # Markets to include; when set, `byMarket` returns per-market series.
+        "markets": NotRequired[list[KnownMarket]],
+        "listingType": NotRequired[HistoryListingTypeInput],
+        "salesWindow": NotRequired[SalesHistoryWindow],
+        "interval": NotRequired[PriceHistoryInterval],
+        # `SALE_HISTORY` only. Not accepted by `byMarket`.
+        "basis": NotRequired[SaleHistoryBasis],
+    },
+)
+
+
+# History options of a game-scoped client, which can also convert prices.
+GamePriceHistoryParams = TypedDict(
+    "GamePriceHistoryParams",
+    {
+        # Start of the range (Date or ISO string).
+        "from": NotRequired[datetime | str],
+        # End of the range (Date or ISO string).
+        "to": NotRequired[datetime | str],
+        # Markets to include; when set, `byMarket` returns per-market series.
+        "markets": NotRequired[list[KnownMarket]],
+        "listingType": NotRequired[HistoryListingTypeInput],
+        "salesWindow": NotRequired[SalesHistoryWindow],
+        "interval": NotRequired[PriceHistoryInterval],
+        # `SALE_HISTORY` only. Not accepted by `byMarket`.
+        "basis": NotRequired[SaleHistoryBasis],
+        # Serve prices in this currency instead of USD cents; see `PriceFx`.
+        "currency": NotRequired[Currency],
+    },
+)
+
+
+class SaleHistoryObservation(TypedDict):
+    """When one venue's trailing sales window was fetched."""
+
+    market: str
+    observedAt: IsoDateString
+
+
+class PriceHistoryPoint(TypedDict):
+    timestamp: IsoDateString
+    avgPrice: Cents | None
+    medianPrice: Cents | None
+    minPrice: Cents | None
+    maxPrice: Cents | None
+    listingCount: float | None
+    totalQuantity: float | None
+    volume: float | None
+    bestBidCents: Cents | None
+    bestAskCents: Cents | None
+    spreadBps: float | None
+    # Seller-net cash bid after the venue commission. Null for combined `SALE_HISTORY`.
+    netBestBidCents: NotRequired[Cents | None]
+    # Spread between `bestAskCents` and `netBestBidCents`. Null for combined `SALE_HISTORY`.
+    netSpreadBps: NotRequired[float | None]
+    # Combined `SALE_HISTORY` only: the venues contributing to this point.
+    contributingMarkets: NotRequired[list[str]]
+    # Combined `SALE_HISTORY` only: each contributing venue's latest snapshot in the bucket.
+    observations: NotRequired[list[SaleHistoryObservation]]
+    # Per-market `SELL_OFFER` only: `minPrice` in the venue's own currency and
+    # minor units, before conversion and fees.
+    originalPriceCents: NotRequired[float | None]
+    # ISO currency of `originalPriceCents`; null exactly when it is null.
+    originalCurrency: NotRequired[str | None]
+    # Per-market `SELL_OFFER` or `BUY_ORDER` only. The lowest ask or highest bid
+    # in the first 10-minute bucket that reported one. USD cents by default,
+    # or minor units of the requested `currency`. Null when the open is unknown.
+    openPrice: NotRequired[Cents | None]
+    # UTC start of the 10-minute bucket for `openPrice`. Null when `openPrice` is null.
+    openTime: NotRequired[IsoDateString | None]
+    # Like `openPrice`, taken from the last 10-minute bucket that reported a price.
+    closePrice: NotRequired[Cents | None]
+    # UTC start of the 10-minute bucket for `closePrice`. Null when `closePrice` is null.
+    closeTime: NotRequired[IsoDateString | None]
+
+
+class SteamWalletHistory(TypedDict):
+    """Steam Community Market sales in gross wallet value, never converted to cash."""
+
+    basis: Literal["steam_wallet_gross"]
+    history: list[PriceHistoryPoint]
+
+
+# A range of one market's stored history left out because it is known to be
+# wrong. The market contributes nothing to a point whose bucket overlaps it.
+HistoryCorrection = TypedDict(
+    "HistoryCorrection",
+    {
+        "market": str,
+        # Inclusive.
+        "from": IsoDateString,
+        # Exclusive.
+        "to": IsoDateString,
+        "reason": str,
+    },
+)
+
+
+class HistoryFx(TypedDict):
+    """The rate of a converted history read, applied to every point."""
+
+    base: Literal["USD"]
+    quote: Currency
+    # Units of `quote` per 1 USD.
+    rate: float
+    source: str
+    rateTime: IsoDateString | None
+    # Converted amounts are integers in this many decimal places of `quote`.
+    minorUnitDigits: float
+    rounding: Literal["half_up"]
+    fxBasis: Literal["current"]
+
+
+class PriceHistoryResponse(TypedDict):
+    """`GET /v1/pricing/:marketHashName/history` (camelCase)."""
+
+    canonicalItemId: str
+    name: str
+    history: list[PriceHistoryPoint]
+    listingType: HistoryListingType
+    priceKind: HistoryPriceKind
+    salesWindow: SalesHistoryWindow | None
+    # Actual returned bucket width, which may differ from the requested interval.
+    effectiveInterval: Literal["10m", "1h", "1d"]
+    # Combined `SALE_HISTORY` only.
+    basis: NotRequired[SaleHistoryBasis]
+    # Combined `SALE_HISTORY` only: an equally weighted index of venues, so
+    # `medianPrice` is the median of venue medians, not of individual sales.
+    statistic: NotRequired[Literal["venue_price_index"]]
+    # Combined `SALE_HISTORY` only: `volume` sums each venue's latest trailing
+    # window, so adding it across buckets counts sales more than once.
+    volumeBasis: NotRequired[Literal["trailing_window_count"]]
+    # Combined `SALE_HISTORY` only. Steam sales are never part of `history`.
+    steamWallet: NotRequired[SteamWalletHistory]
+    # Present only when stored history known to be wrong was left out.
+    corrections: NotRequired[list[HistoryCorrection]]
+    # Present only when `currency` is not USD.
+    fx: NotRequired[HistoryFx]
+
+
+class MarketSeries(TypedDict):
+    market: str
+    # `native`: the market quotes USD. `historical`: each value was converted to
+    # USD at the rate when it was observed, so the series also moves with FX.
+    fxBasis: Literal["historical", "native"]
+    history: list[PriceHistoryPoint]
+    # `SELL_OFFER` series only.
+    sellBasis: NotRequired[SellBasis]
+    # `BUY_ORDER` series only.
+    valueKind: NotRequired[ValueKind]
+
+
+class PriceHistoryByMarketResponse(TypedDict):
+    """`GET /v1/pricing/:marketHashName/history/markets` (camelCase)."""
+
+    canonicalItemId: str
+    name: str
+    series: list[MarketSeries]
+    listingType: HistoryListingType
+    priceKind: HistoryPriceKind
+    salesWindow: SalesHistoryWindow | None
+    # Actual returned bucket width, which may differ from the requested interval.
+    effectiveInterval: Literal["10m", "1h", "1d"]
+    # Present only when stored history known to be wrong was left out.
+    corrections: NotRequired[list[HistoryCorrection]]
+    # Present only when `currency` is not USD.
+    fx: NotRequired[HistoryFx]
+
+
+PriceHistoryBatchParams = TypedDict(
+    "PriceHistoryBatchParams",
+    {
+        # 1 to 100 items of the game, each an exact market hash name, a slug or a
+        # canonical item id. A repeated entry is read once.
+        "items": list[str],
+        # Start of the range (Date or ISO string).
+        "from": NotRequired[datetime | str],
+        # End of the range (Date or ISO string).
+        "to": NotRequired[datetime | str],
+        "interval": NotRequired[PriceHistoryInterval],
+        "listingType": NotRequired[HistoryListingTypeInput],
+        "salesWindow": NotRequired[SalesHistoryWindow],
+        # `SALE_HISTORY` only.
+        "basis": NotRequired[SaleHistoryBasis],
+        # Serve prices in this currency instead of USD cents; see `PriceFx`.
+        "currency": NotRequired[Currency],
+    },
+)
+
+
+class PriceHistoryBatchError(TypedDict):
+    """An entry of a history batch that did not resolve to one item."""
+
+    # `ambiguous`: two items share the name or slug; use the canonical item id.
+    error: Literal["not_found", "ambiguous"]
+    # The status a single history read of the entry returns.
+    status: Literal[404, 409]
+    message: str
+
+
+# `POST /v2/pricing/history/batch`.
+PriceHistoryBatchResponse = TypedDict(
+    "PriceHistoryBatchResponse",
+    {
+        "listingType": HistoryListingType,
+        "priceKind": HistoryPriceKind,
+        "salesWindow": NotRequired[SalesHistoryWindow | None],
+        "effectiveInterval": Literal["10m", "1h", "1d"],
+        "from": IsoDateString,
+        "to": IsoDateString,
+        # Each resolved entry, keyed exactly as sent.
+        "items": dict[str, PriceHistoryResponse],
+        # Each entry that did not resolve, keyed exactly as sent.
+        "errors": dict[str, PriceHistoryBatchError],
+        # Present only when `currency` is not USD.
+        "fx": NotRequired[HistoryFx],
+    },
+)
+
+
+# How well the fees on one side of the trade are known. With `unknown`, an ask's `appliedFeeBps` is null and a bid assumes a default commission.
+FeeStatus: TypeAlias = Literal["complete", "partial", "unknown"]
+
+
+class NbboParams(TypedDict):
+    # Canonical item id. Provide this or `marketHashName`.
+    id: NotRequired[str]
+    # Market hash name.
+    marketHashName: NotRequired[str]
+    markets: NotRequired[list[KnownMarket]]
+
+
+class GameNbboParams(TypedDict):
+    """NBBO options of a game-scoped client, which can also convert prices."""
+
+    # Canonical item id. Provide this or `marketHashName`.
+    id: NotRequired[str]
+    # Market hash name.
+    marketHashName: NotRequired[str]
+    markets: NotRequired[list[KnownMarket]]
+    # Serve prices in this currency instead of USD cents; see `PriceFx`.
+    currency: NotRequired[Currency]
+
+
+class ExecutionAdjustedBestPrice(TypedDict):
+    """Fee-aware, executability-ranked best price for one side. Ask `price` is the total a buyer pays; bid `price` is the net a seller receives after fees."""
+
+    market: str
+    price: Cents
+    rawPrice: Cents
+    # `rawPrice` in minor units of `originalCurrency`, before conversion and fees. Null when the market reports USD without a native amount.
+    originalPriceCents: NotRequired[float | None]
+    originalCurrency: NotRequired[str | None]
+    # Null on an ask when `feeStatus` is `unknown`.
+    appliedFeeBps: float | None
+    # Null rather than zero when the market is not in the fee model.
+    withdrawalFlatUsdCents: NotRequired[Cents | None]
+    feeStatus: NotRequired[FeeStatus]
+    feeModelVersion: NotRequired[str]
+    executability: float
+    updatedAt: IsoDateString
+    isStale: bool
+    reasons: list[str]
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+    # The last instant a fresh read would still serve this quote. An upper bound: a newer quote can replace it sooner.
+    validUntil: NotRequired[IsoDateString]
+
+
+class ExecutionAdjustedNbbo(TypedDict):
+    """Execution-adjusted NBBO block: fee-aware best bid/ask re-ranked by executability."""
+
+    bestAsk: ExecutionAdjustedBestPrice | None
+    bestBid: ExecutionAdjustedBestPrice | None
+    spreadBps: float | None
+    locked: bool
+    crossed: bool
+    executableConfidence: float
+    reasons: list[str]
+    feeModelVersion: str
+    calculatedAt: IsoDateString
+
+
+# Why the Rust Item Store price does or does not cap the market.
+NbboStoreReason: TypeAlias = Literal["in_store_marketable", "left_store", "account_bound", "availability_unknown"]
+
+
+class NbboStore(TypedDict):
+    """The Rust Item Store's fixed price beside the market."""
+
+    # Buyer-paid store price. Null for an account-bound item, which never trades.
+    priceUsdCents: Cents | None
+    # Whether the store sells it now, from an observation at most two hours old. Null when unknown.
+    inStoreNow: bool | None
+    # Whether the store price caps the market. True only while the item is on sale.
+    isCeiling: bool
+    # Best ask against the store price, buyer-paid on both sides. Negative when the market is cheaper. Null when the item is not in the store now or either price is missing.
+    marketVsStoreBps: float | None
+    reason: NbboStoreReason
+
+
+class NbboResponse(TypedDict):
+    """`GET /v1/nbbo` (camelCase)."""
+
+    marketHashName: str
+    canonicalItemId: str
+    bestAsk: NbboBestPrice | None
+    bestBid: NbboBestPrice | None
+    spreadBps: float | None
+    # Rust only: absent for CS2, null for an item the store has never offered.
+    store: NotRequired[NbboStore | None]
+    marketCount: float
+    freshMarketCount: float
+    locked: bool
+    crossed: bool
+    confidence: float
+    calculatedAt: IsoDateString
+    # Execution-adjusted "real best market"; null when no quotes.
+    executionAdjusted: ExecutionAdjustedNbbo | None
+    # Present only when `currency` is not USD.
+    fx: NotRequired[PriceFx]
+
+
+class NbboDepthParams(TypedDict):
+    # Canonical item id. Provide this or `marketHashName`.
+    id: NotRequired[str]
+    # Market hash name.
+    marketHashName: NotRequired[str]
+    markets: NotRequired[list[KnownMarket]]
+    # Aggregated depth levels per side (1–50, default 10).
+    depth: NotRequired[float]
+
+
+class NbboDepthQuote(TypedDict):
+    market: str
+    level: float
+    price: Cents
+    # Source price in minor units of `originalCurrency`, before conversion. Null when the market reports USD without a native amount.
+    originalPriceCents: NotRequired[float | None]
+    originalCurrency: NotRequired[str | None]
+    quantity: float
+    ordersCount: float
+    updatedAt: IsoDateString
+    isStale: bool
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask level you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+    valueKind: NotRequired[ValueKind]
+
+
+class NbboDepthLevel(TypedDict):
+    rank: float
+    price: Cents
+    quantity: float
+    ordersCount: float
+    marketCount: float
+    cumulativeQuantity: float
+    updatedAt: IsoDateString
+    isStale: bool
+    quotes: list[NbboDepthQuote]
+
+
+class NbboDepthResponse(TypedDict):
+    """`GET /v1/nbbo/depth` (camelCase)."""
+
+    marketHashName: str
+    canonicalItemId: str
+    depth: float
+    marketCount: float
+    asks: list[NbboDepthLevel]
+    bids: list[NbboDepthLevel]
+    spreadBps: float | None
+    locked: bool
+    crossed: bool
+    calculatedAt: IsoDateString
+
+
+class AggregationsParams(TypedDict):
+    # Canonical item ids (1–100). Provide this or `AggregationsParams.marketHashNames`.
+    ids: NotRequired[list[str]]
+    # Market hash names (1–100). Provide this or `AggregationsParams.ids`.
+    marketHashNames: NotRequired[list[str]]
+    markets: NotRequired[list[KnownMarket]]
+
+
+class MarketMinPrice(TypedDict):
+    """Per-market minimum sell price."""
+
+    marketName: str
+    offers: float
+    price: Cents
+    updatedAt: IsoDateString
+    isStale: NotRequired[bool]
+    ingestedAt: NotRequired[IsoDateString]
+    ingestLatencyMs: NotRequired[float]
+    priceKind: NotRequired[Literal["ask"]]
+    # True only when you can buy at this price now.
+    purchasable: NotRequired[bool]
+
+
+class ItemMinPrices(TypedDict):
+    canonicalItemId: str
+    marketHashName: str
+    prices: list[MarketMinPrice]
+
+
+class MinPricesResponse(TypedDict):
+    """`GET /v1/aggregations/min-prices`."""
+
+    items: list[ItemMinPrices]
+
+
+class MarketMaxOrder(TypedDict):
+    """Per-market maximum buy order."""
+
+    marketName: str
+    offers: float
+    price: Cents
+    updatedAt: IsoDateString
+    isStale: bool
+    totalQuantity: NotRequired[float]
+    ingestedAt: NotRequired[IsoDateString]
+    ingestLatencyMs: NotRequired[float]
+    valueKind: NotRequired[ValueKind]
+    priceKind: NotRequired[Literal["bid"]]
+    purchasable: NotRequired[Literal[False]]
+
+
+class ItemMaxOrders(TypedDict):
+    canonicalItemId: str
+    marketHashName: str
+    orders: list[MarketMaxOrder]
+
+
+class MaxOrdersResponse(TypedDict):
+    """`GET /v1/aggregations/max-orders`."""
+
+    items: list[ItemMaxOrders]
+
+
+class ItemSearchParams(TypedDict):
+    # Case-insensitive contains match on item name.
+    search: NotRequired[str]
+    markets: NotRequired[list[KnownMarket]]
+    # 1-based page number (default 1).
+    page: NotRequired[float]
+    # Items per page (1–100, default 10).
+    perPage: NotRequired[float]
+
+
+class ItemPriceListResponse(TypedDict):
+    """`GET /v1/items` — paginated (camelCase)."""
+
+    data: list[CurrentPriceResponse]
+    pagination: PaginationMeta
+
+
+class AllItemsLatestPrice(TypedDict):
+    market: str
+    effectiveUsdCents: Cents
+    fetchedAt: IsoDateString
+    originalCurrency: str
+    # Present, and false, only when the ask cannot be bought now.
+    purchasable: NotRequired[Literal[False]]
+
+
+class AllItemsPriceAggregates(TypedDict):
+    minPrice: Cents | None
+    maxPrice: Cents | None
+    avgPrice: Cents | None
+    medianPrice: Cents | None
+    stdDev: float | None
+    updatedAt: IsoDateString
+
+
+class AllItemsItem(TypedDict):
+    id: str
+    name: str
+    latestPrices: list[AllItemsLatestPrice]
+    priceAggregates: AllItemsPriceAggregates | None
+
+
+# `GET /v1/items/all` — a plain array (camelCase).
+AllItemsResponse: TypeAlias = list[AllItemsItem]
+
+
+MarketHealthStatus: TypeAlias = Literal["healthy", "degraded", "stale"]
+
+
+class MarketFreshness(TypedDict):
+    market: str
+    delaySeconds: float
+    lastUpdate: IsoDateString
+    status: MarketHealthStatus
+
+
+class FreshnessResponse(TypedDict):
+    """`GET /v1/status/freshness`."""
+
+    markets: list[MarketFreshness]
+    overallStatus: MarketHealthStatus
+    checkedAt: IsoDateString
+
+
+class MarketLatency(TypedDict):
+    market: str
+    avgLatencyMs: float
+    p95LatencyMs: float
+    p99LatencyMs: float
+    fetchCount: float
+    errorRate: float
+    sloBreachRate: float
+
+
+class MarketLatencyResponse(TypedDict):
+    """`GET /v1/status/market-latency`."""
+
+    markets: list[MarketLatency]
+    windowHours: float
+    measuredAt: IsoDateString
+
+
+# Sorting by spreadBps ranks opportunities by netSpreadBps after seller commission.
+ArbitrageSort: TypeAlias = Literal["estimatedNetCents", "spreadBps"]
+
+
+class ArbitrageParams(TypedDict):
+    # Max opportunities to return (1–100, default 50).
+    limit: NotRequired[float]
+    # Minimum spread after estimated seller commission, in basis points (default 200).
+    minSpreadBps: NotRequired[float]
+    # Minimum verified buy-side notional in integer USD cents (default 1000).
+    # Positive values require verified capacity; 0 also includes indicative price pairs.
+    minNotionalCents: NotRequired[float]
+    minNotional: NotRequired[float]
+    sort: NotRequired[ArbitrageSort]
+    markets: NotRequired[list[KnownMarket]]
+    # Maximum candidate items to consider (50–1000, default 500).
+    candidateLimit: NotRequired[float]
+
+
+class ArbitrageQuote(TypedDict):
+    market: str
+    price: Cents
+    # Aggregate quantity reported by the market; it does not verify availability at this price.
+    quoteSize: float
+    # Verified observed quantity at this quote's price; null when unavailable.
+    priceLevelQuantity: float | None
+    updatedAt: IsoDateString
+    isStale: bool
+    priceKind: NotRequired[QuotePriceKind]
+    # True only for an ask you can buy at now. Always false on a bid.
+    purchasable: NotRequired[bool]
+
+
+class ArbitrageFreshness(TypedDict):
+    buyAgeMs: float
+    sellAgeMs: float
+
+
+class ArbitrageOpportunity(TypedDict):
+    canonicalItemId: str
+    marketHashName: str
+    slug: str
+    imageUrl: str | None
+    buy: ArbitrageQuote
+    sell: ArbitrageQuote
+    # Gross spread relative to the buy price, in basis points, before seller fees.
+    spreadBps: float
+    # Gross per-unit sell price minus buy price, before seller fees.
+    spreadCents: Cents
+    # Spread after estimated seller commission, relative to the buy price, in basis points.
+    netSpreadBps: float
+    # Estimated per-unit proceeds after seller commission minus the buy price; excludes withdrawal and transfer costs.
+    estimatedNetCents: Cents
+    # Estimated seller commission applied to the sell quote, in basis points.
+    sellerFeeBps: float
+    # Version identifier of the estimated fee model.
+    feeModelVersion: str
+    # Whether the seller commission uses an assumed default rate.
+    assumedFees: NotRequired[bool]
+    # Matched capacity at the displayed buy and sell prices; null when either leg is unverified.
+    maxTradableQuantity: float | None
+    # Buy-side notional for verified capacity in USD cents; null when unknown.
+    estimatedNotionalCents: Cents | None
+    feeNotes: str
+    freshness: ArbitrageFreshness
+    calculatedAt: IsoDateString
+
+
+class ArbitrageOpportunitiesResponse(TypedDict):
+    """`GET /v1/arbitrage/opportunities` (camelCase)."""
+
+    opportunities: list[ArbitrageOpportunity]
+    totalCandidates: float
+    calculatedAt: IsoDateString
+
+
+class RecommendationParams(TypedDict):
+    markets: NotRequired[list[KnownMarket]]
+
+
+class RecommendationResponse(TypedDict):
+    """`GET /v1/recommendations/:marketHashName`."""
+
+    canonicalItemId: str
+    marketHashName: str
+    suggestedPrice: Cents | None
+    # `suggestedPrice` is a model estimate, not a quote from any market.
+    suggestedPriceKind: NotRequired[Literal["estimate"]]
+    strategy: str
+    confidence: float
+    liquidityScore: float
+    unstableReasons: list[str]
+    bestAsk: BestPrice | None
+    bestBid: BestPrice | None
+    spreadBps: float | None
+    marketCount: float
+    freshMarketCount: float
+    listingCount: float
+    buyOrderCount: float
+    totalBidQuantity: float
+    calculatedAt: IsoDateString
+
+
+class MarketAnalyticsParams(TypedDict):
+    markets: NotRequired[list[KnownMarket]]
+    # Historical analytics window in hours (1–168, default 24).
+    windowHours: NotRequired[float]
+
+
+class MarketAnalyticsPoint(TypedDict):
+    """Per-market analytics row."""
+
+    market: str
+    currentAsk: Cents | None
+    currentBid: Cents | None
+    spreadBps: float | None
+    askIsStale: bool | None
+    bidIsStale: bool | None
+    currentListingCount: float | None
+    currentBuyOrderCount: float | None
+    currentBidQuantity: float | None
+    sellAvgPrice: Cents | None
+    sellMinPrice: Cents | None
+    sellMaxPrice: Cents | None
+    sellAvgListingCount: float | None
+    buyAvgPrice: Cents | None
+    buyMaxPrice: Cents | None
+    buyAvgOrderCount: float | None
+    buyAvgTotalQuantity: float | None
+    # True only when you can buy at `currentAsk` now.
+    askPurchasable: NotRequired[bool | None]
+    # Basis of `sellAvgPrice` and `sellMaxPrice`.
+    sellBasis: NotRequired[SellBasis]
+    # Settlement kind of this market's bids: `currentBid`, `buyAvgPrice` and `buyMaxPrice`.
+    valueKind: NotRequired[ValueKind]
+
+
+class MarketAnalyticsResponse(TypedDict):
+    """`GET /v1/market-analytics/:marketHashName`."""
+
+    canonicalItemId: str
+    marketHashName: str
+    windowHours: float
+    markets: list[MarketAnalyticsPoint]
+    calculatedAt: IsoDateString
+
+
+AttributeType: TypeAlias = Literal["float", "fade", "tag"]
+
+
+AttributeAvgAskBasis: TypeAlias = Literal["listing_mean", "lowest_ask", "mixed"]
+
+
+AttributeGranularity: TypeAlias = Literal["10m", "1h", "1d"]
+
+
+class AttributeRangeDimension(TypedDict):
+    min: float
+    max: float
+    minInclusive: bool
+    maxInclusive: bool
+
+
+class AttributeBucketDimensions(TypedDict):
+    variant: str | None
+    float: AttributeRangeDimension | None
+    fade: AttributeRangeDimension | None
+    pattern: float | None
+    finishCatalog: float | None
+    paintSeed: float | None
+    charmTemplate: float | None
+    stickerScrape: float | None
+    sourceTagId: float | None
+    sourceTagName: str | None
+    nameTag: str | None
+
+
+class AttributePriceBucket(TypedDict):
+    bucketId: str
+    bucketKey: str
+    sourceBucketId: str
+    bucketType: Literal["attribute"]
+    attributeType: AttributeType
+    attributeTypes: list[AttributeType]
+    sourceItemId: str
+    dimensions: AttributeBucketDimensions
+    askCents: Cents | None
+    avgAskCents: Cents | None
+    medianAskCents: Cents | None
+    bidCents: Cents | None
+    askListingCount: float | None
+    bidOrderCount: float | None
+    sourceUpdatedAt: IsoDateString
+    collectedAt: IsoDateString
+    # True when `sourceUpdatedAt` is more than 30 minutes old.
+    isStale: bool
+
+
+class AttributePriceItem(TypedDict):
+    canonicalItemId: str
+    marketHashName: str
+    market: str
+    buckets: list[AttributePriceBucket]
+
+
+class AttributeHistoryPoint(TypedDict):
+    bucketStart: IsoDateString
+    openAskCents: Cents | None
+    highAskCents: Cents | None
+    lowAskCents: Cents | None
+    closeAskCents: Cents | None
+    avgAskCents: Cents | None
+    # `listing_mean`: every observation had a listing mean. `lowest_ask`: none did. `mixed`: some did. Null when `avgAskCents` is null.
+    avgAskBasis: AttributeAvgAskBasis | None
+    closeBidCents: Cents | None
+    askListingCount: float | None
+    bidOrderCount: float | None
+    firstObservedAt: IsoDateString
+    lastObservedAt: IsoDateString
+
+
+class AttributeHistoryBucket(TypedDict):
+    bucketId: str
+    bucketKey: str
+    sourceBucketId: str
+    bucketType: Literal["attribute"]
+    attributeType: AttributeType
+    attributeTypes: list[AttributeType]
+    sourceItemId: str
+    dimensions: AttributeBucketDimensions
+    points: list[AttributeHistoryPoint]
+
+
+class AttributeHistoryItem(TypedDict):
+    canonicalItemId: str
+    marketHashName: str
+    market: str
+    buckets: list[AttributeHistoryBucket]
+
+
+class AttributeLatestParams(TypedDict):
+    canonicalItemId: NotRequired[str]
+    marketHashName: NotRequired[str]
+    attributes: NotRequired[list[AttributeType]]
+    # Max attribute buckets to return (1–1000).
+    limit: NotRequired[float]
+    # Opaque pagination cursor from a previous `nextCursor`.
+    cursor: NotRequired[str]
+    # Supported markets to include.
+    markets: NotRequired[list[KnownMarket]]
+
+
+class AttributeLatestResponse(TypedDict):
+    bucketSchemaVersion: Literal[1]
+    markets: list[str]
+    currency: Literal["USD"]
+    asOf: IsoDateString
+    items: list[AttributePriceItem]
+    nextCursor: str | None
+    sourceGaps: list[str]
+
+
+AttributeHistoryParams = TypedDict(
+    "AttributeHistoryParams",
+    {
+        "canonicalItemId": NotRequired[str],
+        "marketHashName": NotRequired[str],
+        "bucketId": NotRequired[str],
+        "bucketIds": NotRequired[list[str]],
+        "attributes": NotRequired[list[AttributeType]],
+        "from": NotRequired[datetime | str],
+        "to": NotRequired[datetime | str],
+        "granularity": NotRequired[AttributeGranularity],
+        # Max history points across all buckets (1–10000).
+        "limit": NotRequired[float],
+        "markets": NotRequired[list[KnownMarket]],
+    },
+)
+
+
+class AttributeHistoryResponse(TypedDict):
+    bucketSchemaVersion: Literal[1]
+    markets: list[str]
+    currency: Literal["USD"]
+    granularity: AttributeGranularity
+    items: list[AttributeHistoryItem]
+    sourceGaps: list[str]
+
+
+class Buff163LatestParams(TypedDict):
+    canonicalItemId: NotRequired[str]
+    marketHashName: NotRequired[str]
+    attributes: NotRequired[list[AttributeType]]
+    limit: NotRequired[float]
+    cursor: NotRequired[str]
+
+
+class Buff163AttributeLatestResponse(TypedDict):
+    bucketSchemaVersion: Literal[1]
+    market: Literal["buff163"]
+    currency: Literal["USD"]
+    asOf: IsoDateString
+    items: list[AttributePriceItem]
+    nextCursor: str | None
+    sourceGaps: list[str]
+
+
+Buff163HistoryParams = TypedDict(
+    "Buff163HistoryParams",
+    {
+        "canonicalItemId": NotRequired[str],
+        "marketHashName": NotRequired[str],
+        "bucketId": NotRequired[str],
+        "bucketIds": NotRequired[list[str]],
+        "attributes": NotRequired[list[AttributeType]],
+        "from": NotRequired[datetime | str],
+        "to": NotRequired[datetime | str],
+        "granularity": NotRequired[AttributeGranularity],
+        "limit": NotRequired[float],
+    },
+)
+
+
+class Buff163AttributeHistoryResponse(TypedDict):
+    bucketSchemaVersion: Literal[1]
+    market: Literal["buff163"]
+    currency: Literal["USD"]
+    granularity: AttributeGranularity
+    items: list[AttributeHistoryItem]
+    sourceGaps: list[str]
+
+
+FloatPremiumMarket: TypeAlias = Literal["dmarket_sell_listing"]
+
+
+FloatPremiumConfidence: TypeAlias = Literal["high", "medium"]
+
+
+FloatPremiumBandReason: TypeAlias = Literal["too_few_comparables", "spread_too_wide"]
+
+
+FloatPremiumEstimateReason: TypeAlias = Literal["float_out_of_range", "no_curve", "no_base"] | FloatPremiumBandReason
+
+
+class FloatPremiumBandsParams(TypedDict):
+    marketHashName: str
+    phase: NotRequired[str]
+
+
+class FloatPremiumEstimateParams(TypedDict):
+    marketHashName: str
+    phase: NotRequired[str]
+    float: float
+    # Defaults to `dmarket_sell_listing`.
+    market: NotRequired[FloatPremiumMarket]
+
+
+class FloatBand(TypedDict):
+    kind: Literal["float_bin", "percentile"]
+    fromFloat: float
+    toFloat: float
+
+
+class AttributePremiumPremiumRangeCents(TypedDict):
+    low: Cents
+    high: Cents
+
+
+class AttributePremiumComponents(TypedDict):
+    attribute: Literal["float"]
+    premiumCents: Cents
+
+
+class AttributePremium(TypedDict):
+    market: FloatPremiumMarket
+    # The item's 14-day median sale on this market.
+    baseValueCents: Cents
+    # Negative when the band trades at a discount.
+    attributePremiumCents: Cents
+    premiumMultiplier: float
+    # The 25th to 75th percentile of comparable sales, expressed as premium cents.
+    premiumRangeCents: AttributePremiumPremiumRangeCents
+    premiumConfidence: FloatPremiumConfidence
+    comparableSaleCount: float
+    comparableWindowDays: float
+    floatBand: FloatBand
+    components: list[AttributePremiumComponents]
+    modelVersion: str
+    fittedAt: IsoDateString
+
+
+class FloatPremiumEstimateResponse(TypedDict):
+    marketHashName: str
+    phase: str
+    float: float
+    market: FloatPremiumMarket
+    premium: AttributePremium | None
+    reason: FloatPremiumEstimateReason | None
+
+
+class FloatPremiumBandRow(TypedDict):
+    kind: Literal["float_bin", "percentile"]
+    fromFloat: float
+    toFloat: float
+    comparableSaleCount: float
+    premiumMultiplier: float | None
+    premiumConfidence: FloatPremiumConfidence | None
+    reason: FloatPremiumBandReason | None
+
+
+class FloatPremiumMarketBands(TypedDict):
+    market: FloatPremiumMarket
+    # Null when there are too few sales to calculate the 14-day median.
+    baseValueCents: Cents | None
+    itemSaleCount: float
+    comparableWindowDays: float
+    modelVersion: str
+    fittedAt: IsoDateString
+    bands: list[FloatPremiumBandRow]
+
+
+class FloatPremiumBandsResponse(TypedDict):
+    marketHashName: str
+    phase: str
+    markets: list[FloatPremiumMarketBands]
+
+
+LIQUIDITY_BADGES: tuple[str, ...] = (
+    "EXTREMELY_LIQUID",
+    "VERY_LIQUID",
+    "LIQUID",
+    "ILLIQUID",
+    "VERY_ILLIQUID",
+    "EXTREMELY_ILLIQUID",
+    "UNTRADED",
+    "INSUFFICIENT_DATA",
+)
+
+
+LiquidityBadge: TypeAlias = Literal["EXTREMELY_LIQUID", "VERY_LIQUID", "LIQUID", "ILLIQUID", "VERY_ILLIQUID", "EXTREMELY_ILLIQUID", "UNTRADED", "INSUFFICIENT_DATA"]
+
+
+LIQUIDITY_CONFIDENCE: tuple[str, ...] = (
+    "HIGH",
+    "MEDIUM",
+    "LOW",
+    "CRITICAL",
+)
+
+
+LiquidityConfidence: TypeAlias = Literal["HIGH", "MEDIUM", "LOW", "CRITICAL"]
+
+
+LiquidityCoverage: TypeAlias = Literal["full", "partial", "none"]
+
+
+# What a market pays the seller: `cash` (withdrawable), `wallet` (Steam Wallet funds), `bot_rate` (credit at the venue's own rate) or `unknown`.
+LiquidityPayout: TypeAlias = Literal["cash", "wallet", "bot_rate", "unknown"]
+
+
+# Lowercase label form of the badge; `UNTRADED` maps to `"unknown"`, no `"moderate"` tier.
+LIQUIDITY_LABELS: tuple[str, ...] = (
+    "extremely_liquid",
+    "very_liquid",
+    "liquid",
+    "illiquid",
+    "very_illiquid",
+    "extremely_illiquid",
+    "unknown",
+)
+
+
+LiquidityLabel: TypeAlias = Literal["extremely_liquid", "very_liquid", "liquid", "illiquid", "very_illiquid", "extremely_illiquid", "unknown"]
+
+
+SUPPORTED_LIQUIDITY_MARKETS: tuple[str, ...] = (
+    "skinport",
+    "marketcsgo",
+    "dmarket",
+    "steamcommunity",
+    "csfloat",
+)
+
+
+SupportedLiquidityMarket: TypeAlias = Literal["skinport", "marketcsgo", "dmarket", "steamcommunity", "csfloat"]
+
+
+SUPPORTED_RUST_LIQUIDITY_MARKETS: tuple[str, ...] = (
+    "rusttm",
+    "skinport",
+)
+
+
+SupportedRustLiquidityMarket: TypeAlias = Literal["rusttm", "skinport"]
+
+
+LiquidityMarketForGame: TypeAlias = SupportedRustLiquidityMarket | SupportedLiquidityMarket
+
+
+class LiquidityParams(TypedDict):
+    # Hypothetical ask (USD cents) to estimate against; defaults to the best ask.
+    askPrice: NotRequired[Cents]
+    market: NotRequired[SupportedLiquidityMarket]
+
+
+class LiquidityMarketMetric(TypedDict):
+    """Per-market row; every metric is null when that market has no data."""
+
+    market: str
+    salesPerDay: float | None
+    activeListings: float | None
+    bestAskUsdCents: Cents | None
+    # `bestAskUsdCents` in its source currency and minor unit, before conversion.
+    originalPriceCents: float | None
+    # Null exactly when `originalPriceCents` is null.
+    originalCurrency: str | None
+    # The ask this market's time-to-sell assumes: `askPrice`, or one cent below the best ask.
+    referenceAskUsdCents: Cents | None
+    medianTimeToSellHours: float | None
+    p90TimeToSellHours: float | None
+    # `medianTimeToSellHours` in whole minutes, rounded up, so never 0.
+    medianTimeToSellMinutes: float | None
+    p90TimeToSellMinutes: float | None
+    salesDataAgeMinutes: float | None
+    listingsDataAgeMinutes: float | None
+
+
+# `observed`/`observed_zero`: a complete 24h window was verified. `partial`: the count is a lower bound.
+LiquiditySalesEvidenceStatus: TypeAlias = Literal["missing", "partial", "observed_zero", "observed"]
+
+
+LiquiditySalesEvidenceLimitation: TypeAlias = Literal["no_listing_title", "no_acquisition", "no_complete_acquisition", "market_scope_only", "aggregate_only", "source_cannot_prove_window", "economic_basis_mismatch", "coverage_not_exhaustive", "window_not_fresh", "window_not_covered", "rejected_rows", "truncated_response"]
+
+
+class LiquidityMarketSalesEvidence(TypedDict):
+    market: str
+    status: LiquiditySalesEvidenceStatus
+    lane: str | None
+    kind: Literal["sale", "aggregate"] | None
+    # A lower bound unless `status` is `observed` or `observed_zero`.
+    observedCount: float | None
+    observedUnit: Literal["sales", "points"] | None
+    observedBasis: Literal["complete", "lower_bound"] | None
+    # Verified sales in the 24h window ending `windowTo`; only for `observed` and `observed_zero`.
+    salesPer24h: float | None
+    windowFrom: IsoDateString | None
+    windowTo: IsoDateString | None
+    receivedAt: IsoDateString | None
+    limitations: list[LiquiditySalesEvidenceLimitation]
+
+
+class LiquiditySalesEvidence(TypedDict):
+    """Verified sale counts per market, cash and Steam Wallet kept apart."""
+
+    version: Literal["sale_evidence_v1"]
+    cash: list[LiquidityMarketSalesEvidence]
+    steamWallet: list[LiquidityMarketSalesEvidence]
+
+
+BuyOrderEstimateMarket: TypeAlias = Literal["dmarket", "steamcommunity", "csfloat"]
+
+
+# `estimate`: DMarket labels buy-order fills. `upper_bound`: Steam gives a new listing to the oldest eligible buy order, so a new order fills at most this often.
+BuyOrderEstimateKind: TypeAlias = Literal["estimate", "upper_bound"]
+
+
+# `calibration_failed` carries the failing cohort in `calibration`.
+BuyOrderEstimateUnavailableReason: TypeAlias = Literal["no_bid", "stale_book", "unsupported_item", "unsupported_market", "no_recent_history", "source_unavailable", "not_calibrated", "calibration_failed"]
+
+
+# Items grouped by `salesAtOrBelowPriceCount`.
+BuyOrderCohort: TypeAlias = Literal["0", "1-2", "3-9", "10-49", "50+"]
+
+
+class BuyOrderCalibration(TypedDict):
+    """Out-of-time check of the item's cohort against a baseline that counts every sale."""
+
+    cohort: BuyOrderCohort
+    horizonHours: float
+    samples: float
+    predicted: float
+    observed: float
+    # `upper_bound` only: share with an hour that could hold a sale at or below the price.
+    possible: NotRequired[float]
+    # `predicted - observed`.
+    error: float
+    baselinePredicted: float
+    tolerance: float
+    passed: bool
+    calibratedAt: IsoDateString
+
+
+class BuyOrderEvidence(TypedDict):
+    basis: Literal["labeled_buy_order_sales_at_or_below_price", "hourly_sales_at_or_below_price_upper_bound"]
+    # Hours of sale history read, up to 168.
+    windowHours: float
+    salesAtOrBelowPriceCount: float
+
+
+class BuyOrderFillProbability(TypedDict):
+    horizonHours: Literal[1, 24]
+    # 0-1; with `kind: "upper_bound"` the fill probability is at most this.
+    probability: float
+
+
+class AvailableBuyOrderEstimate(TypedDict):
+    market: BuyOrderEstimateMarket
+    available: Literal[True]
+    kind: BuyOrderEstimateKind
+    model: str
+    # Hourly.
+    calculatedAt: IsoDateString
+    # When the best bid was read.
+    quoteAt: IsoDateString
+    bestBidCents: Cents
+    bestAskCents: Cents | None
+    # The order scored: one cent above the best bid.
+    orderPriceCents: Cents
+    evidence: BuyOrderEvidence
+    fillProbability: list[BuyOrderFillProbability]
+    # An upper bound is at most `MEDIUM`.
+    confidence: Literal["LOW", "MEDIUM", "HIGH"]
+    calibration: BuyOrderCalibration
+
+
+class UnavailableBuyOrderEstimate(TypedDict):
+    market: BuyOrderEstimateMarket
+    available: Literal[False]
+    reason: BuyOrderEstimateUnavailableReason
+    calibration: NotRequired[BuyOrderCalibration]
+
+
+# How likely a buy order one cent above a market's best bid is to fill, from sale history alone. Check `available` before reading the estimate.
+BuyOrderEstimate: TypeAlias = AvailableBuyOrderEstimate | UnavailableBuyOrderEstimate
+
+
+class LiquidityResponse(TypedDict):
+    """`GET /v1/liquidity/:marketHashName` — full liquidity model for one item."""
+
+    canonicalItemId: str
+    marketHashName: str
+    liquidityBadge: LiquidityBadge
+    confidence: LiquidityConfidence
+    coverage: LiquidityCoverage
+    medianTimeToSellHours: float | None
+    p90TimeToSellHours: float | None
+    # `medianTimeToSellHours` in whole minutes, rounded up, so never 0.
+    medianTimeToSellMinutes: float | None
+    p90TimeToSellMinutes: float | None
+    bestMarketToList: str | None
+    # What `bestMarketToList` pays; null exactly when it is null. Steam Community Market pays Steam Wallet funds, which cannot be withdrawn.
+    bestMarketToListPayout: NotRequired[LiquidityPayout | None]
+    salesPerDay: float | None
+    activeListings: float | None
+    referenceAskUsdCents: Cents | None
+    marketWideSalesPerDay: float | None
+    marketWideListings: float | None
+    marketsWithSales: float
+    marketsWithDepth: float
+    # Whole-market saturation (hours), NOT a per-listing estimate.
+    marketWideMedianTimeToSellHours: float | None
+    marketWideP90TimeToSellHours: float | None
+    metrics: list[LiquidityMarketMetric]
+    # Data-quality flags, e.g. `sales_data_stale:marketcsgo`.
+    notes: list[str]
+    # CS2 only, advisory, one entry per market; absent when the API has no estimates to serve.
+    buyOrderEstimates: NotRequired[list[BuyOrderEstimate]]
+    # Present only when a requested market has a source that can verify a 24h window; null when it could not be read in time.
+    salesEvidence: NotRequired[LiquiditySalesEvidence | None]
+    calculatedAt: IsoDateString
+
+
+class LiquiditySummaryResponse(TypedDict):
+    """`GET /v1/liquidity/summary/:marketHashName` — slim badge-only projection."""
+
+    marketHashName: str
+    liquidityBadge: LiquidityBadge
+    liquidity: LiquidityLabel
+    # Human time-to-sell, e.g. `"2 - 6 hours"` (`"Insufficient data"` when no estimate is available).
+    estimatedSaleTime: str
+    confidence: LiquidityConfidence
+    # 0-100, higher sells faster; null when untraded.
+    score: float | None
+    bestMarketToList: str | None
+    # What `bestMarketToList` pays; null exactly when it is null. Steam Community Market pays Steam Wallet funds, which cannot be withdrawn.
+    bestMarketToListPayout: NotRequired[LiquidityPayout | None]
+    calculatedAt: IsoDateString
+
+
+class LiquidityBatchBody(TypedDict):
+    """Request body for `POST /v1/liquidity/batch` (1-100 names)."""
+
+    marketHashNames: list[str]
+    market: NotRequired[SupportedLiquidityMarket]
+
+
+class LiquidityBatchResponse(TypedDict):
+    """`POST /v1/liquidity/batch` — up to 100 full results in one call."""
+
+    results: list[LiquidityResponse]
+    notFound: list[str]
+    requested: float
+    calculatedAt: IsoDateString
+
+
+class LiquidityBulkFields(TypedDict):
+    marketHashName: str
+    liquidity: LiquidityLabel
+    estimatedSaleTime: str
+    liquidityBadge: LiquidityBadge
+    confidence: LiquidityConfidence
+    score: float | None
+    bestMarketToList: str | None
+    # What `bestMarketToList` pays; null exactly when it is null. Steam Community Market pays Steam Wallet funds, which cannot be withdrawn.
+    bestMarketToListPayout: NotRequired[LiquidityPayout | None]
+
+
+class LiquidityBulkVariant(TypedDict):
+    """A Doppler or Gamma Doppler variant. `marketHashName` identifies the base item."""
+
+    marketHashName: str
+    liquidity: LiquidityLabel
+    estimatedSaleTime: str
+    liquidityBadge: LiquidityBadge
+    confidence: LiquidityConfidence
+    score: float | None
+    bestMarketToList: str | None
+    bestMarketToListPayout: LiquidityPayout | None
+    # Full variant key in `LiquidityBulkResponse.items`.
+    name: str
+    displayName: str
+
+
+class LiquidityBulkItem(TypedDict):
+    """Bulk-map entry."""
+
+    marketHashName: str
+    liquidity: LiquidityLabel
+    estimatedSaleTime: str
+    liquidityBadge: LiquidityBadge
+    confidence: LiquidityConfidence
+    score: float | None
+    bestMarketToList: str | None
+    # What `bestMarketToList` pays; null exactly when it is null. Steam Community Market pays Steam Wallet funds, which cannot be withdrawn.
+    bestMarketToListPayout: NotRequired[LiquidityPayout | None]
+    # Available phases and gems keyed by `displayName`. May be empty.
+    variants: dict[str, LiquidityBulkVariant]
+
+
+class LiquidityBulkParams(TypedDict):
+    # ETag from the preceding response. HTTP 304 returns null.
+    ifNoneMatch: NotRequired[str]
+
+
+class LiquidityBulkManifest(TypedDict):
+    """`GET /v1/liquidity/items/manifest` — cheap change-probe; compare `version` before refetching."""
+
+    # Snapshot version / ETag.
+    version: str
+    calculatedAt: IsoDateString
+    # Recompute cadence as an ISO-8601 duration, e.g. `"PT10M"`.
+    cadence: str
+    markets: list[str]
+    itemCount: float
+
+
+class LiquidityBulkResponse(TypedDict):
+    """`GET /v1/liquidity/items` — Enterprise: whole-catalog map keyed by market hash name."""
+
+    # Snapshot version / ETag.
+    version: str
+    calculatedAt: IsoDateString
+    # Recompute cadence as an ISO-8601 duration, e.g. `"PT10M"`.
+    cadence: str
+    markets: list[str]
+    itemCount: float
+    items: dict[str, LiquidityBulkItem]
+
+
+class SchemaRarity(TypedDict):
+    key: str
+    name: str
+    tier: float
+    color: NotRequired[str]
+
+
+class SchemaCollection(TypedDict):
+    name: str
+    image: NotRequired[str]
+
+
+class SchemaContainer(TypedDict):
+    name: str
+    type: str
+    releaseDate: NotRequired[IsoDateString]
+    image: NotRequired[str]
+
+
+class SchemaRegistries(TypedDict):
+    rarities: list[SchemaRarity]
+    collections: dict[str, SchemaCollection]
+    containers: dict[str, SchemaContainer]
+
+
+class SchemaVariant(TypedDict):
+    marketHashName: str
+    family: str
+    name: str
+    phase: NotRequired[float]
+    image: NotRequired[str]
+
+
+class SchemaItemFloatRange(TypedDict):
+    min: float
+    max: float
+
+
+class SchemaItemVariant(TypedDict):
+    base: str
+    family: str
+    name: str
+
+
+SchemaItemImageSizes = TypedDict(
+    "SchemaItemImageSizes",
+    {
+        "128": str,
+        "256": str,
+        "512": str,
+    },
+)
+
+
+class SchemaItem(TypedDict):
+    """Schema fields that do not apply to the item or game are omitted."""
+
+    id: str
+    marketHashName: str
+    slug: str
+    category: str
+    baseName: NotRequired[str]
+    weapon: NotRequired[str]
+    finish: NotRequired[str]
+    paintIndex: NotRequired[str]
+    # Every paint index of the name, `paintIndex` first; only when there is more than one.
+    paintIndexes: NotRequired[list[str]]
+    rarity: NotRequired[str]
+    wear: NotRequired[str]
+    wears: NotRequired[list[str]]
+    stattrak: NotRequired[bool]
+    souvenir: NotRequired[bool]
+    hasStattrak: NotRequired[bool]
+    hasSouvenir: NotRequired[bool]
+    stattrakOf: NotRequired[str]
+    souvenirOf: NotRequired[str]
+    floatRange: NotRequired[SchemaItemFloatRange]
+    variants: NotRequired[list[SchemaVariant]]
+    variant: NotRequired[SchemaItemVariant]
+    collections: NotRequired[list[str]]
+    containers: NotRequired[list[str]]
+    image: NotRequired[str]
+    # WebP images keyed by maximum width in pixels; never upscaled.
+    imageSizes: NotRequired[SchemaItemImageSizes]
+    releaseDate: NotRequired[IsoDateString]
+    ids: dict[str, str]
+    aliases: NotRequired[dict[str, str]]
+
+
+class SchemaSnapshotResponse(TypedDict):
+    rarities: list[SchemaRarity]
+    collections: dict[str, SchemaCollection]
+    containers: dict[str, SchemaContainer]
+    schemaVersion: float
+    generatedAt: IsoDateString
+    itemCount: float
+    items: dict[str, SchemaItem]
+
+
+class SchemaItemResponse(TypedDict):
+    schemaVersion: float
+    item: SchemaItem
+    registries: NotRequired[SchemaRegistries]
+
+
+class SchemaSnapshotParams(TypedDict):
+    # ETag from the preceding snapshot. HTTP 304 returns null.
+    ifNoneMatch: NotRequired[str]
+
+
+class SchemaChangesParams(TypedDict):
+    # Schema version or ISO timestamp. Keep this value unchanged while paging.
+    since: float | str | datetime
+    # Opaque cursor returned by this game's previous delta page.
+    cursor: NotRequired[str]
+    # Items per page, from 1 to 5000.
+    limit: NotRequired[float]
+
+
+class SchemaChangesResponse(TypedDict):
+    schemaVersion: float
+    since: float
+    count: float
+    hasMore: bool
+    nextCursor: str | None
+    items: list[SchemaItem]
+    registries: NotRequired[SchemaRegistries]

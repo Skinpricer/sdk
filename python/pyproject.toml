@@ -1,0 +1,85 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "skinpricer"
+version = "0.1.0rc1"
+description = "Typed Python client for the Skinpricer pricing API (CS2 and Rust market pricing data)."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Skinpricer" }]
+requires-python = ">=3.10"
+dependencies = [
+    "httpx>=0.27,<1",
+    "typing_extensions>=4.7",
+]
+keywords = ["skinpricer", "cs2", "rust", "csgo", "skins", "pricing", "api", "sdk", "nbbo", "marketplace"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+stream = ["websockets>=13.1"]
+
+[project.urls]
+Homepage = "https://skinpricer.com"
+Repository = "https://github.com/Skinpricer/sdk"
+Issues = "https://github.com/Skinpricer/sdk/issues"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.13",
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "websockets>=13.1",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/skinpricer"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/skinpricer", "README.md", "CHANGELOG.md", "LICENSE"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 120
+src = ["src", "tests", "scripts"]
+
+[tool.ruff.format]
+# Generated files: regenerate them instead.
+exclude = ["src/skinpricer/types.py", "src/skinpricer/_sync/{_http,client,mirror,resources}.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Generated from async generators, which cannot use `yield from`.
+"src/skinpricer/_sync/resources.py" = ["UP028"]
+"src/skinpricer/types.py" = ["E501", "I001"]
+# A table of expected request URLs.
+"tests/test_routes.py" = ["E501"]
+
+[tool.mypy]
+strict = true
+python_version = "3.10"
+files = ["src", "tests", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[[tool.mypy.overrides]]
+# Resource methods return the parsed JSON body as the TypedDict the route documents.
+module = ["skinpricer._async.resources", "skinpricer._sync.resources"]
+warn_return_any = false
+
+[[tool.mypy.overrides]]
+# Tests feed partial fixture payloads where the client expects full responses.
+module = ["tests.*"]
+disallow_untyped_calls = false
+disable_error_code = ["comparison-overlap", "typeddict-item", "arg-type"]

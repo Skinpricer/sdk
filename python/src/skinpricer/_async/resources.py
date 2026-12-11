@@ -1,0 +1,1139 @@
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Mapping, Sequence
+from datetime import datetime
+from typing import Any, Literal, overload
+
+from .._core import (
+    FileReader,
+    HttpMethod,
+    RequestInput,
+    RequestOptions,
+    assert_path_segments,
+    attach_meta,
+    encode_path_segment,
+    read_prices_rolling_file,
+    read_sales_daily_file,
+    scoped,
+)
+from .._errors import ConfigurationError
+from ..types import (
+    AllItemsResponse,
+    ArbitrageOpportunitiesResponse,
+    ArbitrageSort,
+    AttributeGranularity,
+    AttributeHistoryResponse,
+    AttributeLatestResponse,
+    AttributePriceItem,
+    AttributeType,
+    Buff163AttributeHistoryResponse,
+    Buff163AttributeLatestResponse,
+    Currency,
+    CurrentPriceResponse,
+    FloatPremiumBandsResponse,
+    FloatPremiumEstimateResponse,
+    FloatPremiumMarket,
+    FreshnessResponse,
+    Game,
+    HistoryListingTypeInput,
+    ItemMaxOrders,
+    ItemMinPrices,
+    ItemPriceListResponse,
+    LatestPricesChangesResponse,
+    LatestPricesFeedSide,
+    LatestPricesResponse,
+    LiquidityBatchResponse,
+    LiquidityBulkManifest,
+    LiquidityBulkResponse,
+    LiquidityMarketForGame,
+    LiquidityResponse,
+    LiquiditySummaryResponse,
+    MarketAnalyticsResponse,
+    MarketHealthResponse,
+    MarketLatencyResponse,
+    MaxOrdersResponse,
+    MinPricesResponse,
+    NbboDepthResponse,
+    NbboResponse,
+    PriceHistoryBatchResponse,
+    PriceHistoryByMarketResponse,
+    PriceHistoryInterval,
+    PriceHistoryResponse,
+    PricesRollingFile,
+    PricingListingsResponse,
+    RecommendationResponse,
+    SaleHistoryBasis,
+    SalesDailyFile,
+    SalesHistoryWindow,
+    SchemaChangesResponse,
+    SchemaItem,
+    SchemaItemResponse,
+    SchemaSnapshotResponse,
+)
+from ._http import AsyncHttpClient
+from ._io import gather_limited
+from .mirror import AsyncLatestPricesMirror
+
+TimeValue = datetime | str
+
+_MAX_IDS_PER_REQUEST = 100
+_DEFAULT_BATCH_CONCURRENCY = 5
+
+
+class AsyncResource:
+    """Base of every resource namespace."""
+
+    _api_version: str | None = None
+
+    def __init__(self, http: AsyncHttpClient, game: Game | None = None) -> None:
+        self._http = http
+        self._game = game
+
+    def _request(
+        self,
+        method: HttpMethod,
+        path: str,
+        query: Mapping[str, Any] | None = None,
+        body: Mapping[str, Any] | None = None,
+        if_none_match: str | None = None,
+        authenticated: bool = True,
+        base_url: str | None = None,
+    ) -> RequestInput:
+        assert_path_segments(path)
+        request = RequestInput(method, path, query or {}, body, if_none_match, authenticated, base_url)
+        return scoped(request, self._http.config.base_url, self._game, self._api_version)
+
+    async def _call(
+        self,
+        method: HttpMethod,
+        path: str,
+        *,
+        query: Mapping[str, Any] | None = None,
+        body: Mapping[str, Any] | None = None,
+        if_none_match: str | None = None,
+        authenticated: bool = True,
+        base_url: str | None = None,
+        options: RequestOptions | None = None,
+        read_file: FileReader | None = None,
+    ) -> Any:
+        request = self._request(method, path, query, body, if_none_match, authenticated, base_url)
+        data, meta = await self._http.request(request, options, read_file)
+        return attach_meta(data, meta)
+
+
+class AsyncPricingResource(AsyncResource):
+    """Current cross-market pricing for one item."""
+
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> CurrentPriceResponse:
+        """`GET /pricing/{marketHashName}`: the full cross-market snapshot."""
+        return await self._call(
+            "GET",
+            f"/pricing/{encode_path_segment(market_hash_name)}",
+            query={"markets": markets},
+            options=options,
+        )
+
+    async def listings(
+        self,
+        market_hash_name: str,
+        *,
+        limit: int | None = None,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> PricingListingsResponse:
+        """`GET /pricing/{marketHashName}/listings`: individual listing samples."""
+        return await self._call(
+            "GET",
+            f"/pricing/{encode_path_segment(market_hash_name)}/listings",
+            query={"limit": limit, "markets": markets},
+            options=options,
+        )
+
+
+class AsyncGamePricingResource(AsyncPricingResource):
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        markets: Sequence[str] | None = None,
+        currency: Currency | None = None,
+        options: RequestOptions | None = None,
+    ) -> CurrentPriceResponse:
+        """`GET /v2/pricing/{marketHashName}`, optionally converted to `currency`."""
+        return await self._call(
+            "GET",
+            f"/pricing/{encode_path_segment(market_hash_name)}",
+            query={"markets": markets, "currency": currency},
+            options=options,
+        )
+
+
+def _history_query(
+    from_: TimeValue | None,
+    to: TimeValue | None,
+    markets: Sequence[str] | None,
+    listing_type: HistoryListingTypeInput | None,
+    sales_window: SalesHistoryWindow | None,
+    interval: PriceHistoryInterval | None,
+    basis: SaleHistoryBasis | None = None,
+    currency: Currency | None = None,
+) -> dict[str, Any]:
+    return {
+        "from": from_,
+        "to": to,
+        "markets": markets,
+        "listingType": listing_type,
+        "salesWindow": sales_window,
+        "interval": interval,
+        "basis": basis,
+        "currency": currency,
+    }
+
+
+class AsyncHistoryResource(AsyncResource):
+    """Historical price series for an item."""
+
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        markets: Sequence[str] | None = None,
+        listing_type: HistoryListingTypeInput | None = None,
+        sales_window: SalesHistoryWindow | None = None,
+        interval: PriceHistoryInterval | None = None,
+        basis: SaleHistoryBasis | None = None,
+        options: RequestOptions | None = None,
+    ) -> PriceHistoryResponse:
+        """`GET /pricing/{marketHashName}/history`: the aggregated series."""
+        return await self._call(
+            "GET",
+            f"/pricing/{encode_path_segment(market_hash_name)}/history",
+            query=_history_query(from_, to, markets, listing_type, sales_window, interval, basis),
+            options=options,
+        )
+
+    async def by_market(
+        self,
+        market_hash_name: str,
+        *,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        markets: Sequence[str] | None = None,
+        listing_type: HistoryListingTypeInput | None = None,
+        sales_window: SalesHistoryWindow | None = None,
+        interval: PriceHistoryInterval | None = None,
+        options: RequestOptions | None = None,
+    ) -> PriceHistoryByMarketResponse:
+        """`GET /pricing/{marketHashName}/history/markets`: one series per market."""
+        return await self._call(
+            "GET",
+            f"/pricing/{encode_path_segment(market_hash_name)}/history/markets",
+            query=_history_query(from_, to, markets, listing_type, sales_window, interval),
+            options=options,
+        )
+
+
+class AsyncGameHistoryResource(AsyncHistoryResource):
+    """Game-scoped history, which adds `currency` and the batch read."""
+
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        markets: Sequence[str] | None = None,
+        listing_type: HistoryListingTypeInput | None = None,
+        sales_window: SalesHistoryWindow | None = None,
+        interval: PriceHistoryInterval | None = None,
+        basis: SaleHistoryBasis | None = None,
+        currency: Currency | None = None,
+        options: RequestOptions | None = None,
+    ) -> PriceHistoryResponse:
+        """`GET /v2/pricing/{marketHashName}/history`."""
+        return await self._call(
+            "GET",
+            f"/pricing/{encode_path_segment(market_hash_name)}/history",
+            query=_history_query(from_, to, markets, listing_type, sales_window, interval, basis, currency),
+            options=options,
+        )
+
+    async def by_market(
+        self,
+        market_hash_name: str,
+        *,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        markets: Sequence[str] | None = None,
+        listing_type: HistoryListingTypeInput | None = None,
+        sales_window: SalesHistoryWindow | None = None,
+        interval: PriceHistoryInterval | None = None,
+        currency: Currency | None = None,
+        options: RequestOptions | None = None,
+    ) -> PriceHistoryByMarketResponse:
+        """`GET /v2/pricing/{marketHashName}/history/markets`."""
+        return await self._call(
+            "GET",
+            f"/pricing/{encode_path_segment(market_hash_name)}/history/markets",
+            query=_history_query(from_, to, markets, listing_type, sales_window, interval, None, currency),
+            options=options,
+        )
+
+    async def batch(
+        self,
+        items: Sequence[str],
+        *,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        interval: PriceHistoryInterval | None = None,
+        listing_type: HistoryListingTypeInput | None = None,
+        sales_window: SalesHistoryWindow | None = None,
+        basis: SaleHistoryBasis | None = None,
+        currency: Currency | None = None,
+        options: RequestOptions | None = None,
+    ) -> PriceHistoryBatchResponse:
+        """`POST /v2/pricing/history/batch`: the aggregate series of up to 100 items.
+
+        Entries that do not resolve are listed in `errors`. Items x buckets may not
+        exceed 10,000 points (twice the buckets for `SALE_HISTORY`), and a batch in
+        10m buckets takes at most 25 items. Each distinct item costs 5 rate-limit units.
+        """
+        return await self._call(
+            "POST",
+            "/pricing/history/batch",
+            body={
+                "items": list(items),
+                "from": from_,
+                "to": to,
+                "interval": interval,
+                "listingType": listing_type,
+                "salesWindow": sales_window,
+                "basis": basis,
+                "currency": currency,
+            },
+            options=options,
+        )
+
+
+class AsyncNbboResource(AsyncResource):
+    """Best bid and offer across markets, and aggregated depth."""
+
+    async def get(
+        self,
+        *,
+        id: str | None = None,
+        market_hash_name: str | None = None,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> NbboResponse:
+        """`GET /nbbo`: pass `id` or `market_hash_name`."""
+        return await self._call(
+            "GET",
+            "/nbbo",
+            query={"id": id, "marketHashName": market_hash_name, "markets": markets},
+            options=options,
+        )
+
+    async def depth(
+        self,
+        *,
+        id: str | None = None,
+        market_hash_name: str | None = None,
+        markets: Sequence[str] | None = None,
+        depth: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> NbboDepthResponse:
+        """`GET /nbbo/depth`: aggregated order-book depth per side."""
+        return await self._call(
+            "GET",
+            "/nbbo/depth",
+            query={"id": id, "marketHashName": market_hash_name, "markets": markets, "depth": depth},
+            options=options,
+        )
+
+
+class AsyncGameNbboResource(AsyncNbboResource):
+    async def get(
+        self,
+        *,
+        id: str | None = None,
+        market_hash_name: str | None = None,
+        markets: Sequence[str] | None = None,
+        currency: Currency | None = None,
+        options: RequestOptions | None = None,
+    ) -> NbboResponse:
+        """`GET /v2/nbbo`, optionally converted to `currency`."""
+        return await self._call(
+            "GET",
+            "/nbbo",
+            query={"id": id, "marketHashName": market_hash_name, "markets": markets, "currency": currency},
+            options=options,
+        )
+
+
+class AsyncAggregationsResource(AsyncResource):
+    async def min_prices(
+        self,
+        *,
+        ids: Sequence[str] | None = None,
+        market_hash_names: Sequence[str] | None = None,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> MinPricesResponse:
+        """`GET /aggregations/min-prices`: the lowest ask per market for up to 100 items."""
+        return await self._call(
+            "GET",
+            "/aggregations/min-prices",
+            query={"ids": ids, "marketHashNames": market_hash_names, "markets": markets},
+            options=options,
+        )
+
+    async def max_orders(
+        self,
+        *,
+        ids: Sequence[str] | None = None,
+        market_hash_names: Sequence[str] | None = None,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> MaxOrdersResponse:
+        """`GET /aggregations/max-orders`: the highest buy order per market for up to 100 items."""
+        return await self._call(
+            "GET",
+            "/aggregations/max-orders",
+            query={"ids": ids, "marketHashNames": market_hash_names, "markets": markets},
+            options=options,
+        )
+
+    async def min_prices_all(
+        self,
+        ids: Sequence[str],
+        *,
+        markets: Sequence[str] | None = None,
+        concurrency: int = _DEFAULT_BATCH_CONCURRENCY,
+        options: RequestOptions | None = None,
+    ) -> MinPricesResponse:
+        """Like `min_prices`, but splits any number of ids into requests of 100."""
+
+        async def fetch(chunk: Sequence[str]) -> list[ItemMinPrices]:
+            return (await self.min_prices(ids=chunk, markets=markets, options=options))["items"]
+
+        return {"items": await self._batched(ids, concurrency, fetch)}
+
+    async def max_orders_all(
+        self,
+        ids: Sequence[str],
+        *,
+        markets: Sequence[str] | None = None,
+        concurrency: int = _DEFAULT_BATCH_CONCURRENCY,
+        options: RequestOptions | None = None,
+    ) -> MaxOrdersResponse:
+        """Like `max_orders`, but splits any number of ids into requests of 100."""
+
+        async def fetch(chunk: Sequence[str]) -> list[ItemMaxOrders]:
+            return (await self.max_orders(ids=chunk, markets=markets, options=options))["items"]
+
+        return {"items": await self._batched(ids, concurrency, fetch)}
+
+    async def _batched(self, ids: Sequence[str], concurrency: int, fetch: Any) -> list[Any]:
+        chunks = [ids[start : start + _MAX_IDS_PER_REQUEST] for start in range(0, len(ids), _MAX_IDS_PER_REQUEST)]
+        batches = await gather_limited(fetch, chunks, concurrency)
+        return [item for batch in batches for item in batch]
+
+
+class AsyncItemSearchResource(AsyncResource):
+    """Item search with current pricing."""
+
+    async def search(
+        self,
+        *,
+        search: str | None = None,
+        markets: Sequence[str] | None = None,
+        page: int | None = None,
+        per_page: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> ItemPriceListResponse:
+        """`GET /items`: one page of matching items."""
+        return await self._call(
+            "GET",
+            "/items",
+            query={"search": search, "markets": markets, "page": page, "perPage": per_page},
+            options=options,
+        )
+
+    async def search_each(
+        self,
+        *,
+        search: str | None = None,
+        markets: Sequence[str] | None = None,
+        page: int | None = None,
+        per_page: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncIterator[CurrentPriceResponse]:
+        """Every matching item, walking the pages from `page`."""
+        current = page or 1
+        while True:
+            result = await self.search(search=search, markets=markets, page=current, per_page=per_page, options=options)
+            for item in result["data"]:
+                yield item
+            next_page = result["pagination"]["nextPage"]
+            if next_page is None or next_page <= current:
+                return
+            current = int(next_page)
+
+
+class AsyncItemsResource(AsyncItemSearchResource):
+    """CS2 item search and the full catalog."""
+
+    async def all(self, *, options: RequestOptions | None = None) -> AllItemsResponse:
+        """`GET /items/all`: every tracked item with its latest prices."""
+        return await self._call("GET", "/items/all", options=options)
+
+
+class AsyncStatusResource(AsyncResource):
+    async def freshness(self, *, options: RequestOptions | None = None) -> FreshnessResponse:
+        """`GET /status/freshness`: per-market data freshness and overall health."""
+        return await self._call("GET", "/status/freshness", options=options)
+
+    async def market_latency(self, *, options: RequestOptions | None = None) -> MarketLatencyResponse:
+        """`GET /status/market-latency`: fetch-to-ingest latency per market."""
+        return await self._call("GET", "/status/market-latency", options=options)
+
+
+class AsyncArbitrageResource(AsyncResource):
+    async def opportunities(
+        self,
+        *,
+        limit: int | None = None,
+        min_spread_bps: int | None = None,
+        min_notional_cents: int | None = None,
+        min_notional: int | None = None,
+        sort: ArbitrageSort | None = None,
+        markets: Sequence[str] | None = None,
+        candidate_limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> ArbitrageOpportunitiesResponse:
+        """`GET /arbitrage/opportunities`: ranked cross-market opportunities."""
+        return await self._call(
+            "GET",
+            "/arbitrage/opportunities",
+            query={
+                "limit": limit,
+                "minSpreadBps": min_spread_bps,
+                "minNotionalCents": min_notional_cents,
+                "minNotional": min_notional,
+                "sort": sort,
+                "markets": markets,
+                "candidateLimit": candidate_limit,
+            },
+            options=options,
+        )
+
+
+class AsyncRecommendationsResource(AsyncResource):
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> RecommendationResponse:
+        """`GET /recommendations/{marketHashName}`: a suggested price and its confidence."""
+        return await self._call(
+            "GET",
+            f"/recommendations/{encode_path_segment(market_hash_name)}",
+            query={"markets": markets},
+            options=options,
+        )
+
+
+class AsyncMarketAnalyticsResource(AsyncResource):
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        markets: Sequence[str] | None = None,
+        window_hours: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> MarketAnalyticsResponse:
+        """`GET /market-analytics/{marketHashName}`: per-market analytics rows."""
+        return await self._call(
+            "GET",
+            f"/market-analytics/{encode_path_segment(market_hash_name)}",
+            query={"markets": markets, "windowHours": window_hours},
+            options=options,
+        )
+
+
+class AsyncAttributePricesResource(AsyncResource):
+    """Float, fade and tag bucket prices across markets."""
+
+    async def latest(
+        self,
+        *,
+        canonical_item_id: str | None = None,
+        market_hash_name: str | None = None,
+        attributes: Sequence[AttributeType] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> AttributeLatestResponse:
+        """`GET /attribute-prices/latest`: the latest buckets across markets."""
+        return await self._call(
+            "GET",
+            "/attribute-prices/latest",
+            query={
+                "canonicalItemId": canonical_item_id,
+                "marketHashName": market_hash_name,
+                "attributes": attributes,
+                "limit": limit,
+                "cursor": cursor,
+                "markets": markets,
+            },
+            options=options,
+        )
+
+    async def history(
+        self,
+        *,
+        canonical_item_id: str | None = None,
+        market_hash_name: str | None = None,
+        bucket_id: str | None = None,
+        bucket_ids: Sequence[str] | None = None,
+        attributes: Sequence[AttributeType] | None = None,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        granularity: AttributeGranularity | None = None,
+        limit: int | None = None,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> AttributeHistoryResponse:
+        """`GET /attribute-prices/history`: OHLC bucket history."""
+        return await self._call(
+            "GET",
+            "/attribute-prices/history",
+            query={
+                "canonicalItemId": canonical_item_id,
+                "marketHashName": market_hash_name,
+                "bucketId": bucket_id,
+                "bucketIds": bucket_ids,
+                "attributes": attributes,
+                "from": from_,
+                "to": to,
+                "granularity": granularity,
+                "limit": limit,
+                "markets": markets,
+            },
+            options=options,
+        )
+
+    async def latest_each(
+        self,
+        *,
+        canonical_item_id: str | None = None,
+        market_hash_name: str | None = None,
+        attributes: Sequence[AttributeType] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        markets: Sequence[str] | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncIterator[AttributePriceItem]:
+        """Every latest bucket item, following `nextCursor`."""
+        while True:
+            result = await self.latest(
+                canonical_item_id=canonical_item_id,
+                market_hash_name=market_hash_name,
+                attributes=attributes,
+                limit=limit,
+                cursor=cursor,
+                markets=markets,
+                options=options,
+            )
+            for item in result["items"]:
+                yield item
+            next_cursor = result["nextCursor"]
+            if next_cursor is None or next_cursor == cursor:
+                return
+            cursor = next_cursor
+
+
+class AsyncBuff163Resource(AsyncResource):
+    """Buff163 float, fade and tag bucket prices."""
+
+    async def latest(
+        self,
+        *,
+        canonical_item_id: str | None = None,
+        market_hash_name: str | None = None,
+        attributes: Sequence[AttributeType] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> Buff163AttributeLatestResponse:
+        """`GET /markets/buff163/latest`: the latest Buff163 buckets."""
+        return await self._call(
+            "GET",
+            "/markets/buff163/latest",
+            query={
+                "canonicalItemId": canonical_item_id,
+                "marketHashName": market_hash_name,
+                "attributes": attributes,
+                "limit": limit,
+                "cursor": cursor,
+            },
+            options=options,
+        )
+
+    async def history(
+        self,
+        *,
+        canonical_item_id: str | None = None,
+        market_hash_name: str | None = None,
+        bucket_id: str | None = None,
+        bucket_ids: Sequence[str] | None = None,
+        attributes: Sequence[AttributeType] | None = None,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        granularity: AttributeGranularity | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> Buff163AttributeHistoryResponse:
+        """`GET /markets/buff163/history`: OHLC Buff163 bucket history."""
+        return await self._call(
+            "GET",
+            "/markets/buff163/history",
+            query={
+                "canonicalItemId": canonical_item_id,
+                "marketHashName": market_hash_name,
+                "bucketId": bucket_id,
+                "bucketIds": bucket_ids,
+                "attributes": attributes,
+                "from": from_,
+                "to": to,
+                "granularity": granularity,
+                "limit": limit,
+            },
+            options=options,
+        )
+
+    async def latest_each(
+        self,
+        *,
+        canonical_item_id: str | None = None,
+        market_hash_name: str | None = None,
+        attributes: Sequence[AttributeType] | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncIterator[AttributePriceItem]:
+        """Every latest Buff163 bucket item, following `nextCursor`."""
+        while True:
+            result = await self.latest(
+                canonical_item_id=canonical_item_id,
+                market_hash_name=market_hash_name,
+                attributes=attributes,
+                limit=limit,
+                cursor=cursor,
+                options=options,
+            )
+            for item in result["items"]:
+                yield item
+            next_cursor = result["nextCursor"]
+            if next_cursor is None or next_cursor == cursor:
+                return
+            cursor = next_cursor
+
+
+class AsyncFloatPremiumResource(AsyncResource):
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        float_: float,
+        phase: str | None = None,
+        market: FloatPremiumMarket | None = None,
+        options: RequestOptions | None = None,
+    ) -> FloatPremiumEstimateResponse:
+        """`GET /float-premium`: the premium of one float value over the item's base price."""
+        return await self._call(
+            "GET",
+            "/float-premium",
+            query={"marketHashName": market_hash_name, "float": float_, "phase": phase, "market": market},
+            options=options,
+        )
+
+    async def bands(
+        self,
+        market_hash_name: str,
+        *,
+        phase: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> FloatPremiumBandsResponse:
+        """`GET /float-premium/bands`: the item's float band table per market."""
+        return await self._call(
+            "GET",
+            "/float-premium/bands",
+            query={"marketHashName": market_hash_name, "phase": phase},
+            options=options,
+        )
+
+
+class AsyncItemLiquidityResource(AsyncResource):
+    """Liquidity and expected time to sell. The single, summary and batch reads are Pro."""
+
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        ask_price: int | None = None,
+        market: LiquidityMarketForGame | None = None,
+        options: RequestOptions | None = None,
+    ) -> LiquidityResponse:
+        """`GET /liquidity/{marketHashName}`: the full liquidity model for one item."""
+        return await self._call(
+            "GET",
+            f"/liquidity/{encode_path_segment(market_hash_name)}",
+            query={"askPrice": ask_price, "market": market},
+            options=options,
+        )
+
+    async def summary(
+        self,
+        market_hash_name: str,
+        *,
+        ask_price: int | None = None,
+        market: LiquidityMarketForGame | None = None,
+        options: RequestOptions | None = None,
+    ) -> LiquiditySummaryResponse:
+        """`GET /liquidity/summary/{marketHashName}`: the badge-only projection."""
+        return await self._call(
+            "GET",
+            f"/liquidity/summary/{encode_path_segment(market_hash_name)}",
+            query={"askPrice": ask_price, "market": market},
+            options=options,
+        )
+
+    async def batch(
+        self,
+        market_hash_names: Sequence[str],
+        *,
+        market: LiquidityMarketForGame | None = None,
+        options: RequestOptions | None = None,
+    ) -> LiquidityBatchResponse:
+        """`POST /liquidity/batch`: score up to 100 items in one call."""
+        return await self._call(
+            "POST",
+            "/liquidity/batch",
+            body={"marketHashNames": list(market_hash_names), "market": market},
+            options=options,
+        )
+
+
+class AsyncLiquidityResource(AsyncItemLiquidityResource):
+    """CS2 liquidity, including the Enterprise whole-catalog exports."""
+
+    async def get(
+        self,
+        market_hash_name: str,
+        *,
+        ask_price: int | None = None,
+        market: LiquidityMarketForGame | None = None,
+        options: RequestOptions | None = None,
+    ) -> LiquidityResponse:
+        """`GET /liquidity/{marketHashName}`. `"items"` is reserved for `bulk()`."""
+        if market_hash_name == "items":
+            raise ConfigurationError('"items" is not an item name. Use `bulk()` for the whole-catalog map.')
+        return await super().get(market_hash_name, ask_price=ask_price, market=market, options=options)
+
+    @overload
+    async def bulk(
+        self, *, if_none_match: None = None, options: RequestOptions | None = None
+    ) -> LiquidityBulkResponse: ...
+    @overload
+    async def bulk(
+        self, *, if_none_match: str, options: RequestOptions | None = None
+    ) -> LiquidityBulkResponse | None: ...
+    async def bulk(
+        self, *, if_none_match: str | None = None, options: RequestOptions | None = None
+    ) -> LiquidityBulkResponse | None:
+        """`GET /liquidity/items`. Enterprise: the whole-catalog liquidity map, rebuilt about
+        every 10 minutes. Poll `manifest()` and compare `version` before refetching it.
+        A matching `if_none_match` ETag returns None."""
+        return await self._call("GET", "/liquidity/items", if_none_match=if_none_match, options=options)
+
+    @overload
+    async def manifest(
+        self, *, if_none_match: None = None, options: RequestOptions | None = None
+    ) -> LiquidityBulkManifest: ...
+    @overload
+    async def manifest(
+        self, *, if_none_match: str, options: RequestOptions | None = None
+    ) -> LiquidityBulkManifest | None: ...
+    async def manifest(
+        self, *, if_none_match: str | None = None, options: RequestOptions | None = None
+    ) -> LiquidityBulkManifest | None:
+        """`GET /liquidity/items/manifest`. Enterprise: a cheap change probe for `bulk()`.
+        A matching `if_none_match` ETag returns None."""
+        return await self._call("GET", "/liquidity/items/manifest", if_none_match=if_none_match, options=options)
+
+
+class AsyncMarketsResource(AsyncResource):
+    async def health(self, *, options: RequestOptions | None = None) -> MarketHealthResponse:
+        """`GET /markets/health`: per-market ingest status. Needs no key."""
+        return await self._call(
+            "GET",
+            "/markets/health",
+            authenticated=False,
+            base_url=self._http.config.public_base_url,
+            options=options,
+        )
+
+
+class AsyncSchemaResource(AsyncResource):
+    """Item catalog snapshots, single-item lookup and incremental changes."""
+
+    @overload
+    async def snapshot(
+        self, *, if_none_match: None = None, options: RequestOptions | None = None
+    ) -> SchemaSnapshotResponse: ...
+    @overload
+    async def snapshot(
+        self, *, if_none_match: str, options: RequestOptions | None = None
+    ) -> SchemaSnapshotResponse | None: ...
+    async def snapshot(
+        self, *, if_none_match: str | None = None, options: RequestOptions | None = None
+    ) -> SchemaSnapshotResponse | None:
+        """`GET /schema`: the full catalog. A matching `if_none_match` ETag returns None."""
+        return await self._call("GET", "/schema", if_none_match=if_none_match, options=options)
+
+    async def get(self, id_or_name: str, *, options: RequestOptions | None = None) -> SchemaItemResponse:
+        """`GET /schema/items/{idOrName}`: one item by canonical id or exact name; v2 also takes its slug."""
+        return await self._call("GET", f"/schema/items/{encode_path_segment(id_or_name)}", options=options)
+
+    async def changes(
+        self,
+        *,
+        since: int | str | datetime,
+        cursor: str | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> SchemaChangesResponse:
+        """`GET /schema/changes`: one page of items changed after a catalog version or time."""
+        return await self._call(
+            "GET",
+            "/schema/changes",
+            query={"since": since, "cursor": cursor, "limit": limit},
+            options=options,
+        )
+
+    async def changes_each(
+        self,
+        *,
+        since: int | str | datetime,
+        cursor: str | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncIterator[SchemaItem]:
+        """Every changed item, keeping the original `since` while paging."""
+        while True:
+            result = await self.changes(since=since, cursor=cursor, limit=limit, options=options)
+            for item in result["items"]:
+                yield item
+            next_cursor = result["nextCursor"]
+            if not result["hasMore"] or next_cursor is None or next_cursor == cursor:
+                return
+            cursor = next_cursor
+
+
+def _feed_query(
+    game: Game,
+    since: str | None,
+    markets: Sequence[str] | None,
+    items: Sequence[str] | None,
+    sides: Sequence[LatestPricesFeedSide] | None,
+    best: bool | None,
+) -> dict[str, Any]:
+    return {"game": game, "since": since, "markets": markets, "items": items, "sides": sides, "best": best}
+
+
+class AsyncPricesResource(AsyncResource):
+    """All-item price snapshots and their change feed."""
+
+    _api_version = "v2"
+
+    @overload
+    async def latest_all(
+        self,
+        *,
+        game: Game,
+        currency: Currency | None = None,
+        include: Literal["priceLevels"] | None = None,
+        if_none_match: None = None,
+        options: RequestOptions | None = None,
+    ) -> LatestPricesResponse: ...
+    @overload
+    async def latest_all(
+        self,
+        *,
+        game: Game,
+        currency: Currency | None = None,
+        include: Literal["priceLevels"] | None = None,
+        if_none_match: str,
+        options: RequestOptions | None = None,
+    ) -> LatestPricesResponse | None: ...
+    async def latest_all(
+        self,
+        *,
+        game: Game,
+        currency: Currency | None = None,
+        include: Literal["priceLevels"] | None = None,
+        if_none_match: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> LatestPricesResponse | None:
+        """`GET /v2/prices/latest`. Enterprise: every item of one game with each market's ask
+        and bid. `include="priceLevels"` adds the price level fields to every point.
+        Pass the ETag of the previous snapshot as `if_none_match`: an unchanged snapshot
+        returns None. Read the ETag with `get_meta(snapshot).headers["etag"]`."""
+        return await self._call(
+            "GET",
+            "/prices/latest",
+            query={"game": game, "currency": currency, "include": include},
+            if_none_match=if_none_match,
+            options=options,
+        )
+
+    @overload
+    async def rolling(
+        self, *, game: Game, if_none_match: None = None, options: RequestOptions | None = None
+    ) -> PricesRollingFile: ...
+    @overload
+    async def rolling(
+        self, *, game: Game, if_none_match: str, options: RequestOptions | None = None
+    ) -> PricesRollingFile | None: ...
+    async def rolling(
+        self, *, game: Game, if_none_match: str | None = None, options: RequestOptions | None = None
+    ) -> PricesRollingFile | None:
+        """`GET /v2/prices/rolling`. Pro and Enterprise: every item's 7 to 90-day ask medians
+        and 7 to 365-day sale medians per market, downloaded and decompressed.
+        A matching `if_none_match` ETag returns None."""
+        return await self._call(
+            "GET",
+            "/prices/rolling",
+            query={"game": game},
+            if_none_match=if_none_match,
+            options=options,
+            read_file=read_prices_rolling_file,
+        )
+
+    async def changes(
+        self,
+        *,
+        game: Game,
+        since: str,
+        markets: Sequence[str] | None = None,
+        items: Sequence[str] | None = None,
+        sides: Sequence[LatestPricesFeedSide] | None = None,
+        best: bool | None = None,
+        options: RequestOptions | None = None,
+    ) -> LatestPricesChangesResponse:
+        """`GET /v2/prices/latest/changes`: up to 20 links after `since`. A cursor that can
+        no longer be resumed raises `APIError` with status 410 and code `FEED_RESET`;
+        take a new snapshot then."""
+        return await self._call(
+            "GET",
+            "/prices/latest/changes",
+            query=_feed_query(game, since, markets, items, sides, best),
+            options=options,
+        )
+
+    async def stream(
+        self,
+        *,
+        game: Game,
+        since: str,
+        markets: Sequence[str] | None = None,
+        items: Sequence[str] | None = None,
+        sides: Sequence[LatestPricesFeedSide] | None = None,
+        best: bool | None = None,
+    ) -> Any:
+        """Opens the WebSocket at `/v2/prices/stream` and returns the connection. It sends one
+        `hello`, then a `link` message per published snapshot, or a `reset` before closing
+        with code 4009. `mirror()` handles the protocol. Needs `skinpricer[stream]`."""
+        request = self._request("GET", "/prices/stream", _feed_query(game, since, markets, items, sides, best))
+        return await self._http.open_websocket(request)
+
+    def mirror(
+        self,
+        *,
+        game: Game,
+        markets: Sequence[str] | None = None,
+        items: Sequence[str] | None = None,
+        sides: Sequence[LatestPricesFeedSide] | None = None,
+        best: bool | None = None,
+    ) -> AsyncLatestPricesMirror:
+        """A local copy of the `latest_all()` snapshot that the change feed keeps current."""
+        return AsyncLatestPricesMirror(self, game=game, markets=markets, items=items, sides=sides, best=best)
+
+
+class AsyncSalesResource(AsyncResource):
+    """Observed sales archive files."""
+
+    _api_version = "v2"
+
+    @overload
+    async def daily(
+        self, *, game: Game, date: str, if_none_match: None = None, options: RequestOptions | None = None
+    ) -> SalesDailyFile: ...
+    @overload
+    async def daily(
+        self, *, game: Game, date: str, if_none_match: str, options: RequestOptions | None = None
+    ) -> SalesDailyFile | None: ...
+    async def daily(
+        self, *, game: Game, date: str, if_none_match: str | None = None, options: RequestOptions | None = None
+    ) -> SalesDailyFile | None:
+        """`GET /v2/sales/daily`. Pro and Enterprise: every item's observed sales for one
+        closed UTC day (`YYYY-MM-DD`), downloaded and decompressed.
+        A matching `if_none_match` ETag returns None."""
+        return await self._call(
+            "GET",
+            "/sales/daily",
+            query={"game": game, "date": date},
+            if_none_match=if_none_match,
+            options=options,
+            read_file=read_sales_daily_file,
+        )
+
+
+__all__ = [
+    "AsyncAggregationsResource",
+    "AsyncArbitrageResource",
+    "AsyncAttributePricesResource",
+    "AsyncBuff163Resource",
+    "AsyncFloatPremiumResource",
+    "AsyncGameHistoryResource",
+    "AsyncGameNbboResource",
+    "AsyncGamePricingResource",
+    "AsyncHistoryResource",
+    "AsyncItemLiquidityResource",
+    "AsyncItemSearchResource",
+    "AsyncItemsResource",
+    "AsyncLiquidityResource",
+    "AsyncMarketAnalyticsResource",
+    "AsyncMarketsResource",
+    "AsyncNbboResource",
+    "AsyncPricesResource",
+    "AsyncPricingResource",
+    "AsyncRecommendationsResource",
+    "AsyncResource",
+    "AsyncSalesResource",
+    "AsyncSchemaResource",
+    "AsyncStatusResource",
+]
