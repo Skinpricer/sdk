@@ -2022,7 +2022,7 @@ class CopyInput(TypedDict):
     item: str
     # Unrounded, inside the item's wear and the skin's float range.
     float: NotRequired[float | None]
-    # 0 to 1000.
+    # An integer from 0 to 1000.
     paintSeed: NotRequired[float | None]
     # Without it a Doppler or Gamma Doppler is priced as any phase.
     phase: NotRequired[DopplerPhase | None]
@@ -2125,7 +2125,7 @@ class FailedCopyResult(TypedDict):
     error: CopyValuationError
 
 
-# Narrow on `error === null` to read `copy`.
+# Exactly one of `copy` and `error` is set; check `error` to tell which.
 CopyValuationResult: TypeAlias = PricedCopyResult | FailedCopyResult
 
 

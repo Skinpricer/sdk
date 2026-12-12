@@ -15,7 +15,7 @@ export interface CopyInput {
   item: string;
   /** Unrounded, inside the item's wear and the skin's float range. */
   float?: number | null;
-  /** 0 to 1000. */
+  /** An integer from 0 to 1000. */
   paintSeed?: number | null;
   /** Without it a Doppler or Gamma Doppler is priced as any phase. */
   phase?: DopplerPhase | null;
@@ -130,7 +130,7 @@ export interface FailedCopyResult {
   error: CopyValuationError;
 }
 
-/** Narrow on `error === null` to read `copy`. */
+/** Exactly one of `copy` and `error` is set; check `error` to tell which. */
 export type CopyValuationResult = PricedCopyResult | FailedCopyResult;
 
 export interface CopyValuationResponse {
