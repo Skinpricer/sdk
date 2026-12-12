@@ -157,6 +157,14 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
     ),
     ("liquidity.summary", (NAME,), {}, "GET", f"{V1}/liquidity/summary/{ENCODED}", None),
     (
+        "inventory.value_copies",
+        ([{"item": NAME, "float": 0.15, "paintSeed": 661, "reference": "a"}],),
+        {},
+        "POST",
+        f"{V2}/inventory/copies",
+        {"copies": [{"item": NAME, "float": 0.15, "paintSeed": 661, "reference": "a"}]},
+    ),
+    (
         "liquidity.batch",
         (["a", "b"],),
         {"market": "csfloat"},

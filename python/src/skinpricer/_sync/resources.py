@@ -29,6 +29,8 @@ from ..types import (
     AttributeType,
     Buff163AttributeHistoryResponse,
     Buff163AttributeLatestResponse,
+    CopyInput,
+    CopyValuationResponse,
     Currency,
     CurrentPriceResponse,
     FloatPremiumBandsResponse,
@@ -785,6 +787,20 @@ class FloatPremiumResource(Resource):
             query={"marketHashName": market_hash_name, "phase": phase},
             options=options,
         )
+
+
+class InventoryResource(Resource):
+    """CS2 inventory valuation."""
+
+    _api_version = "v2"
+
+    def value_copies(
+        self, copies: Sequence[CopyInput], *, options: RequestOptions | None = None
+    ) -> CopyValuationResponse:
+        """`POST /v2/inventory/copies`: prices 1 to 200 exact CS2 copies by float, paint seed
+        and phase. An entry that cannot be priced gets its own error and the others are still
+        priced."""
+        return self._call("POST", "/inventory/copies", body={"copies": list(copies)}, options=options)
 
 
 class ItemLiquidityResource(Resource):

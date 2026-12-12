@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `client.inventory.valueCopies()` for `POST /v2/inventory/copies`, which prices up to 200 exact CS2 copies by float, paint seed and Doppler phase. Each result is either the priced copy or that entry's error. New exported types include `CopyInput`, `CopyValuationResponse`, `CopyValuationResult`, `ValuedCopy` and `CopyValuationError`.
 - A 403 raises `FeatureNotAvailableError` only when its code is `FEATURE_NOT_AVAILABLE`. Older plan gate responses with code `FORBIDDEN` now raise `PermissionError`.
 
 ## 0.7.0

@@ -25,6 +25,7 @@ from .resources import (
     AsyncGameNbboResource,
     AsyncGamePricingResource,
     AsyncHistoryResource,
+    AsyncInventoryResource,
     AsyncItemLiquidityResource,
     AsyncItemSearchResource,
     AsyncItemsResource,
@@ -105,6 +106,7 @@ class AsyncSkinpricerClient:
         self.attribute_prices = AsyncAttributePricesResource(self._http)
         self.buff163 = AsyncBuff163Resource(self._http)
         self.float_premium = AsyncFloatPremiumResource(self._http)
+        self.inventory = AsyncInventoryResource(self._http)
         self.liquidity = AsyncLiquidityResource(self._http)
         self.markets = AsyncMarketsResource(self._http)
         self.schema = AsyncSchemaResource(self._http)

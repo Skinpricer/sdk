@@ -435,6 +435,7 @@ const client = new SkinpricerClient({
 | `client.attributePrices` | `latest`, `latestEach`, `history`                        |
 | `client.buff163`         | `latest`, `latestEach`, `history`                        |
 | `client.floatPremium`    | `get`, `bands`                                           |
+| `client.inventory`       | `valueCopies`                                            |
 | `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`            |
 | `client.markets`         | `health`                                                 |
 | `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`              |
@@ -464,6 +465,43 @@ Both methods accept an optional Doppler `phase`. The estimate defaults to
 `market: "dmarket_sell_listing"`. If the API has no estimate, `premium` is
 `null` and `reason` says why. The band table includes each market with data
 for the item.
+
+### CS2 copy valuation
+
+On a paid plan, `client.inventory.valueCopies()` prices up to 200 exact
+copies in one request. Each copy names an item by market hash name, slug or
+canonical id, with an optional `float`, `paintSeed`, Doppler `phase` and your
+own `reference`.
+
+```ts
+const { results } = await client.inventory.valueCopies([
+  {
+    item: "AK-47 | Redline (Field-Tested)",
+    float: 0.1523,
+    paintSeed: 661,
+    reference: "a1",
+  },
+  { item: "★ Karambit | Doppler (Factory New)", phase: "Phase 2" },
+]);
+
+for (const result of results) {
+  if (result.error !== null) console.log(result.reference, result.error.code);
+  else console.log(result.reference, result.copy.cashOut?.netCents);
+}
+```
+
+`results` has one entry per copy, in the order sent. An entry that cannot be
+priced has `copy: null` and an `error` with a `code` such as `not_found` or
+`float_outside_wear`; the other entries are still priced. A list that is
+empty or longer than 200 is rejected whole with a `ValidationError`.
+
+`bestBid`, `cashOut`, `bestAsk` and `saleMedian7d` are prices of a plain copy
+of the item. `floatPremium` and `seedPremium` say what this copy's float and
+paint seed add to, or take from, `plainPriceCents`. They are two estimates of
+the same copy, so never add them together, and neither is included in the
+prices. When one is `null`, `floatPremiumReason` or `seedPremiumReason` says
+why. Stickers and charms are not priced. Each call costs 5 units of the
+per-minute limit. See [`examples/value-copies.ts`](examples/value-copies.ts).
 
 ## Error handling
 

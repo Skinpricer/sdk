@@ -2014,6 +2014,127 @@ class FloatPremiumBandsResponse(TypedDict):
     markets: list[FloatPremiumMarketBands]
 
 
+DopplerPhase: TypeAlias = Literal["Phase 1", "Phase 2", "Phase 3", "Phase 4", "Ruby", "Sapphire", "Black Pearl", "Emerald"]
+
+
+class CopyInput(TypedDict):
+    # The CS2 item's exact market hash name, slug or canonical item id, tried in that order.
+    item: str
+    # Unrounded, inside the item's wear and the skin's float range.
+    float: NotRequired[float | None]
+    # 0 to 1000.
+    paintSeed: NotRequired[float | None]
+    # Without it a Doppler or Gamma Doppler is priced as any phase.
+    phase: NotRequired[DopplerPhase | None]
+    # Your own id for the copy, returned with its result. Up to 128 characters.
+    reference: NotRequired[str | None]
+
+
+class InventoryQuote(TypedDict):
+    market: str
+    priceCents: Cents
+    # Seconds since the quote was last confirmed.
+    ageSeconds: float
+
+
+class InventoryNetBid(TypedDict):
+    """A bid after the market's seller commission and withdrawal fee."""
+
+    market: str
+    payout: ValueKind
+    # Gross.
+    bidCents: Cents
+    commissionBps: float
+    withdrawalCents: Cents
+    # `bidCents - netCents`.
+    feeCents: Cents
+    # `partial` leaves out tiers or a payout fee; `unknown` stands in a 7% default.
+    feeStatus: Literal["complete", "partial", "unknown"]
+    # What the seller receives.
+    netCents: Cents
+    ageSeconds: float
+
+
+class InventorySaleMedian(TypedDict):
+    # The venues' 7-day cash sale medians, weighted by their sale counts.
+    priceCents: Cents
+    saleCount: float
+
+
+class InventoryPremiumPremiumRangeCents(TypedDict):
+    low: Cents
+    high: Cents
+
+
+class InventoryPremium(TypedDict):
+    # `plainPriceCents * (premiumMultiplier - 1)`; negative for a discount.
+    attributePremiumCents: Cents
+    premiumMultiplier: float
+    # The 25th to 75th percentile of comparable sales, as premium cents.
+    premiumRangeCents: InventoryPremiumPremiumRangeCents
+    comparableSaleCount: float
+
+
+FloatPremiumReason: TypeAlias = Literal["no_float", "not_published", "unavailable", "float_out_of_range", "no_curve", "no_base", "too_few_comparables", "spread_too_wide"]
+
+
+SeedPremiumReason: TypeAlias = Literal["no_paint_seed", "not_published", "unavailable", "no_seed_effect", "insufficient_sales", "no_base"]
+
+
+class ValuedCopy(TypedDict):
+    canonicalItemId: str
+    marketHashName: str
+    slug: str
+    # The highest fresh bid that pays cash, gross of fees.
+    bestBid: InventoryQuote | None
+    # The fresh cash bid that nets the most after fees.
+    cashOut: InventoryNetBid | None
+    # The lowest fresh cash ask.
+    bestAsk: InventoryQuote | None
+    saleMedian7d: InventorySaleMedian | None
+    # The plain price both premiums are relative to: the item's 14-day median DMarket sale.
+    plainPriceCents: Cents | None
+    float: float | None
+    paintSeed: float | None
+    # What the float adds to, or takes from, `plainPriceCents`. It and
+    # `seedPremium` are two estimates of the same copy: never add them together.
+    floatPremium: InventoryPremium | None
+    floatPremiumReason: FloatPremiumReason | None
+    # What the paint seed (fade percentage on a fade finish) adds to, or takes from, `plainPriceCents`.
+    seedPremium: InventoryPremium | None
+    seedPremiumReason: SeedPremiumReason | None
+
+
+CopyValuationErrorCode: TypeAlias = Literal["invalid", "not_found", "ambiguous", "phase_not_found", "float_outside_wear"]
+
+
+class CopyValuationError(TypedDict):
+    code: CopyValuationErrorCode
+    message: str
+
+
+class PricedCopyResult(TypedDict):
+    reference: str | None
+    copy: ValuedCopy
+    error: None
+
+
+class FailedCopyResult(TypedDict):
+    reference: str | None
+    copy: None
+    error: CopyValuationError
+
+
+# Narrow on `error === null` to read `copy`.
+CopyValuationResult: TypeAlias = PricedCopyResult | FailedCopyResult
+
+
+class CopyValuationResponse(TypedDict):
+    pricedAt: IsoDateString
+    # One result per copy sent, in the same order.
+    results: list[CopyValuationResult]
+
+
 LIQUIDITY_BADGES: tuple[str, ...] = (
     "EXTREMELY_LIQUID",
     "VERY_LIQUID",
