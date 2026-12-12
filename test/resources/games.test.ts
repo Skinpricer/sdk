@@ -251,6 +251,7 @@ describe("game scope", () => {
       "Buff163Resource",
       "FloatPremiumResource",
       "HistoryResource",
+      "InventoryResource",
       "ItemsResource",
       "LiquidityResource",
       "MarketAnalyticsResource",
@@ -284,6 +285,7 @@ describe("game scope", () => {
     expect(rust).not.toHaveProperty("aggregations");
     expect(rust).not.toHaveProperty("attributePrices");
     expect(rust).not.toHaveProperty("floatPremium");
+    expect(rust).not.toHaveProperty("inventory");
     expect(rust.items).not.toHaveProperty("all");
     expect(rust.liquidity).not.toHaveProperty("bulk");
     expect(rust.liquidity).not.toHaveProperty("manifest");

@@ -26,6 +26,7 @@ from .resources import (
     GameNbboResource,
     GamePricingResource,
     HistoryResource,
+    InventoryResource,
     ItemLiquidityResource,
     ItemSearchResource,
     ItemsResource,
@@ -106,6 +107,7 @@ class SkinpricerClient:
         self.attribute_prices = AttributePricesResource(self._http)
         self.buff163 = Buff163Resource(self._http)
         self.float_premium = FloatPremiumResource(self._http)
+        self.inventory = InventoryResource(self._http)
         self.liquidity = LiquidityResource(self._http)
         self.markets = MarketsResource(self._http)
         self.schema = SchemaResource(self._http)

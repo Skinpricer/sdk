@@ -40,6 +40,7 @@ expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
   | "attributePrices"
   | "buff163"
   | "floatPremium"
+  | "inventory"
   | "liquidity"
   | "markets"
   | "schema"

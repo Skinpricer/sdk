@@ -103,6 +103,7 @@ unit, converted at the rate in `fx`.
 | `attribute_prices` | `latest`, `history`, `latest_each`                              |
 | `buff163`          | `latest`, `history`, `latest_each`                              |
 | `float_premium`    | `get`, `bands`                                                  |
+| `inventory`        | `value_copies`                                                  |
 | `liquidity`        | `get`, `summary`, `batch`, `bulk`, `manifest`                   |
 | `markets`          | `health`                                                        |
 | `schema`           | `snapshot`, `get`, `changes`, `changes_each`                    |
@@ -112,6 +113,12 @@ unit, converted at the rate in `fx`.
 The `*_each` methods are generators (async generators on the async client) that walk
 every page. `min_prices_all` and `max_orders_all` split any number of ids into
 requests of 100 and run up to `concurrency` (default 5) at a time.
+
+`inventory.value_copies(copies)` prices up to 200 exact CS2 copies, each a dict with
+`item` and optional `float`, `paintSeed`, `phase` and `reference`. It returns one result
+per copy in the same order: either `copy` or, for an entry that cannot be priced, `error`.
+A copy's `floatPremium` and `seedPremium` are two estimates of the same copy over
+`plainPriceCents`, so never add them together.
 
 ## Conditional reads
 
