@@ -13,6 +13,7 @@ from .._core import (
     assert_path_segments,
     attach_meta,
     encode_path_segment,
+    read_prices_daily_file,
     read_prices_rolling_file,
     read_sales_daily_file,
     scoped,
@@ -62,6 +63,8 @@ from ..types import (
     PriceHistoryByMarketResponse,
     PriceHistoryInterval,
     PriceHistoryResponse,
+    PricesDailyDaysResponse,
+    PricesDailyFile,
     PricesRollingFile,
     PricingListingsResponse,
     RecommendationResponse,
@@ -1048,6 +1051,69 @@ class PricesResource(Resource):
             if_none_match=if_none_match,
             options=options,
             read_file=read_prices_rolling_file,
+        )
+
+    @overload
+    def daily(
+        self, *, game: Game, date: str, if_none_match: None = None, options: RequestOptions | None = None
+    ) -> PricesDailyFile: ...
+    @overload
+    def daily(
+        self, *, game: Game, date: str, if_none_match: str, options: RequestOptions | None = None
+    ) -> PricesDailyFile | None: ...
+    def daily(
+        self, *, game: Game, date: str, if_none_match: str | None = None, options: RequestOptions | None = None
+    ) -> PricesDailyFile | None:
+        """`GET /v2/prices/daily`. Pro and Enterprise: every item's lowest and closing ask and
+        highest and closing bid on every market for one closed UTC day (`YYYY-MM-DD`),
+        downloaded and decompressed. A matching `if_none_match` ETag returns None."""
+        return self._call(
+            "GET",
+            "/prices/daily",
+            query={"game": game, "date": date},
+            if_none_match=if_none_match,
+            options=options,
+            read_file=read_prices_daily_file,
+        )
+
+    @overload
+    def daily_days(
+        self,
+        *,
+        game: Game,
+        from_: str | None = None,
+        to: str | None = None,
+        if_none_match: None = None,
+        options: RequestOptions | None = None,
+    ) -> PricesDailyDaysResponse: ...
+    @overload
+    def daily_days(
+        self,
+        *,
+        game: Game,
+        from_: str | None = None,
+        to: str | None = None,
+        if_none_match: str,
+        options: RequestOptions | None = None,
+    ) -> PricesDailyDaysResponse | None: ...
+    def daily_days(
+        self,
+        *,
+        game: Game,
+        from_: str | None = None,
+        to: str | None = None,
+        if_none_match: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> PricesDailyDaysResponse | None:
+        """`GET /v2/prices/daily/days`. Pro and Enterprise: the days `daily` serves, oldest
+        first, with each file's version and market coverage. `from_` and `to` bound the
+        range (`YYYY-MM-DD`). A matching `if_none_match` ETag returns None."""
+        return self._call(
+            "GET",
+            "/prices/daily/days",
+            query={"game": game, "from": from_, "to": to},
+            if_none_match=if_none_match,
+            options=options,
         )
 
     def changes(

@@ -404,6 +404,51 @@ starts before the market was captured. Rows from different markets or evidence a
 never combined, and an item or market without a row is unknown. Before the first
 build the API answers 503 with `Retry-After`, which arrives as a `ServerError`.
 
+## Daily closing quotes files
+
+Pro and Enterprise plans can download one file per closed UTC day with every item's
+lowest and closing ask and highest and closing bid on every market. `prices.daily()`
+decompresses the gzip NDJSON file and returns its rows, and `prices.dailyDays()`
+lists the days there are files for, oldest first, with each file's `version`.
+
+A `version` changes only when the file's content does: when late rows arrive or
+when old prices are corrected. To build a copy, load every listed day once and keep
+its version. After that, list the days once a day and download only the days whose
+version differs from the one you hold. That adds the new day and replaces any
+corrected one.
+
+```ts
+const held = new Map<string, string>(); // date → version, kept with your copy
+
+async function update(game: "cs2" | "rust") {
+  const { days } = await client.prices.dailyDays({ game });
+  for (const day of days) {
+    if (held.get(day.date) === day.version) continue;
+    const file = await client.prices.daily(
+      { game, date: day.date },
+      { timeoutMs: 120_000 },
+    );
+    // Replace every row you hold for day.date with file.rows.
+    held.set(day.date, file.version ?? day.version);
+  }
+}
+```
+
+Each row is one item on one market. Prices are whole USD cents, and null is
+unknown, never zero. `askLowUsdCents` is the day's lowest ask, and
+`askCloseUsdCents` the lowest ask in the day's last 10-minute interval with one,
+which starts at `askCloseAt`; the bid fields mirror them with the highest bid.
+Markets without bids have null bid fields, and a market with no reading for an item
+that day has no row. Closing prices start on 2026-11-28 for CS2 and 2026-12-03 for
+Rust; earlier rows carry only the low and high.
+
+A day is first built at about 01:00 UTC the next day (`final: false`) and confirmed
+as final 24 hours later. `from` and `to` (`YYYY-MM-DD`) narrow the list, and each
+market's `hoursWithReadings` says in how many of the day's hours it was read, or is
+null where that is unknown. Both methods take `ifNoneMatch` and return `null` for an
+unchanged file or list. A day without a file is a `NotFoundError`; today or a later
+date is a `ValidationError`.
+
 ## Configuration
 
 ```ts
@@ -421,26 +466,26 @@ const client = new SkinpricerClient({
 
 ## Resources
 
-| Namespace                | Methods                                                  |
-| ------------------------ | -------------------------------------------------------- |
-| `client.pricing`         | `get`, `listings`                                        |
-| `client.history`         | `get`, `byMarket`                                        |
-| `client.nbbo`            | `get`, `depth`                                           |
-| `client.aggregations`    | `minPrices`, `maxOrders`, `minPricesAll`, `maxOrdersAll` |
-| `client.items`           | `search`, `searchEach`, `all`                            |
-| `client.status`          | `freshness`, `marketLatency`                             |
-| `client.arbitrage`       | `opportunities`                                          |
-| `client.recommendations` | `get`                                                    |
-| `client.marketAnalytics` | `get`                                                    |
-| `client.attributePrices` | `latest`, `latestEach`, `history`                        |
-| `client.buff163`         | `latest`, `latestEach`, `history`                        |
-| `client.floatPremium`    | `get`, `bands`                                           |
-| `client.inventory`       | `valueCopies`                                            |
-| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`            |
-| `client.markets`         | `health`                                                 |
-| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`              |
-| `client.prices`          | `latestAll`, `rolling`, `changes`, `stream`, `mirror`    |
-| `client.sales`           | `daily`                                                  |
+| Namespace                | Methods                                                                     |
+| ------------------------ | --------------------------------------------------------------------------- |
+| `client.pricing`         | `get`, `listings`                                                           |
+| `client.history`         | `get`, `byMarket`                                                           |
+| `client.nbbo`            | `get`, `depth`                                                              |
+| `client.aggregations`    | `minPrices`, `maxOrders`, `minPricesAll`, `maxOrdersAll`                    |
+| `client.items`           | `search`, `searchEach`, `all`                                               |
+| `client.status`          | `freshness`, `marketLatency`                                                |
+| `client.arbitrage`       | `opportunities`                                                             |
+| `client.recommendations` | `get`                                                                       |
+| `client.marketAnalytics` | `get`                                                                       |
+| `client.attributePrices` | `latest`, `latestEach`, `history`                                           |
+| `client.buff163`         | `latest`, `latestEach`, `history`                                           |
+| `client.floatPremium`    | `get`, `bands`                                                              |
+| `client.inventory`       | `valueCopies`                                                               |
+| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`                               |
+| `client.markets`         | `health`                                                                    |
+| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`                                 |
+| `client.prices`          | `latestAll`, `rolling`, `daily`, `dailyDays`, `changes`, `stream`, `mirror` |
+| `client.sales`           | `daily`                                                                     |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
@@ -457,7 +502,10 @@ from past sales or read its band table.
 
 ```ts
 const marketHashName = "AK-47 | Redline (Field-Tested)";
-const estimate = await client.floatPremium.get({ marketHashName, float: 0.152 });
+const estimate = await client.floatPremium.get({
+  marketHashName,
+  float: 0.152,
+});
 const bands = await client.floatPremium.bands({ marketHashName });
 ```
 
@@ -562,7 +610,8 @@ retried only when `retry.retryOnMethods` includes them.
 the whole body has been downloaded and parsed, and a timed-out attempt is retried
 from the start. A call can therefore take up to `maxRetries + 1` times `timeoutMs`
 plus the backoff, not counting time spent in `autoThrottle` waits or hooks. The
-large downloads, `prices.latestAll()`, `prices.rolling()` and `sales.daily()`, can
+large downloads, `prices.latestAll()`, `prices.rolling()`, `prices.daily()` and
+`sales.daily()`, can
 run past 30 seconds on a slow connection and then download again from the start, so
 give them a larger `timeoutMs`:
 

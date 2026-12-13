@@ -187,6 +187,14 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
         None,
     ),
     (
+        "prices.daily_days",
+        (),
+        {"game": "rust", "from_": "2026-11-01", "to": "2026-11-30"},
+        "GET",
+        f"{V2}/prices/daily/days?game=rust&from=2026-11-01&to=2026-11-30",
+        None,
+    ),
+    (
         "prices.changes",
         (),
         {
@@ -337,6 +345,7 @@ def test_if_none_match_returns_none_on_304() -> None:
     assert client.schema.snapshot(if_none_match="e") is None
     assert client.liquidity.bulk(if_none_match="e") is None
     assert client.liquidity.manifest(if_none_match="e") is None
+    assert client.prices.daily_days(game="cs2", if_none_match="e") is None
     assert recorder.calls[0].headers["if-none-match"] == 'W/"v1"'
 
 

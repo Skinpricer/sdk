@@ -19,6 +19,8 @@ import {
   type LatestPriceAskPoint,
   type LatestPriceBidPoint,
   type LatestPricesResponse,
+  type PricesDailyDaysResponse,
+  type PricesDailyFile,
   type PricesRollingFile,
   type PricesRollingRow,
   type RollingWindow,
@@ -165,6 +167,20 @@ if (rollingRow.kind === "ask") {
 }
 // @ts-expect-error The rolling file requires a game.
 void client.prices.rolling({});
+expectTypeOf(
+  client.prices.daily({ game: "cs2", date: "2026-12-01" }),
+).toEqualTypeOf<Promise<PricesDailyFile>>();
+expectTypeOf(
+  client.prices.daily({ game: "rust", date: "2026-12-01", ifNoneMatch: '"1"' }),
+).toEqualTypeOf<Promise<PricesDailyFile | null>>();
+// @ts-expect-error The daily file requires a date.
+void client.prices.daily({ game: "cs2" });
+expectTypeOf(client.prices.dailyDays({ game: "cs2" })).toEqualTypeOf<
+  Promise<PricesDailyDaysResponse>
+>();
+expectTypeOf(
+  client.prices.dailyDays({ game: "cs2", ifNoneMatch: '"1"' }),
+).toEqualTypeOf<Promise<PricesDailyDaysResponse | null>>();
 expectTypeOf(
   client.sales.daily({ game: "cs2", date: "2026-11-26" }),
 ).toEqualTypeOf<Promise<SalesDailyFile>>();

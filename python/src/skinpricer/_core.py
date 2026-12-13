@@ -433,6 +433,16 @@ def read_prices_rolling_file(raw: bytes, meta: ResponseMeta) -> dict[str, Any]:
     }
 
 
+def read_prices_daily_file(raw: bytes, meta: ResponseMeta) -> dict[str, Any]:
+    etag = meta.headers.get("etag")
+    return {
+        "etag": etag,
+        "version": None if etag is None else re.sub(r'^(W/)?"(.*)"$', r"\2", etag),
+        "final": meta.headers.get("x-prices-final") == "true",
+        "rows": read_ndjson_rows(raw, meta, "daily closing quotes file"),
+    }
+
+
 def read_sales_daily_file(raw: bytes, meta: ResponseMeta) -> dict[str, Any]:
     return {
         "etag": meta.headers.get("etag"),
