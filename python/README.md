@@ -55,8 +55,8 @@ asyncio.run(main())
 ```
 
 Prices are integer USD cents and timestamps are ISO-8601 strings, as the API sends
-them. Methods take snake*case keyword arguments (`market_hash_name`, `per_page`), and
-`from*`stands for the API's`from` parameter.
+them. Methods take snake_case keyword arguments (`market_hash_name`, `per_page`), and
+`from_` stands for the API's `from` parameter.
 
 ## CS2 and Rust
 
@@ -72,15 +72,15 @@ liquidity = rust.liquidity.get("Tempered AK47", market="skinport")
 euro = cs2.pricing.get("AK-47 | Redline (Field-Tested)", currency="EUR")
 ```
 
-| Resource    | Game-scoped methods for CS2 and Rust         |
-| ----------- | -------------------------------------------- |
-| `pricing`   | `get`, `listings`                            |
-| `history`   | `get`, `by_market`, `batch`                  |
-| `items`     | `search`, `search_each`                      |
-| `nbbo`      | `get`, `depth`                               |
-| `liquidity` | `get`, `summary`, `batch`                    |
-| `schema`    | `snapshot`, `get`, `changes`, `changes_each` |
-| `markets`   | `health`                                     |
+| Resource    | Game-scoped methods for CS2 and Rust            |
+| ----------- | ----------------------------------------------- |
+| `pricing`   | `get`, `listings`                               |
+| `history`   | `get`, `by_market`, `batch`                     |
+| `items`     | `search`, `search_each`                         |
+| `nbbo`      | `get`, `depth`                                  |
+| `liquidity` | `get`, `summary`, `batch`                       |
+| `schema`    | `snapshot`, `get`, `changes`, `changes_each`    |
+| `markets`   | `health`                                        |
 
 Game-scoped `pricing.get`, `nbbo.get`, `history.get`, `history.by_market` and
 `history.batch`, and `prices.latest_all`, take an optional `currency` such as
@@ -89,26 +89,26 @@ unit, converted at the rate in `fx`.
 
 ## Methods of the default client
 
-| Resource           | Methods                                                                       |
-| ------------------ | ----------------------------------------------------------------------------- |
-| `pricing`          | `get`, `listings`                                                             |
-| `history`          | `get`, `by_market`                                                            |
-| `nbbo`             | `get`, `depth`                                                                |
-| `aggregations`     | `min_prices`, `max_orders`, `min_prices_all`, `max_orders_all`                |
-| `items`            | `search`, `search_each`, `all`                                                |
-| `status`           | `freshness`, `market_latency`                                                 |
-| `arbitrage`        | `opportunities`                                                               |
-| `recommendations`  | `get`                                                                         |
-| `market_analytics` | `get`                                                                         |
-| `attribute_prices` | `latest`, `history`, `latest_each`                                            |
-| `buff163`          | `latest`, `history`, `latest_each`                                            |
-| `float_premium`    | `get`, `bands`                                                                |
-| `inventory`        | `value_copies`                                                                |
-| `liquidity`        | `get`, `summary`, `batch`, `bulk`, `manifest`                                 |
-| `markets`          | `health`                                                                      |
-| `schema`           | `snapshot`, `get`, `changes`, `changes_each`                                  |
+| Resource           | Methods                                                         |
+| ------------------ | --------------------------------------------------------------- |
+| `pricing`          | `get`, `listings`                                               |
+| `history`          | `get`, `by_market`                                              |
+| `nbbo`             | `get`, `depth`                                                  |
+| `aggregations`     | `min_prices`, `max_orders`, `min_prices_all`, `max_orders_all`  |
+| `items`            | `search`, `search_each`, `all`                                  |
+| `status`           | `freshness`, `market_latency`                                   |
+| `arbitrage`        | `opportunities`                                                 |
+| `recommendations`  | `get`                                                           |
+| `market_analytics` | `get`                                                           |
+| `attribute_prices` | `latest`, `history`, `latest_each`                              |
+| `buff163`          | `latest`, `history`, `latest_each`                              |
+| `float_premium`    | `get`, `bands`                                                  |
+| `inventory`        | `value_copies`                                                  |
+| `liquidity`        | `get`, `summary`, `batch`, `bulk`, `manifest`                   |
+| `markets`          | `health`                                                        |
+| `schema`           | `snapshot`, `get`, `changes`, `changes_each`                    |
 | `prices`           | `latest_all`, `rolling`, `daily`, `daily_days`, `changes`, `stream`, `mirror` |
-| `sales`            | `daily`                                                                       |
+| `sales`            | `daily`                                                         |
 
 The `*_each` methods are generators (async generators on the async client) that walk
 every page. `min_prices_all` and `max_orders_all` split any number of ids into
@@ -122,11 +122,10 @@ A copy's `floatPremium` and `seedPremium` are two estimates of the same copy ove
 
 ## Conditional reads
 
-`prices.latest_all`, `prices.rolling`, `prices.daily`, `prices.daily_days`, `sales.daily`,
-`schema.snapshot`,
-`liquidity.bulk` and `liquidity.manifest` take `if_none_match`. Pass the ETag of the
-copy you hold; when nothing changed the API answers 304 and the method returns `None`
-without a body.
+`prices.latest_all`, `prices.rolling`, `prices.daily`, `prices.daily_days`,
+`sales.daily`, `schema.snapshot`, `liquidity.bulk` and `liquidity.manifest` take
+`if_none_match`. Pass the ETag of the copy you hold; when nothing changed the API
+answers 304 and the method returns `None` without a body.
 
 ```python
 from skinpricer import get_meta
@@ -176,14 +175,14 @@ print(meta.request_id, meta.rate_limit.remaining, meta.rate_limit.month.remainin
 Every error derives from `SkinpricerError`. Error responses raise `APIError`
 subclasses that carry `status`, `code`, `request_id` and `response_body`:
 
-| Status | Error                                                                    |
-| ------ | ------------------------------------------------------------------------ |
-| 400    | `ValidationError` (`messages` lists each rejected field)                 |
-| 401    | `AuthenticationError`                                                    |
+| Status | Error                                                         |
+| ------ | ------------------------------------------------------------- |
+| 400    | `ValidationError` (`messages` lists each rejected field)       |
+| 401    | `AuthenticationError`                                         |
 | 403    | `FeatureNotAvailableError` for a plan gate, else `PermissionDeniedError` |
-| 404    | `NotFoundError`                                                          |
-| 429    | `RateLimitError` (`retry_after_seconds`, `limit`, `remaining`)           |
-| 5xx    | `ServerError`                                                            |
+| 404    | `NotFoundError`                                               |
+| 429    | `RateLimitError` (`retry_after_seconds`, `limit`, `remaining`) |
+| 5xx    | `ServerError`                                                 |
 
 `NetworkError` (and its subclass `RequestTimeoutError`) means no response arrived,
 and `ParseError` that a successful body could not be parsed.

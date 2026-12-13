@@ -418,18 +418,19 @@ version differs from the one you hold. That adds the new day and replaces any
 corrected one.
 
 ```ts
-const held = new Map<string, string>(); // date → version, kept with your copy
+const held = new Map<string, string>(); // `${game}:${date}` → version, kept with your copy
 
 async function update(game: "cs2" | "rust") {
   const { days } = await client.prices.dailyDays({ game });
   for (const day of days) {
-    if (held.get(day.date) === day.version) continue;
+    const key = `${game}:${day.date}`;
+    if (held.get(key) === day.version) continue;
     const file = await client.prices.daily(
       { game, date: day.date },
       { timeoutMs: 120_000 },
     );
-    // Replace every row you hold for day.date with file.rows.
-    held.set(day.date, file.version ?? day.version);
+    // Replace every row you hold for this game and day with file.rows.
+    held.set(key, file.version ?? day.version);
   }
 }
 ```
