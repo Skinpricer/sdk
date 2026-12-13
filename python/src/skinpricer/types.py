@@ -812,6 +812,99 @@ class PricesRollingFile(TypedDict):
     rows: list[PricesRollingRow]
 
 
+class PricesDailyParams(TypedDict):
+    game: Game
+    # A closed UTC day, `YYYY-MM-DD`: yesterday or earlier.
+    date: str
+    # ETag of a file you already hold. HTTP 304 returns null.
+    ifNoneMatch: NotRequired[str]
+
+
+class PricesDailyRow(TypedDict):
+    """One line of the daily closing quotes file: one item on one market. Every
+    field is present; null is unknown, never zero. Prices are whole USD cents."""
+
+    # The UTC day, `YYYY-MM-DD`.
+    date: str
+    game: Game
+    itemId: str
+    itemName: str
+    # The CS2 variant, such as a Doppler phase, when the market name covers several.
+    phase: str | None
+    market: str
+    # The day's lowest ask.
+    askLowUsdCents: Cents | None
+    # The lowest ask in the day's last 10-minute interval that had one.
+    askCloseUsdCents: Cents | None
+    # The start of that interval.
+    askCloseAt: IsoDateString | None
+    # The highest listing count seen that day.
+    askListings: float | None
+    # The day's highest bid.
+    bidHighUsdCents: Cents | None
+    # The highest bid in the day's last 10-minute interval that had one.
+    bidCloseUsdCents: Cents | None
+    bidCloseAt: IsoDateString | None
+
+
+class PricesDailyFile(TypedDict):
+    # Send it as `ifNoneMatch` to skip an unchanged file.
+    etag: str | None
+    # The ETag without quotes: the day's `version` in the list of days.
+    version: str | None
+    # False until the day is confirmed, about 25 hours after it ends.
+    final: bool
+    rows: list[PricesDailyRow]
+
+
+PricesDailyDaysParams = TypedDict(
+    "PricesDailyDaysParams",
+    {
+        "game": Game,
+        # First UTC day to list, `YYYY-MM-DD`. Defaults to the first.
+        "from": NotRequired[str],
+        # Last UTC day to list, `YYYY-MM-DD`. Defaults to the latest.
+        "to": NotRequired[str],
+        # ETag of a list you already hold. HTTP 304 returns null.
+        "ifNoneMatch": NotRequired[str],
+    },
+)
+
+
+class PricesDailyMarket(TypedDict):
+    """One market's lines in a day's file."""
+
+    market: str
+    # Lines with an ask.
+    asks: float
+    # Lines with a bid.
+    bids: float
+    # UTC hours of the day, 0 to 24, with at least one reading from the market.
+    # Null when unknown. A missing hour is not proof the market was down.
+    hoursWithReadings: float | None
+
+
+class PricesDailyDay(TypedDict):
+    # `YYYY-MM-DD`.
+    date: str
+    # Changes only when the file's content does.
+    version: str
+    final: bool
+    # Lines in the file.
+    rows: float
+    # Size of the gzip file.
+    bytes: float
+    # When this version was built.
+    generatedAt: IsoDateString
+    markets: list[PricesDailyMarket]
+
+
+class PricesDailyDaysResponse(TypedDict):
+    game: Game
+    # Oldest first.
+    days: list[PricesDailyDay]
+
+
 LatestPricesFeedSide: TypeAlias = Literal["ask", "bid"]
 
 

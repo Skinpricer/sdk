@@ -11,6 +11,11 @@ import type {
   LatestPricesFeedFilter,
   LatestPricesParams,
   LatestPricesResponse,
+  PricesDailyDaysParams,
+  PricesDailyDaysResponse,
+  PricesDailyFile,
+  PricesDailyParams,
+  PricesDailyRow,
   PricesRollingFile,
   PricesRollingParams,
   PricesRollingRow,
@@ -32,6 +37,26 @@ async function readPricesRollingFile(
     etag: meta.headers.get("etag"),
     windowEnd: meta.headers.get("x-rolling-window-end"),
     receivedThrough: meta.headers.get("x-rolling-received-through"),
+    rows,
+  };
+}
+
+async function readPricesDailyFile(
+  response: Response,
+  meta: ResponseMeta,
+  signal: AbortSignal,
+): Promise<PricesDailyFile> {
+  const rows = await readNdjsonRows<PricesDailyRow>(
+    response,
+    meta,
+    signal,
+    "daily closing quotes file",
+  );
+  const etag = meta.headers.get("etag");
+  return {
+    etag,
+    version: etag?.replace(/^(W\/)?"(.*)"$/, "$2") ?? null,
+    final: meta.headers.get("x-prices-final") === "true",
     rows,
   };
 }
@@ -107,6 +132,64 @@ export class PricesResource extends BaseResource {
       },
       options,
       readPricesRollingFile,
+    );
+  }
+
+  /**
+   * `GET /v2/prices/daily`. Pro and Enterprise: every item's lowest and
+   * closing ask and highest and closing bid on every market for one closed
+   * UTC day, downloaded and decompressed.
+   */
+  daily(
+    params: Unconditional<PricesDailyParams>,
+    options?: RequestOptions,
+  ): Promise<PricesDailyFile>;
+  /** A matching conditional ETag returns null. */
+  daily(
+    params: PricesDailyParams,
+    options?: RequestOptions,
+  ): Promise<PricesDailyFile | null>;
+  daily(
+    params: PricesDailyParams,
+    options?: RequestOptions,
+  ): Promise<PricesDailyFile | null> {
+    return this.call<PricesDailyFile | null>(
+      {
+        method: "GET",
+        path: "/prices/daily",
+        query: { game: params.game, date: params.date },
+        ifNoneMatch: params.ifNoneMatch,
+      },
+      options,
+      readPricesDailyFile,
+    );
+  }
+
+  /**
+   * `GET /v2/prices/daily/days`. Pro and Enterprise: the days `daily()`
+   * serves, oldest first, with each file's version and market coverage.
+   */
+  dailyDays(
+    params: Unconditional<PricesDailyDaysParams>,
+    options?: RequestOptions,
+  ): Promise<PricesDailyDaysResponse>;
+  /** A matching conditional ETag returns null. */
+  dailyDays(
+    params: PricesDailyDaysParams,
+    options?: RequestOptions,
+  ): Promise<PricesDailyDaysResponse | null>;
+  dailyDays(
+    params: PricesDailyDaysParams,
+    options?: RequestOptions,
+  ): Promise<PricesDailyDaysResponse | null> {
+    return this.call(
+      {
+        method: "GET",
+        path: "/prices/daily/days",
+        query: { game: params.game, from: params.from, to: params.to },
+        ifNoneMatch: params.ifNoneMatch,
+      },
+      options,
     );
   }
 

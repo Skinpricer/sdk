@@ -146,6 +146,21 @@ def test_reads_a_daily_sales_file() -> None:
     )
 
 
+def test_reads_a_daily_closing_quotes_file() -> None:
+    row = '{"date":"2026-12-01","game":"cs2","itemId":"cm1","market":"csfloat","askLowUsdCents":1410}\n'
+    headers = {"etag": '"v7"', "x-prices-final": "false", "x-prices-rows": "2"}
+    client, recorder = make_client(Reply(content=members(row, row), headers=headers))
+    file = client.prices.daily(game="cs2", date="2026-12-01")
+    assert recorder.urls == ["https://pricing.skinpricer.com/v2/prices/daily?game=cs2&date=2026-12-01"]
+    assert (file["etag"], file["version"], file["final"], len(file["rows"])) == ('"v7"', "v7", False, 2)
+
+
+def test_returns_none_for_an_unchanged_daily_closing_quotes_file() -> None:
+    client, recorder = make_client(Reply(status=304, headers={"etag": 'W/"v7"'}))
+    assert client.prices.daily(game="cs2", date="2026-12-01", if_none_match='W/"v7"') is None
+    assert recorder.calls[0].headers["if-none-match"] == 'W/"v7"'
+
+
 def test_async_reads_every_member() -> None:
     lines = ROLLING.splitlines(keepends=True)
     client, _ = make_async_client(Reply(content=members(*lines), headers={**FILE_HEADERS, "content-encoding": "gzip"}))

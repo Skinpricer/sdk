@@ -107,7 +107,7 @@ unit, converted at the rate in `fx`.
 | `liquidity`        | `get`, `summary`, `batch`, `bulk`, `manifest`                   |
 | `markets`          | `health`                                                        |
 | `schema`           | `snapshot`, `get`, `changes`, `changes_each`                    |
-| `prices`           | `latest_all`, `rolling`, `changes`, `stream`, `mirror`          |
+| `prices`           | `latest_all`, `rolling`, `daily`, `daily_days`, `changes`, `stream`, `mirror` |
 | `sales`            | `daily`                                                         |
 
 The `*_each` methods are generators (async generators on the async client) that walk
@@ -122,10 +122,10 @@ A copy's `floatPremium` and `seedPremium` are two estimates of the same copy ove
 
 ## Conditional reads
 
-`prices.latest_all`, `prices.rolling`, `sales.daily`, `schema.snapshot`,
-`liquidity.bulk` and `liquidity.manifest` take `if_none_match`. Pass the ETag of the
-copy you hold; when nothing changed the API answers 304 and the method returns `None`
-without a body.
+`prices.latest_all`, `prices.rolling`, `prices.daily`, `prices.daily_days`,
+`sales.daily`, `schema.snapshot`, `liquidity.bulk` and `liquidity.manifest` take
+`if_none_match`. Pass the ETag of the copy you hold; when nothing changed the API
+answers 304 and the method returns `None` without a body.
 
 ```python
 from skinpricer import get_meta

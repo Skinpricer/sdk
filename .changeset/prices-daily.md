@@ -1,0 +1,5 @@
+---
+"@skinpricer/sdk": minor
+---
+
+Add `prices.daily({ game, date, ifNoneMatch })` for `GET /v2/prices/daily` and `prices.dailyDays({ game, from, to, ifNoneMatch })` for `GET /v2/prices/daily/days` (Pro and Enterprise). `daily()` downloads one closed UTC day's closing quotes file, decompresses the gzip NDJSON and returns `{ etag, version, final, rows }`: each `PricesDailyRow` is one item on one market with the day's lowest and closing ask, listing count, and highest and closing bid in USD cents, null when unknown. `dailyDays()` lists the days with a file, oldest first, with each file's `version`, `final`, `rows`, `bytes`, `generatedAt` and per-market coverage. A version changes only when the file's content does, so a copy stays current by downloading the days whose version differs from the one held. With a matching `ifNoneMatch` both return `null` for HTTP 304. New exported types: `PricesDailyParams`, `PricesDailyRow`, `PricesDailyFile`, `PricesDailyDaysParams`, `PricesDailyDaysResponse`, `PricesDailyDay` and `PricesDailyMarket`.

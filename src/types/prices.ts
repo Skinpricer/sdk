@@ -190,6 +190,97 @@ export interface PricesRollingFile {
   rows: PricesRollingRow[];
 }
 
+export interface PricesDailyParams {
+  game: Game;
+  /** A closed UTC day, `YYYY-MM-DD`: yesterday or earlier. */
+  date: string;
+  /** ETag of a file you already hold. HTTP 304 returns null. */
+  ifNoneMatch?: string;
+}
+
+/**
+ * One line of the daily closing quotes file: one item on one market. Every
+ * field is present; null is unknown, never zero. Prices are whole USD cents.
+ */
+export interface PricesDailyRow {
+  /** The UTC day, `YYYY-MM-DD`. */
+  date: string;
+  game: Game;
+  itemId: string;
+  itemName: string;
+  /** The CS2 variant, such as a Doppler phase, when the market name covers several. */
+  phase: string | null;
+  market: string;
+  /** The day's lowest ask. */
+  askLowUsdCents: Cents | null;
+  /** The lowest ask in the day's last 10-minute interval that had one. */
+  askCloseUsdCents: Cents | null;
+  /** The start of that interval. */
+  askCloseAt: IsoDateString | null;
+  /** The highest listing count seen that day. */
+  askListings: number | null;
+  /** The day's highest bid. */
+  bidHighUsdCents: Cents | null;
+  /** The highest bid in the day's last 10-minute interval that had one. */
+  bidCloseUsdCents: Cents | null;
+  bidCloseAt: IsoDateString | null;
+}
+
+export interface PricesDailyFile {
+  /** Send it as `ifNoneMatch` to skip an unchanged file. */
+  etag: string | null;
+  /** The ETag without quotes: the day's `version` in the list of days. */
+  version: string | null;
+  /** False until the day is confirmed, about 25 hours after it ends. */
+  final: boolean;
+  rows: PricesDailyRow[];
+}
+
+export interface PricesDailyDaysParams {
+  game: Game;
+  /** First UTC day to list, `YYYY-MM-DD`. Defaults to the first. */
+  from?: string;
+  /** Last UTC day to list, `YYYY-MM-DD`. Defaults to the latest. */
+  to?: string;
+  /** ETag of a list you already hold. HTTP 304 returns null. */
+  ifNoneMatch?: string;
+}
+
+/** One market's lines in a day's file. */
+export interface PricesDailyMarket {
+  market: string;
+  /** Lines with an ask. */
+  asks: number;
+  /** Lines with a bid. */
+  bids: number;
+  /**
+   * UTC hours of the day, 0 to 24, with at least one reading from the market.
+   * Null when unknown. A missing hour is not proof the market was down.
+   */
+  hoursWithReadings: number | null;
+}
+
+export interface PricesDailyDay {
+  /** `YYYY-MM-DD`. */
+  date: string;
+  /** Changes only when the file's content does. */
+  version: string;
+  final: boolean;
+  /** Lines in the file. */
+  rows: number;
+  /** Size of the gzip file. */
+  bytes: number;
+  /** When this version was built. */
+  generatedAt: IsoDateString;
+  markets: PricesDailyMarket[];
+}
+
+export interface PricesDailyDaysResponse {
+  game: Game;
+  /** Oldest first. */
+  days: PricesDailyDay[];
+}
+
 export type LatestPricesFeedSide = "ask" | "bid";
 
 /** Which changes a change feed sends. Every field left out selects everything. */
