@@ -3,6 +3,7 @@ import {
   SkinpricerClient,
   type CopyInput,
   type CopyValuationResponse,
+  type SeedPremiumSource,
   type ValuedCopy,
 } from "../../src";
 import { createMockFetch } from "../helpers/mock-fetch";
@@ -35,8 +36,14 @@ const copy: ValuedCopy = {
     comparableSaleCount: 24,
   },
   floatPremiumReason: null,
-  seedPremium: null,
-  seedPremiumReason: "no_seed_effect",
+  seedPremium: {
+    attributePremiumCents: 420,
+    premiumMultiplier: 1.15,
+    premiumRangeCents: { low: 180, high: 640 },
+    comparableSaleCount: 9,
+    source: "dmarket_csfloat_sell_listing",
+  },
+  seedPremiumReason: null,
 };
 
 const body: CopyValuationResponse = {
@@ -88,6 +95,9 @@ describe("inventory", () => {
       throw new Error("expected a priced copy, then an error");
     }
     expectTypeOf(priced.copy).toEqualTypeOf<ValuedCopy>();
+    expectTypeOf(
+      priced.copy.seedPremium!.source,
+    ).toEqualTypeOf<SeedPremiumSource>();
     expectTypeOf(failed!.copy).toEqualTypeOf<null>();
   });
 });

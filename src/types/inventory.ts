@@ -62,6 +62,16 @@ export interface InventoryPremium {
   comparableSaleCount: number;
 }
 
+/** `dmarket_sell_listing` is DMarket sold listings only; `dmarket_csfloat_sell_listing` adds CSFloat's. */
+export type SeedPremiumSource =
+  | "dmarket_sell_listing"
+  | "dmarket_csfloat_sell_listing";
+
+export interface SeedInventoryPremium extends InventoryPremium {
+  /** The sales the seed fit read. */
+  source: SeedPremiumSource;
+}
+
 export type FloatPremiumReason =
   | "no_float"
   | "not_published"
@@ -102,7 +112,7 @@ export interface ValuedCopy {
   floatPremium: InventoryPremium | null;
   floatPremiumReason: FloatPremiumReason | null;
   /** What the paint seed (fade percentage on a fade finish) adds to, or takes from, `plainPriceCents`. */
-  seedPremium: InventoryPremium | null;
+  seedPremium: SeedInventoryPremium | null;
   seedPremiumReason: SeedPremiumReason | null;
 }
 

@@ -2168,6 +2168,26 @@ class InventoryPremium(TypedDict):
     comparableSaleCount: float
 
 
+# `dmarket_sell_listing` is DMarket sold listings only; `dmarket_csfloat_sell_listing` adds CSFloat's.
+SeedPremiumSource: TypeAlias = Literal["dmarket_sell_listing", "dmarket_csfloat_sell_listing"]
+
+
+class SeedInventoryPremiumPremiumRangeCents(TypedDict):
+    low: Cents
+    high: Cents
+
+
+class SeedInventoryPremium(TypedDict):
+    # `plainPriceCents * (premiumMultiplier - 1)`; negative for a discount.
+    attributePremiumCents: Cents
+    premiumMultiplier: float
+    # The 25th to 75th percentile of comparable sales, as premium cents.
+    premiumRangeCents: SeedInventoryPremiumPremiumRangeCents
+    comparableSaleCount: float
+    # The sales the seed fit read.
+    source: SeedPremiumSource
+
+
 FloatPremiumReason: TypeAlias = Literal["no_float", "not_published", "unavailable", "float_out_of_range", "no_curve", "no_base", "too_few_comparables", "spread_too_wide"]
 
 
@@ -2194,7 +2214,7 @@ class ValuedCopy(TypedDict):
     floatPremium: InventoryPremium | None
     floatPremiumReason: FloatPremiumReason | None
     # What the paint seed (fade percentage on a fade finish) adds to, or takes from, `plainPriceCents`.
-    seedPremium: InventoryPremium | None
+    seedPremium: SeedInventoryPremium | None
     seedPremiumReason: SeedPremiumReason | None
 
 
