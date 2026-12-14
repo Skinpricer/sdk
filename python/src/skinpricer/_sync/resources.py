@@ -32,6 +32,9 @@ from ..types import (
     Buff163AttributeLatestResponse,
     CopyInput,
     CopyValuationResponse,
+    CraftSale,
+    CraftSalesResponse,
+    CraftSaleVenue,
     Currency,
     CurrentPriceResponse,
     FloatPremiumBandsResponse,
@@ -52,6 +55,7 @@ from ..types import (
     LiquidityMarketForGame,
     LiquidityResponse,
     LiquiditySummaryResponse,
+    ListingStickerCraftTag,
     MarketAnalyticsResponse,
     MarketHealthResponse,
     MarketLatencyResponse,
@@ -1167,7 +1171,7 @@ class PricesResource(Resource):
 
 
 class SalesResource(Resource):
-    """Observed sales archive files."""
+    """Observed sales archive."""
 
     _api_version = "v2"
 
@@ -1193,6 +1197,79 @@ class SalesResource(Resource):
             options=options,
             read_file=read_sales_daily_file,
         )
+
+    def crafts(
+        self,
+        *,
+        sticker: str | None = None,
+        craft_tag: ListingStickerCraftTag | None = None,
+        slots: int | None = None,
+        weapon: str | None = None,
+        market_hash_name: str | None = None,
+        markets: Sequence[CraftSaleVenue] | None = None,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> CraftSalesResponse:
+        """`GET /v2/sales/crafts`. Pro and Enterprise: archived CS2 sales on CSFloat and
+        DMarket that carry a sticker or craft tag, across items, newest first. Name
+        `sticker`, `craft_tag` or both; `slots` needs `sticker`."""
+        return self._call(
+            "GET",
+            "/sales/crafts",
+            query={
+                "sticker": sticker,
+                "craftTag": craft_tag,
+                "slots": slots,
+                "weapon": weapon,
+                "marketHashName": market_hash_name,
+                "markets": markets,
+                "from": from_,
+                "to": to,
+                "limit": limit,
+                "cursor": cursor,
+            },
+            options=options,
+        )
+
+    def crafts_each(
+        self,
+        *,
+        sticker: str | None = None,
+        craft_tag: ListingStickerCraftTag | None = None,
+        slots: int | None = None,
+        weapon: str | None = None,
+        market_hash_name: str | None = None,
+        markets: Sequence[CraftSaleVenue] | None = None,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        limit: int | None = None,
+        cursor: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> Iterator[CraftSale]:
+        """Every sale of `crafts()`, following `nextCursor`."""
+        while True:
+            result = self.crafts(
+                sticker=sticker,
+                craft_tag=craft_tag,
+                slots=slots,
+                weapon=weapon,
+                market_hash_name=market_hash_name,
+                markets=markets,
+                from_=from_,
+                to=to,
+                limit=limit,
+                cursor=cursor,
+                options=options,
+            )
+            for sale in result["sales"]:
+                yield sale
+            next_cursor = result["nextCursor"]
+            if next_cursor is None or next_cursor == cursor:
+                return
+            cursor = next_cursor
 
 
 __all__ = [

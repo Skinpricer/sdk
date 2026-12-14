@@ -2,10 +2,14 @@ import type { RequestOptions } from "../http/http-client";
 import { readNdjsonRows } from "../http/ndjson";
 import type { ResponseMeta } from "../meta";
 import type {
+  CraftSale,
+  CraftSalesParams,
+  CraftSalesResponse,
   SalesDailyFile,
   SalesDailyParams,
   SalesDailyRow,
 } from "../types/sales";
+import { paginate } from "./paginate";
 import { BaseResource, type Unconditional } from "./resource";
 
 async function readSalesDailyFile(
@@ -27,7 +31,7 @@ async function readSalesDailyFile(
   };
 }
 
-/** Observed sales archive files. */
+/** Observed sales archive. */
 export class SalesResource extends BaseResource {
   protected override readonly apiVersion = "v2";
 
@@ -58,5 +62,46 @@ export class SalesResource extends BaseResource {
       options,
       readSalesDailyFile,
     );
+  }
+
+  /**
+   * `GET /v2/sales/crafts`. Pro and Enterprise: archived CS2 sales on CSFloat
+   * and DMarket that carry a sticker or craft tag, across items, newest first.
+   */
+  crafts(
+    params: CraftSalesParams,
+    options?: RequestOptions,
+  ): Promise<CraftSalesResponse> {
+    return this.call<CraftSalesResponse>(
+      {
+        method: "GET",
+        path: "/sales/crafts",
+        query: {
+          sticker: params.sticker,
+          craftTag: params.craftTag,
+          slots: params.slots,
+          weapon: params.weapon,
+          marketHashName: params.marketHashName,
+          markets: params.markets,
+          from: params.from,
+          to: params.to,
+          limit: params.limit,
+          cursor: params.cursor,
+        },
+      },
+      options,
+    );
+  }
+
+  /** Every sale of `crafts()`, following `nextCursor`. */
+  async *craftsEach(
+    params: CraftSalesParams,
+    options?: RequestOptions,
+  ): AsyncGenerator<CraftSale> {
+    yield* paginate(params.cursor, async (cursor) => {
+      const res = await this.crafts({ ...params, cursor }, options);
+      const next = res.nextCursor;
+      return { items: res.sales, next: next === cursor ? null : next };
+    });
   }
 }

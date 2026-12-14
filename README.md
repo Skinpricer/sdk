@@ -368,6 +368,35 @@ a market's own statistics. Rows from different markets are never added together,
 and an item or market without a row is unknown for the day. Files are kept for 31
 days; an older or future date is a `NotFoundError` or `ValidationError`.
 
+## Sticker and craft sales
+
+Pro and Enterprise plans can search archived CS2 sales on CSFloat and DMarket by
+the stickers on the sold item, across every item. Name a `sticker` (a kit id or
+part of a name), a `craftTag` (`4x`, `5x`, `same_team`, `holo`, `foil`, `gold`) or
+both. `slots` asks for at least that many matching stickers and needs `sticker`.
+
+```ts
+const page = await client.sales.crafts({
+  sticker: "Katowice 2014",
+  slots: 4,
+  weapon: "AK-47",
+});
+
+page.summary.all; // sales, copies, price and share ranges over every match
+
+for await (const sale of client.sales.craftsEach({ craftTag: "5x" })) {
+  // sale.stickerValueShare: the share of the sticker value paid over a plain copy
+}
+```
+
+Sales come newest first, 50 a page by default and up to 200 with `limit`.
+`craftsEach()` follows `nextCursor` with the same filters. The range defaults to
+the 90 days before `to` and spans at most 366 days. Each sale carries its float,
+seed, phase and stickers with their value at the sale date, never today's price.
+`stickerValueShare` is null when the sale's USD price, the plain copy's price or a
+sticker value is unknown, and `shareReason` says which. Sales before
+`coverageFrom` name no stickers and are not searched.
+
 ## Rolling statistics file
 
 Pro and Enterprise plans can download one file per game with every item's 7, 30
@@ -486,7 +515,7 @@ const client = new SkinpricerClient({
 | `client.markets`         | `health`                                                                    |
 | `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`                                 |
 | `client.prices`          | `latestAll`, `rolling`, `daily`, `dailyDays`, `changes`, `stream`, `mirror` |
-| `client.sales`           | `daily`                                                                     |
+| `client.sales`           | `daily`, `crafts`, `craftsEach`                                             |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
