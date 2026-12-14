@@ -108,7 +108,7 @@ unit, converted at the rate in `fx`.
 | `markets`          | `health`                                                        |
 | `schema`           | `snapshot`, `get`, `changes`, `changes_each`                    |
 | `prices`           | `latest_all`, `rolling`, `daily`, `daily_days`, `changes`, `stream`, `mirror` |
-| `sales`            | `daily`                                                         |
+| `sales`            | `daily`, `crafts`, `crafts_each`                                |
 
 The `*_each` methods are generators (async generators on the async client) that walk
 every page. `min_prices_all` and `max_orders_all` split any number of ids into

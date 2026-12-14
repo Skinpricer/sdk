@@ -5,6 +5,8 @@ import {
   NotFoundError,
   ParseError,
   SkinpricerClient,
+  type CraftSale,
+  type CraftSalesResponse,
   type SalesDailyRow,
 } from "../../src";
 import { createMockFetch, type MockResponseInit } from "../helpers/mock-fetch";
@@ -159,5 +161,125 @@ describe("sales.daily", () => {
     await expect(
       client.sales.daily({ game: "cs2", date: "2026-01-01" }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+const craftSale: CraftSale = {
+  id: "csfloat:1",
+  itemName: "AK-47 | Redline (Field-Tested)",
+  itemId: "cm1",
+  slug: "ak-47-redline-field-tested",
+  phase: null,
+  venue: "csfloat",
+  soldAt: "2026-12-10T12:00:00.000Z",
+  price: { amount: "120.00", currency: "USD" },
+  usdCents: 12000,
+  floatValue: 0.21,
+  paintSeed: 661,
+  stickers: [
+    {
+      slot: 0,
+      name: "Sticker | Titan (Holo) | Katowice 2014",
+      wear: 0,
+      canonicalItemId: "st1",
+      kitId: 74,
+      valueUsdCents: 9000,
+      valueBasis: "sale_median_30d",
+    },
+  ],
+  craftTags: ["holo"],
+  stickerValue: { usdCents: 9000, basis: "sales" },
+  stickerValueReason: null,
+  plainCopy: { usdCents: 1500, basis: "sale_median_7d", sales: 12 },
+  stickerValueShare: 1.17,
+  shareReason: null,
+};
+
+function craftPage(
+  sales: CraftSale[],
+  nextCursor: string | null,
+): CraftSalesResponse {
+  const summary = {
+    craftTag: null,
+    sales: 2,
+    copies: 2,
+    priceUsdCents: { min: 12000, median: 12000, max: 12000 },
+    shareSales: 2,
+    share: { min: 1.17, median: 1.17, max: 1.17 },
+  };
+  return {
+    from: "2026-09-11T12:00:00.000Z",
+    to: "2026-12-10T12:00:00.000Z",
+    coverageFrom: "2026-11-19",
+    summary: { all: summary, byCraftTag: [{ ...summary, craftTag: "holo" }] },
+    sales,
+    nextCursor,
+  };
+}
+
+describe("sales.crafts", () => {
+  it("sends every filter to GET /v2/sales/crafts", async () => {
+    const page = craftPage([craftSale], "c2");
+    const { client, mock } = setup({ json: page });
+
+    const res = await client.sales.crafts({
+      sticker: "Katowice 2014",
+      craftTag: "holo",
+      slots: 4,
+      weapon: "AK-47",
+      marketHashName: "AK-47 | Redline (Field-Tested)",
+      markets: ["csfloat", "dmarket"],
+      from: "2026-11-01",
+      to: "2026-12-01",
+      limit: 100,
+      cursor: "c1",
+    });
+
+    expect(res).toEqual(page);
+    const url = new URL(mock.calls[0]?.url ?? "");
+    expect(url.origin + url.pathname).toBe(
+      "https://pricing.skinpricer.com/v2/sales/crafts",
+    );
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      sticker: "Katowice 2014",
+      craftTag: "holo",
+      slots: "4",
+      weapon: "AK-47",
+      marketHashName: "AK-47 | Redline (Field-Tested)",
+      markets: "csfloat,dmarket",
+      from: "2026-11-01",
+      to: "2026-12-01",
+      limit: "100",
+      cursor: "c1",
+    });
+  });
+
+  it("sends a craft tag alone", async () => {
+    const { client, mock } = setup({ json: craftPage([], null) });
+
+    await client.sales.crafts({ craftTag: "5x" });
+
+    expect(mock.calls[0]?.url).toBe(
+      "https://pricing.skinpricer.com/v2/sales/crafts?craftTag=5x",
+    );
+  });
+
+  it("follows nextCursor across pages with the same filters", async () => {
+    const second = { ...craftSale, id: "dmarket:2", venue: "dmarket" as const };
+    const { client, mock } = setup([
+      { json: craftPage([craftSale], "c2") },
+      { json: craftPage([second], null) },
+    ]);
+
+    const ids: string[] = [];
+    for await (const sale of client.sales.craftsEach({ sticker: "74" })) {
+      ids.push(sale.id);
+    }
+
+    expect(ids).toEqual(["csfloat:1", "dmarket:2"]);
+    expect(mock.calls.map((call) => call.url)).toEqual([
+      "https://pricing.skinpricer.com/v2/sales/crafts?sticker=74",
+      "https://pricing.skinpricer.com/v2/sales/crafts?sticker=74&cursor=c2",
+    ]);
   });
 });

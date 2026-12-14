@@ -1,4 +1,5 @@
 import type { Game } from "./games";
+import type { ListingStickerCraftTag } from "./pricing";
 import type { Cents, IsoDateString } from "./shared";
 
 export interface SalesDailyParams {
@@ -69,4 +70,149 @@ export interface SalesDailyFile {
   /** Archive receipts after this time are not in the file. */
   receivedThrough: IsoDateString | null;
   rows: SalesDailyRow[];
+}
+
+/** Venues whose sales name the stickers applied to the sold item. */
+export type CraftSaleVenue = "csfloat" | "dmarket";
+
+export interface CraftSalesFilters {
+  /** Weapon or item kind, case-insensitive, without StatTrak™, Souvenir or ★: `AK-47`, `Karambit`. */
+  weapon?: string;
+  /** Exact item name. */
+  marketHashName?: string;
+  /** Defaults to both venues. */
+  markets?: CraftSaleVenue[];
+  /** Inclusive start: a date or a timestamp with a zone. Defaults to 90 days before `to`. */
+  from?: Date | string;
+  /** Exclusive end. Defaults to now. The range spans at most 366 days. */
+  to?: Date | string;
+  /** 1 to 200, default 50. */
+  limit?: number;
+  /** `nextCursor` of the previous page. Send the same filters with it. */
+  cursor?: string;
+}
+
+export interface CraftSalesByStickerParams extends CraftSalesFilters {
+  /** A sticker kit id (digits), or part of a sticker or patch name, case-insensitive. */
+  sticker: string;
+  craftTag?: ListingStickerCraftTag;
+  /** The fewest applied stickers that match `sticker`, 1 to 5. */
+  slots?: number;
+}
+
+export interface CraftSalesByCraftTagParams extends CraftSalesFilters {
+  sticker?: undefined;
+  craftTag: ListingStickerCraftTag;
+  /** Needs `sticker`. */
+  slots?: undefined;
+}
+
+/** Name `sticker`, `craftTag` or both. */
+export type CraftSalesParams =
+  | CraftSalesByStickerParams
+  | CraftSalesByCraftTagParams;
+
+export interface CraftSaleSticker {
+  /** Zero-based slot; null where the venue reports none (DMarket). */
+  slot: number | null;
+  /** Catalog name, or the venue's name if unmatched. */
+  name: string;
+  /** 0 is unscraped. Null where the venue does not report it. */
+  wear: number | null;
+  canonicalItemId: string | null;
+  kitId: number | null;
+  /** The sticker's value at the sale date. */
+  valueUsdCents: Cents | null;
+  /**
+   * `sale_median_30d`: the median of 3 or more loose sales over the 30 days to
+   * the sale day. `cash_ask_low`: otherwise, its lowest cash ask on the sale
+   * day or the latest of the 6 days before with one.
+   */
+  valueBasis: "sale_median_30d" | "cash_ask_low" | null;
+}
+
+export interface CraftSaleStickerValue {
+  /** The summed sticker values at the sale date. */
+  usdCents: Cents;
+  /** `includes_ask` when a sticker value is an ask, which can sit well above what it would sell for. */
+  basis: "sales" | "includes_ask";
+}
+
+/** The price of the same item without known stickers around the sale day. */
+export interface CraftSalePlainCopy {
+  usdCents: Cents;
+  /** The median over the 7 days to the sale day, or 30 days when 7 hold fewer than 3 sales. */
+  basis: "sale_median_7d" | "sale_median_30d";
+  /** Sales behind the median. */
+  sales: number;
+}
+
+export interface CraftSale {
+  /** Stable id of the sale. */
+  id: string;
+  itemName: string;
+  itemId: string | null;
+  slug: string | null;
+  /** Doppler phase or gem. */
+  phase: string | null;
+  venue: CraftSaleVenue;
+  soldAt: IsoDateString;
+  /** As the venue reported it, `amount` as an exact decimal string. */
+  price: { amount: string; currency: string };
+  /** At the FX rate of the UTC sale day. */
+  usdCents: Cents | null;
+  floatValue: number | null;
+  paintSeed: number | null;
+  /** In slot order where the venue reports slots. */
+  stickers: CraftSaleSticker[];
+  craftTags: ListingStickerCraftTag[];
+  stickerValue: CraftSaleStickerValue | null;
+  /** Why `stickerValue` is null. */
+  stickerValueReason: "sticker_unmatched" | "sticker_value_unknown" | null;
+  plainCopy: CraftSalePlainCopy | null;
+  /**
+   * `(usdCents - plainCopy.usdCents) / stickerValue.usdCents`: the share of the
+   * sticker value paid over a plain copy. Negative when the sale was under it.
+   */
+  stickerValueShare: number | null;
+  /** Why `stickerValueShare` is null. `sticker_value_too_small`: under 100 cents. */
+  shareReason:
+    | "no_usd"
+    | "plain_price_unknown"
+    | "sticker_unmatched"
+    | "sticker_value_unknown"
+    | "sticker_value_too_small"
+    | null;
+}
+
+export interface CraftRange {
+  min: number;
+  median: number;
+  max: number;
+}
+
+export interface CraftSummary {
+  /** Null for every matching sale. */
+  craftTag: ListingStickerCraftTag | null;
+  sales: number;
+  /** Distinct skins: one item, float and seed. A sale without a float counts once. */
+  copies: number;
+  /** Over the sales with a USD value. */
+  priceUsdCents: CraftRange | null;
+  /** Sales whose share uses sticker values from loose sales only. */
+  shareSales: number;
+  /** `stickerValueShare` over the `shareSales`. */
+  share: CraftRange | null;
+}
+
+export interface CraftSalesResponse {
+  from: IsoDateString;
+  to: IsoDateString;
+  /** Sales before this UTC day name no stickers and are not searched. */
+  coverageFrom: string;
+  /** Over every matching sale, not only this page. */
+  summary: { all: CraftSummary; byCraftTag: CraftSummary[] };
+  /** Newest first. */
+  sales: CraftSale[];
+  nextCursor: string | null;
 }

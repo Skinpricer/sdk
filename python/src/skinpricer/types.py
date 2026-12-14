@@ -1129,6 +1129,196 @@ class SalesDailyFile(TypedDict):
     rows: list[SalesDailyRow]
 
 
+# Venues whose sales name the stickers applied to the sold item.
+CraftSaleVenue: TypeAlias = Literal["csfloat", "dmarket"]
+
+
+CraftSalesFilters = TypedDict(
+    "CraftSalesFilters",
+    {
+        # Weapon or item kind, case-insensitive, without StatTrak™, Souvenir or ★: `AK-47`, `Karambit`.
+        "weapon": NotRequired[str],
+        # Exact item name.
+        "marketHashName": NotRequired[str],
+        # Defaults to both venues.
+        "markets": NotRequired[list[CraftSaleVenue]],
+        # Inclusive start: a date or a timestamp with a zone. Defaults to 90 days before `to`.
+        "from": NotRequired[datetime | str],
+        # Exclusive end. Defaults to now. The range spans at most 366 days.
+        "to": NotRequired[datetime | str],
+        # 1 to 200, default 50.
+        "limit": NotRequired[float],
+        # `nextCursor` of the previous page. Send the same filters with it.
+        "cursor": NotRequired[str],
+    },
+)
+
+
+CraftSalesByStickerParams = TypedDict(
+    "CraftSalesByStickerParams",
+    {
+        # Weapon or item kind, case-insensitive, without StatTrak™, Souvenir or ★: `AK-47`, `Karambit`.
+        "weapon": NotRequired[str],
+        # Exact item name.
+        "marketHashName": NotRequired[str],
+        # Defaults to both venues.
+        "markets": NotRequired[list[CraftSaleVenue]],
+        # Inclusive start: a date or a timestamp with a zone. Defaults to 90 days before `to`.
+        "from": NotRequired[datetime | str],
+        # Exclusive end. Defaults to now. The range spans at most 366 days.
+        "to": NotRequired[datetime | str],
+        # 1 to 200, default 50.
+        "limit": NotRequired[float],
+        # `nextCursor` of the previous page. Send the same filters with it.
+        "cursor": NotRequired[str],
+        # A sticker kit id (digits), or part of a sticker or patch name, case-insensitive.
+        "sticker": str,
+        "craftTag": NotRequired[ListingStickerCraftTag],
+        # The fewest applied stickers that match `sticker`, 1 to 5.
+        "slots": NotRequired[float],
+    },
+)
+
+
+CraftSalesByCraftTagParams = TypedDict(
+    "CraftSalesByCraftTagParams",
+    {
+        # Weapon or item kind, case-insensitive, without StatTrak™, Souvenir or ★: `AK-47`, `Karambit`.
+        "weapon": NotRequired[str],
+        # Exact item name.
+        "marketHashName": NotRequired[str],
+        # Defaults to both venues.
+        "markets": NotRequired[list[CraftSaleVenue]],
+        # Inclusive start: a date or a timestamp with a zone. Defaults to 90 days before `to`.
+        "from": NotRequired[datetime | str],
+        # Exclusive end. Defaults to now. The range spans at most 366 days.
+        "to": NotRequired[datetime | str],
+        # 1 to 200, default 50.
+        "limit": NotRequired[float],
+        # `nextCursor` of the previous page. Send the same filters with it.
+        "cursor": NotRequired[str],
+        "sticker": NotRequired[None],
+        "craftTag": ListingStickerCraftTag,
+        # Needs `sticker`.
+        "slots": NotRequired[None],
+    },
+)
+
+
+# Name `sticker`, `craftTag` or both.
+CraftSalesParams: TypeAlias = CraftSalesByStickerParams | CraftSalesByCraftTagParams
+
+
+class CraftSaleSticker(TypedDict):
+    # Zero-based slot; null where the venue reports none (DMarket).
+    slot: float | None
+    # Catalog name, or the venue's name if unmatched.
+    name: str
+    # 0 is unscraped. Null where the venue does not report it.
+    wear: float | None
+    canonicalItemId: str | None
+    kitId: float | None
+    # The sticker's value at the sale date.
+    valueUsdCents: Cents | None
+    # `sale_median_30d`: the median of 3 or more loose sales over the 30 days to
+    # the sale day. `cash_ask_low`: otherwise, its lowest cash ask on the sale
+    # day or the latest of the 6 days before with one.
+    valueBasis: Literal["sale_median_30d", "cash_ask_low"] | None
+
+
+class CraftSaleStickerValue(TypedDict):
+    # The summed sticker values at the sale date.
+    usdCents: Cents
+    # `includes_ask` when a sticker value is an ask, which can sit well above what it would sell for.
+    basis: Literal["sales", "includes_ask"]
+
+
+class CraftSalePlainCopy(TypedDict):
+    """The price of the same item without known stickers around the sale day."""
+
+    usdCents: Cents
+    # The median over the 7 days to the sale day, or 30 days when 7 hold fewer than 3 sales.
+    basis: Literal["sale_median_7d", "sale_median_30d"]
+    # Sales behind the median.
+    sales: float
+
+
+class CraftSalePrice(TypedDict):
+    amount: str
+    currency: str
+
+
+class CraftSale(TypedDict):
+    # Stable id of the sale.
+    id: str
+    itemName: str
+    itemId: str | None
+    slug: str | None
+    # Doppler phase or gem.
+    phase: str | None
+    venue: CraftSaleVenue
+    soldAt: IsoDateString
+    # As the venue reported it, `amount` as an exact decimal string.
+    price: CraftSalePrice
+    # At the FX rate of the UTC sale day.
+    usdCents: Cents | None
+    floatValue: float | None
+    paintSeed: float | None
+    # In slot order where the venue reports slots.
+    stickers: list[CraftSaleSticker]
+    craftTags: list[ListingStickerCraftTag]
+    stickerValue: CraftSaleStickerValue | None
+    # Why `stickerValue` is null.
+    stickerValueReason: Literal["sticker_unmatched", "sticker_value_unknown"] | None
+    plainCopy: CraftSalePlainCopy | None
+    # `(usdCents - plainCopy.usdCents) / stickerValue.usdCents`: the share of the
+    # sticker value paid over a plain copy. Negative when the sale was under it.
+    stickerValueShare: float | None
+    # Why `stickerValueShare` is null. `sticker_value_too_small`: under 100 cents.
+    shareReason: Literal["no_usd", "plain_price_unknown", "sticker_unmatched", "sticker_value_unknown", "sticker_value_too_small"] | None
+
+
+class CraftRange(TypedDict):
+    min: float
+    median: float
+    max: float
+
+
+class CraftSummary(TypedDict):
+    # Null for every matching sale.
+    craftTag: ListingStickerCraftTag | None
+    sales: float
+    # Distinct skins: one item, float and seed. A sale without a float counts once.
+    copies: float
+    # Over the sales with a USD value.
+    priceUsdCents: CraftRange | None
+    # Sales whose share uses sticker values from loose sales only.
+    shareSales: float
+    # `stickerValueShare` over the `shareSales`.
+    share: CraftRange | None
+
+
+class CraftSalesResponseSummary(TypedDict):
+    all: CraftSummary
+    byCraftTag: list[CraftSummary]
+
+
+CraftSalesResponse = TypedDict(
+    "CraftSalesResponse",
+    {
+        "from": IsoDateString,
+        "to": IsoDateString,
+        # Sales before this UTC day name no stickers and are not searched.
+        "coverageFrom": str,
+        # Over every matching sale, not only this page.
+        "summary": CraftSalesResponseSummary,
+        # Newest first.
+        "sales": list[CraftSale],
+        "nextCursor": str | None,
+    },
+)
+
+
 # History values are statistics over asks, bids or sales, never a single quote.
 HistoryPriceKind: TypeAlias = Literal["ask_statistic", "bid_statistic", "sale_statistic"]
 

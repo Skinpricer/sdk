@@ -1,6 +1,7 @@
 import { expectTypeOf } from "vitest";
 import {
   SkinpricerClient,
+  type CraftSalesResponse,
   type HistoryCorrection,
   type CurrentPriceResponse,
   type HistoryFx,
@@ -190,6 +191,14 @@ expectTypeOf(
 expectTypeOf<SalesDailyRow["count"]>().toEqualTypeOf<number | null>();
 // @ts-expect-error The daily file requires a date.
 void client.sales.daily({ game: "cs2" });
+expectTypeOf(
+  client.sales.crafts({ sticker: "Katowice 2014", slots: 4 }),
+).toEqualTypeOf<Promise<CraftSalesResponse>>();
+void client.sales.crafts({ craftTag: "5x", weapon: "AK-47" });
+// @ts-expect-error Crafts need a sticker or a craft tag.
+void client.sales.crafts({ weapon: "AK-47" });
+// @ts-expect-error slots needs a sticker.
+void client.sales.crafts({ craftTag: "holo", slots: 4 });
 // @ts-expect-error The snapshot is on the root client and takes the game as a parameter.
 void rust.prices;
 // @ts-expect-error Rust has no attribute price endpoint.

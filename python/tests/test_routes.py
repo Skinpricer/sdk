@@ -157,6 +157,27 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
     ),
     ("liquidity.summary", (NAME,), {}, "GET", f"{V1}/liquidity/summary/{ENCODED}", None),
     (
+        "sales.crafts",
+        (),
+        {
+            "sticker": "Katowice 2014",
+            "craft_tag": "holo",
+            "slots": 4,
+            "weapon": "AK-47",
+            "market_hash_name": NAME,
+            "markets": ["csfloat", "dmarket"],
+            "from_": "2026-11-01",
+            "to": WHEN,
+            "limit": 100,
+            "cursor": "c1",
+        },
+        "GET",
+        f"{V2}/sales/crafts?sticker=Katowice+2014&craftTag=holo&slots=4&weapon=AK-47"
+        "&marketHashName=AK-47+%7C+Redline+%28Field-Tested%29&markets=csfloat%2Cdmarket"
+        "&from=2026-11-01&to=2026-11-01T12%3A30%3A00.000Z&limit=100&cursor=c1",
+        None,
+    ),
+    (
         "inventory.value_copies",
         ([{"item": NAME, "float": 0.15, "paintSeed": 661, "reference": "a"}],),
         {},
@@ -405,6 +426,15 @@ def test_cursor_iterators_stop_on_a_repeated_cursor() -> None:
     )
     assert list(client.schema.changes_each(since=5)) == [1, 2]
     assert recorder.urls == [f"{V1}/schema/changes?since=5", f"{V1}/schema/changes?since=5&cursor=c1"]
+
+
+def test_crafts_each_follows_next_cursor() -> None:
+    client, recorder = make_client(
+        Reply(json={"sales": [1], "nextCursor": "c1"}),
+        Reply(json={"sales": [2], "nextCursor": None}),
+    )
+    assert list(client.sales.crafts_each(craft_tag="5x")) == [1, 2]
+    assert recorder.urls == [f"{V2}/sales/crafts?craftTag=5x", f"{V2}/sales/crafts?craftTag=5x&cursor=c1"]
 
 
 def test_async_iterators() -> None:
