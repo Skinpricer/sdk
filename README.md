@@ -548,8 +548,9 @@ empty or longer than 200 is rejected whole with a `ValidationError`.
 of the item. `floatPremium` and `seedPremium` say what this copy's float and
 paint seed add to, or take from, `plainPriceCents`. They are two estimates of
 the same copy, so never add them together, and neither is included in the
-prices. When one is `null`, `floatPremiumReason` or `seedPremiumReason` says
-why. Stickers and charms are not priced. Each call costs 5 units of the
+prices. `seedPremium.source` names the sales its fit read: DMarket's alone, or
+DMarket's and CSFloat's. When one is `null`, `floatPremiumReason` or
+`seedPremiumReason` says why. Stickers and charms are not priced. Each call costs 5 units of the
 per-minute limit. See [`examples/value-copies.ts`](examples/value-copies.ts).
 
 ## Error handling
