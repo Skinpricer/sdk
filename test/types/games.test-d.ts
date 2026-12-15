@@ -1,7 +1,12 @@
 import { expectTypeOf } from "vitest";
 import {
   SkinpricerClient,
+  type CatalogItemResponse,
   type CraftSalesResponse,
+  type PatternClass,
+  type PricingTierListing,
+  type SalesCoverageResponse,
+  type SalesPatternCount,
   type HistoryCorrection,
   type CurrentPriceResponse,
   type HistoryFx,
@@ -49,6 +54,7 @@ expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
   | "schema"
   | "prices"
   | "sales"
+  | "catalog"
   | "forGame"
 >();
 const rust = client.forGame("rust");
@@ -199,6 +205,28 @@ void client.sales.crafts({ craftTag: "5x", weapon: "AK-47" });
 void client.sales.crafts({ weapon: "AK-47" });
 // @ts-expect-error slots needs a sticker.
 void client.sales.crafts({ craftTag: "holo", slots: 4 });
+expectTypeOf(
+  client.catalog.getBySlug("ak-47-case-hardened-field-tested", {
+    paintSeed: 661,
+  }),
+).toEqualTypeOf<Promise<CatalogItemResponse>>();
+expectTypeOf(client.catalog.get("cm1")).toEqualTypeOf<
+  Promise<CatalogItemResponse>
+>();
+expectTypeOf<CatalogItemResponse["data"]["patternClass"]>().toEqualTypeOf<
+  PatternClass | null | undefined
+>();
+expectTypeOf<PricingTierListing["yellowTipPct"]>().toEqualTypeOf<
+  number | null | undefined
+>();
+expectTypeOf(
+  client.sales.coverage({ slug: "ak-47-redline-field-tested" }),
+).toEqualTypeOf<Promise<SalesCoverageResponse>>();
+expectTypeOf<
+  SalesPatternCount["patternClass"]
+>().toEqualTypeOf<PatternClass | null>();
+// @ts-expect-error Rust has no catalog pattern measurements.
+void rust.catalog;
 // @ts-expect-error The snapshot is on the root client and takes the game as a parameter.
 void rust.prices;
 // @ts-expect-error Rust has no attribute price endpoint.

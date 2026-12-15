@@ -397,6 +397,32 @@ seed, phase and stickers with their value at the sale date, never today's price.
 sticker value is unknown, and `shareReason` says which. Sales before
 `coverageFrom` name no stickers and are not searched.
 
+## CS2 patterns by paint seed
+
+`catalog.get()` and `catalog.getBySlug()` read one CS2 catalog item and need no
+key. With a `paintSeed` from 0 to 1000, a Case Hardened finish or Marble Fade
+knife comes back with that seed's measurements from the game files:
+`patternClass` (such as `Blue Gem` or `Fire & Ice`), the playside and backside
+blue, gold and purple percentages, and the blade tip percentages of a Marble
+Fade.
+
+```ts
+const { data } = await client.catalog.getBySlug(
+  "ak-47-case-hardened-field-tested",
+  { paintSeed: 661 },
+);
+data.patternClass; // "Blue Gem"
+data.bluePct; // playside blue, 0 to 100
+```
+
+Listings from `pricing.listings()`, tier listings included, carry the same
+fields for their own seed. A field is null when the seed is unknown, the finish
+has no measured patterns or the measurement is missing, and absent from older
+responses. `patternMethodVersion` and `patternGameBuild` name the method and the
+game files behind a measurement. On Pro and Enterprise, `sales.coverage()`
+counts an item's archived sales on each market by `patternClasses`; sales
+without a usable seed count under `patternClass: null`.
+
 ## Rolling statistics file
 
 Pro and Enterprise plans can download one file per game with every item's 7, 30
@@ -515,7 +541,8 @@ const client = new SkinpricerClient({
 | `client.markets`         | `health`                                                                    |
 | `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`                                 |
 | `client.prices`          | `latestAll`, `rolling`, `daily`, `dailyDays`, `changes`, `stream`, `mirror` |
-| `client.sales`           | `daily`, `crafts`, `craftsEach`                                             |
+| `client.sales`           | `daily`, `coverage`, `crafts`, `craftsEach`                                 |
+| `client.catalog`         | `get`, `getBySlug`                                                          |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 

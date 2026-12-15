@@ -29,6 +29,7 @@ from ..types import (
     AttributeType,
     Buff163AttributeHistoryResponse,
     Buff163AttributeLatestResponse,
+    CatalogItemResponse,
     CopyInput,
     CopyValuationResponse,
     CraftSale,
@@ -72,6 +73,7 @@ from ..types import (
     PricingListingsResponse,
     RecommendationResponse,
     SaleHistoryBasis,
+    SalesCoverageResponse,
     SalesDailyFile,
     SalesHistoryWindow,
     SchemaChangesResponse,
@@ -920,6 +922,45 @@ class AsyncMarketsResource(AsyncResource):
         )
 
 
+class AsyncCatalogResource(AsyncResource):
+    """CS2 catalog items. Needs no key."""
+
+    async def get(
+        self,
+        id: str,
+        *,
+        lang: str | None = None,
+        paint_seed: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> CatalogItemResponse:
+        """`GET /v1/catalog/items/{id}`. `paint_seed` (0 to 1000) fills the pattern
+        measurements on Case Hardened finishes and Marble Fade knives."""
+        return await self._item(f"/catalog/items/{encode_path_segment(id)}", lang, paint_seed, options)
+
+    async def get_by_slug(
+        self,
+        slug: str,
+        *,
+        lang: str | None = None,
+        paint_seed: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> CatalogItemResponse:
+        """`GET /v1/catalog/items/by-slug/{slug}`, with the parameters of `get`."""
+        return await self._item(f"/catalog/items/by-slug/{encode_path_segment(slug)}", lang, paint_seed, options)
+
+    async def _item(
+        self, path: str, lang: str | None, paint_seed: int | None, options: RequestOptions | None
+    ) -> CatalogItemResponse:
+        return await self._call(
+            "GET",
+            path,
+            query={"lang": lang, "paintSeed": paint_seed},
+            authenticated=False,
+            base_url=self._http.config.public_base_url,
+            options=options,
+        )
+
+
 class AsyncSchemaResource(AsyncResource):
     """Item catalog snapshots, single-item lookup and incremental changes."""
 
@@ -1195,6 +1236,38 @@ class AsyncSalesResource(AsyncResource):
             if_none_match=if_none_match,
             options=options,
             read_file=read_sales_daily_file,
+        )
+
+    async def coverage(
+        self,
+        *,
+        game: Game | None = None,
+        id: str | None = None,
+        slug: str | None = None,
+        market_hash_name: str | None = None,
+        markets: Sequence[str] | None = None,
+        from_: TimeValue | None = None,
+        to: TimeValue | None = None,
+        received_through: TimeValue | None = None,
+        options: RequestOptions | None = None,
+    ) -> SalesCoverageResponse:
+        """`GET /v2/sales/coverage`. Pro and Enterprise: what the sale archive holds for
+        one item on each market, by source lane. Name exactly one of `id`, `slug` or
+        `market_hash_name`."""
+        return await self._call(
+            "GET",
+            "/sales/coverage",
+            query={
+                "game": game,
+                "id": id,
+                "slug": slug,
+                "marketHashName": market_hash_name,
+                "markets": markets,
+                "from": from_,
+                "to": to,
+                "receivedThrough": received_through,
+            },
+            options=options,
         )
 
     async def crafts(

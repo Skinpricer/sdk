@@ -460,7 +460,34 @@ class ListingStickerValue(TypedDict):
     slots: list[ListingStickerSlotValue]
 
 
+# CS2 color class of a paint seed, from the game files before wear. Independent of market pattern tiers.
+PatternClass: TypeAlias = Literal["Blue Gem", "Blue", "Mixed", "Gold", "Gold Gem", "Fire & Ice", "Fake Fire & Ice", "Tricolor", "Blue Tip", "Red Tip", "Yellow Tip"]
+
+
 class PricingListing(TypedDict):
+    """CS2 listings carry the pattern measurements of their paint seed."""
+
+    patternClass: NotRequired[PatternClass | None]
+    # Blue share of the playside.
+    bluePct: NotRequired[float | None]
+    # Case Hardened only.
+    goldPct: NotRequired[float | None]
+    # Case Hardened only.
+    purplePct: NotRequired[float | None]
+    # Blue share of the backside.
+    backsideBluePct: NotRequired[float | None]
+    # Case Hardened only.
+    backsideGoldPct: NotRequired[float | None]
+    # Case Hardened only.
+    backsidePurplePct: NotRequired[float | None]
+    # Marble Fade only: shares of the playside blade tip.
+    redTipPct: NotRequired[float | None]
+    blueTipPct: NotRequired[float | None]
+    yellowTipPct: NotRequired[float | None]
+    # Version of the measurement method.
+    patternMethodVersion: NotRequired[float | None]
+    # CS2 depot manifest the measurement was taken from.
+    patternGameBuild: NotRequired[str | None]
     listingId: str | None
     market: str
     price: Cents
@@ -488,6 +515,27 @@ class PricingListing(TypedDict):
 class PricingTierListing(TypedDict):
     """A listing of a pattern tier of the requested item."""
 
+    patternClass: NotRequired[PatternClass | None]
+    # Blue share of the playside.
+    bluePct: NotRequired[float | None]
+    # Case Hardened only.
+    goldPct: NotRequired[float | None]
+    # Case Hardened only.
+    purplePct: NotRequired[float | None]
+    # Blue share of the backside.
+    backsideBluePct: NotRequired[float | None]
+    # Case Hardened only.
+    backsideGoldPct: NotRequired[float | None]
+    # Case Hardened only.
+    backsidePurplePct: NotRequired[float | None]
+    # Marble Fade only: shares of the playside blade tip.
+    redTipPct: NotRequired[float | None]
+    blueTipPct: NotRequired[float | None]
+    yellowTipPct: NotRequired[float | None]
+    # Version of the measurement method.
+    patternMethodVersion: NotRequired[float | None]
+    # CS2 depot manifest the measurement was taken from.
+    patternGameBuild: NotRequired[str | None]
     listingId: str | None
     market: str
     price: Cents
@@ -1317,6 +1365,126 @@ CraftSalesResponse = TypedDict(
         "nextCursor": str | None,
     },
 )
+
+
+# Name exactly one of `id`, `slug` or `marketHashName`.
+SalesCoverageParams = TypedDict(
+    "SalesCoverageParams",
+    {
+        # Defaults to `cs2`.
+        "game": NotRequired[Game],
+        "id": NotRequired[str],
+        "slug": NotRequired[str],
+        "marketHashName": NotRequired[str],
+        # Defaults to every market with a sale source for the game.
+        "markets": NotRequired[list[str]],
+        # Inclusive start. Defaults to seven days before `to`; the range spans at most 31 days.
+        "from": NotRequired[str],
+        # Exclusive end. Defaults to now.
+        "to": NotRequired[str],
+        # Latest receipt time to count. Defaults to two minutes ago.
+        "receivedThrough": NotRequired[str],
+    },
+)
+
+
+class SalesInterval(TypedDict):
+    oldest: IsoDateString
+    newest: IsoDateString
+
+
+class SalesObserved(TypedDict):
+    count: float
+    unit: Literal["sales", "points"]
+    basis: Literal["complete", "lower_bound"]
+    interval: SalesInterval | None
+
+
+class SalesLaneCoverageLatestExhaustiveWindow(TypedDict):
+    start: IsoDateString
+    end: IsoDateString
+
+
+class SalesLaneCoverage(TypedDict):
+    """One source lane of a market's sale archive."""
+
+    market: str
+    lane: str
+    kind: Literal["sale", "aggregate"]
+    queryScope: Literal["item", "market", "mixed"]
+    economicBasis: Literal["cash", "steam_wallet"]
+    completeResponses: float
+    incompleteResponses: float
+    emptyResponses: float
+    rejectedRows: float
+    truncatedResponses: float
+    strongestCoverage: Literal["unknown", "partial", "exhaustive_window"]
+    completeness: Literal["complete", "lower_bound"]
+    coveredInterval: SalesInterval | None
+    latestExhaustiveWindow: SalesLaneCoverageLatestExhaustiveWindow | None
+    latestCompleteReceipt: IsoDateString | None
+    latestIncompleteReceipt: IsoDateString | None
+    receiptAgeSeconds: float | None
+    latestSourceAsOf: IsoDateString | None
+    # True for the lanes that trades read.
+    selected: bool
+    observed: SalesObserved
+
+
+class SalesMergedSales(TypedDict):
+    """The selected lanes of a market read as one series."""
+
+    lanes: list[str]
+    strongestCoverage: Literal["unknown", "partial", "exhaustive_window"]
+    completeness: Literal["complete", "lower_bound"]
+    observed: SalesObserved
+
+
+class SalesPatternCount(TypedDict):
+    # Null for sales without a usable paint seed or finish.
+    patternClass: PatternClass | None
+    count: float
+
+
+class SalesMarketCoverage(TypedDict):
+    market: str
+    availability: Literal["observed", "unknown"]
+    itemNames: list[str]
+    lanes: list[SalesLaneCoverage]
+    limitations: list[Literal["no_listing_title", "no_acquisition", "no_complete_acquisition", "market_scope_only"]]
+    # Present when trades read more than one lane of the market.
+    mergedSales: NotRequired[SalesMergedSales]
+    # CS2: sales of the selected lanes by pattern class, each sale once.
+    # Absent without a selected lane, for a finish without measured patterns,
+    # or when the breakdown is unavailable.
+    patternClasses: NotRequired[list[SalesPatternCount]]
+
+
+SalesCoverageResponseDataScope = TypedDict(
+    "SalesCoverageResponseDataScope",
+    {
+        "game": Game,
+        "canonicalItemId": str,
+        "markets": list[str],
+        "from": IsoDateString,
+        "to": IsoDateString,
+        "receivedThrough": IsoDateString,
+        "resolutions": NotRequired[list[Literal["hour", "day", "week", "unknown"]]],
+    },
+)
+
+
+class SalesCoverageResponseData(TypedDict):
+    scope: SalesCoverageResponseDataScope
+    coverage: list[SalesMarketCoverage]
+
+
+class SalesCoverageResponse(TypedDict):
+    """`GET /v2/sales/coverage`. Missing evidence is unknown, never zero."""
+
+    success: Literal[True]
+    data: SalesCoverageResponseData
+    pagination: None
 
 
 # History values are statistics over asks, bids or sales, never a single quote.
@@ -2957,3 +3125,133 @@ class SchemaChangesResponse(TypedDict):
     nextCursor: str | None
     items: list[SchemaItem]
     registries: NotRequired[SchemaRegistries]
+
+
+class PatternMeasurements(TypedDict):
+    """Pattern measurements of one CS2 paint seed on a Case Hardened finish or a
+    Marble Fade knife. Percentages run from 0 to 100. Each field is null for an
+    unknown seed, another finish or a missing measurement, and absent from
+    responses that predate them."""
+
+    patternClass: NotRequired[PatternClass | None]
+    # Blue share of the playside.
+    bluePct: NotRequired[float | None]
+    # Case Hardened only.
+    goldPct: NotRequired[float | None]
+    # Case Hardened only.
+    purplePct: NotRequired[float | None]
+    # Blue share of the backside.
+    backsideBluePct: NotRequired[float | None]
+    # Case Hardened only.
+    backsideGoldPct: NotRequired[float | None]
+    # Case Hardened only.
+    backsidePurplePct: NotRequired[float | None]
+    # Marble Fade only: shares of the playside blade tip.
+    redTipPct: NotRequired[float | None]
+    blueTipPct: NotRequired[float | None]
+    yellowTipPct: NotRequired[float | None]
+    # Version of the measurement method.
+    patternMethodVersion: NotRequired[float | None]
+    # CS2 depot manifest the measurement was taken from.
+    patternGameBuild: NotRequired[str | None]
+
+
+class CatalogItemParams(TypedDict):
+    # Adds `localizedName` and `nameLocale` in this game language, e.g. `de` or `zh-CN`.
+    lang: NotRequired[str]
+    # Paint seed from 0 to 1000. Fills the pattern measurements on Case Hardened finishes and Marble Fade knives.
+    paintSeed: NotRequired[float]
+
+
+class CatalogItemPricing(TypedDict):
+    # Best ask in USD cents.
+    ask: NotRequired[float | None]
+    # Best bid in USD cents.
+    bid: NotRequired[float | None]
+    midPrice: NotRequired[float | None]
+    spreadBps: NotRequired[float | None]
+    bestAskMarket: NotRequired[str | None]
+    bestBidMarket: NotRequired[str | None]
+    marketCount: float
+    freshMarketCount: float
+    listingCount: NotRequired[float | None]
+    volume24h: NotRequired[float | None]
+    changePct24h: NotRequired[float | None]
+    changePct7d: NotRequired[float | None]
+    sparkline24h: list[float]
+
+
+class CatalogCollection(TypedDict):
+    slug: str
+    displayName: str
+
+
+class CatalogCase(TypedDict):
+    """A container that drops the item."""
+
+    slug: str
+    displayName: str
+    imageUrl: NotRequired[str | None]
+
+
+class CatalogItem(TypedDict):
+    """A CS2 catalog item with its paint seed's pattern measurements."""
+
+    patternClass: NotRequired[PatternClass | None]
+    # Blue share of the playside.
+    bluePct: NotRequired[float | None]
+    # Case Hardened only.
+    goldPct: NotRequired[float | None]
+    # Case Hardened only.
+    purplePct: NotRequired[float | None]
+    # Blue share of the backside.
+    backsideBluePct: NotRequired[float | None]
+    # Case Hardened only.
+    backsideGoldPct: NotRequired[float | None]
+    # Case Hardened only.
+    backsidePurplePct: NotRequired[float | None]
+    # Marble Fade only: shares of the playside blade tip.
+    redTipPct: NotRequired[float | None]
+    blueTipPct: NotRequired[float | None]
+    yellowTipPct: NotRequired[float | None]
+    # Version of the measurement method.
+    patternMethodVersion: NotRequired[float | None]
+    # CS2 depot manifest the measurement was taken from.
+    patternGameBuild: NotRequired[str | None]
+    id: str
+    slug: str
+    name: str
+    localizedName: NotRequired[str]
+    nameLocale: NotRequired[str]
+    imageUrl: NotRequired[str | None]
+    exterior: Literal["FACTORY_NEW", "MINIMAL_WEAR", "FIELD_TESTED", "WELL_WORN", "BATTLE_SCARRED", "NOT_APPLICABLE"]
+    itemType: str
+    weaponId: NotRequired[str | None]
+    weaponName: NotRequired[str | None]
+    patternName: NotRequired[str | None]
+    rarityName: NotRequired[str | None]
+    rarityColor: NotRequired[str | None]
+    paintIndex: NotRequired[str | None]
+    paintIndexes: list[str]
+    minFloat: NotRequired[float | None]
+    maxFloat: NotRequired[float | None]
+    isStatTrak: bool
+    isSouvenir: bool
+    familySlug: str | None
+    popularityScore: float
+    collections: list[CatalogCollection]
+    # Null on a Souvenir item whose package is unknown.
+    cases: NotRequired[list[CatalogCase] | None]
+    pricing: NotRequired[CatalogItemPricing | None]
+    pricingUpdatedAt: NotRequired[IsoDateString | None]
+    updatedAt: IsoDateString
+    # The requested paint seed, or null without one.
+    paintSeed: NotRequired[float | None]
+
+
+class CatalogItemResponse(TypedDict):
+    """`GET /v1/catalog/items/:id` and `GET /v1/catalog/items/by-slug/:slug`."""
+
+    success: Literal[True]
+    data: CatalogItem
+    timestamp: IsoDateString

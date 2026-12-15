@@ -17,3 +17,4 @@ export type * from "./inventory";
 export type * from "./liquidity";
 export type * from "./games";
 export type * from "./schema";
+export type * from "./catalog";

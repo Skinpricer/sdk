@@ -21,6 +21,7 @@ from .resources import (
     ArbitrageResource,
     AttributePricesResource,
     Buff163Resource,
+    CatalogResource,
     FloatPremiumResource,
     GameHistoryResource,
     GameNbboResource,
@@ -113,6 +114,7 @@ class SkinpricerClient:
         self.schema = SchemaResource(self._http)
         self.prices = PricesResource(self._http)
         self.sales = SalesResource(self._http)
+        self.catalog = CatalogResource(self._http)
 
     def for_game(self, game: Game) -> GameClient:
         """The v2 endpoints of `"cs2"` or `"rust"`."""
