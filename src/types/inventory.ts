@@ -72,6 +72,28 @@ export interface SeedInventoryPremium extends InventoryPremium {
   source: SeedPremiumSource;
 }
 
+/** What a bid requires of the copy. Null imposes no restriction. */
+export interface MatchingBidConditions {
+  phase: DopplerPhase | null;
+  paintSeed: number | null;
+  /** Inclusive. */
+  floatMin: number | null;
+  /** Exclusive. */
+  floatMax: number | null;
+}
+
+export interface BestMatchingBid extends InventoryQuote {
+  /** Estimated proceeds after the seller commission and withdrawal fee. */
+  netCents: Cents;
+  /** Set when the API key has a fee profile. */
+  feeSource?: "key_profile" | "published";
+  /** Every condition of the bid. All null for a bid open to any copy. */
+  conditions: MatchingBidConditions;
+}
+
+/** `no_fresh_bid`: no fresh bid this copy fills. `unavailable`: the bids could not be read. */
+export type BestMatchingBidReason = "no_fresh_bid" | "unavailable";
+
 export type FloatPremiumReason =
   | "no_float"
   | "not_published"
@@ -105,6 +127,14 @@ export interface ValuedCopy {
   plainPriceCents: Cents | null;
   float: number | null;
   paintSeed: number | null;
+  /**
+   * The highest fresh cash bid, gross, whose every float, phase and paint seed
+   * condition this copy meets. A copy attribute that is unknown meets no
+   * condition. Absent from responses that predate it.
+   */
+  bestMatchingBid?: BestMatchingBid | null;
+  /** Why `bestMatchingBid` is null; null when it is set. */
+  bestMatchingBidReason?: BestMatchingBidReason | null;
   /**
    * What the float adds to, or takes from, `plainPriceCents`. It and
    * `seedPremium` are two estimates of the same copy: never add them together.

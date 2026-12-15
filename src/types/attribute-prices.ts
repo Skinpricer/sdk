@@ -1,7 +1,8 @@
 import type { KnownMarket } from "./markets";
 import type { Cents, IsoDateString } from "./shared";
 
-export type AttributeType = "float" | "fade" | "tag";
+/** `phase` and `seed` select DMarket bids that require a Doppler phase or paint seed. */
+export type AttributeType = "float" | "fade" | "tag" | "phase" | "seed";
 export type AttributeAvgAskBasis = "listing_mean" | "lowest_ask" | "mixed";
 export type AttributeGranularity = "10m" | "1h" | "1d";
 
@@ -13,11 +14,13 @@ export interface AttributeRangeDimension {
 }
 
 export interface AttributeBucketDimensions {
+  /** The required phase or source tag variant, when constrained. */
   variant: string | null;
   float: AttributeRangeDimension | null;
   fade: AttributeRangeDimension | null;
   pattern: number | null;
   finishCatalog: number | null;
+  /** The required exact paint seed, when constrained. */
   paintSeed: number | null;
   charmTemplate: number | null;
   stickerScrape: number | null;
@@ -40,6 +43,7 @@ export interface AttributePriceBucket {
   medianAskCents: Cents | null;
   bidCents: Cents | null;
   askListingCount: number | null;
+  /** For DMarket, the orders tied at the best price for these dimensions. Null when unknown. */
   bidOrderCount: number | null;
   sourceUpdatedAt: IsoDateString;
   collectedAt: IsoDateString;
@@ -94,6 +98,10 @@ export interface AttributeHistoryItem {
 export interface AttributeLatestParams {
   canonicalItemId?: string;
   marketHashName?: string;
+  /**
+   * DMarket bids that require a phase or paint seed are returned only when
+   * every dimension they require is listed, e.g. `["phase", "seed", "float"]`.
+   */
   attributes?: AttributeType[];
   /** Max attribute buckets to return (1–1000). */
   limit?: number;

@@ -2017,7 +2017,8 @@ class MarketAnalyticsResponse(TypedDict):
     calculatedAt: IsoDateString
 
 
-AttributeType: TypeAlias = Literal["float", "fade", "tag"]
+# `phase` and `seed` select DMarket bids that require a Doppler phase or paint seed.
+AttributeType: TypeAlias = Literal["float", "fade", "tag", "phase", "seed"]
 
 
 AttributeAvgAskBasis: TypeAlias = Literal["listing_mean", "lowest_ask", "mixed"]
@@ -2034,11 +2035,13 @@ class AttributeRangeDimension(TypedDict):
 
 
 class AttributeBucketDimensions(TypedDict):
+    # The required phase or source tag variant, when constrained.
     variant: str | None
     float: AttributeRangeDimension | None
     fade: AttributeRangeDimension | None
     pattern: float | None
     finishCatalog: float | None
+    # The required exact paint seed, when constrained.
     paintSeed: float | None
     charmTemplate: float | None
     stickerScrape: float | None
@@ -2061,6 +2064,7 @@ class AttributePriceBucket(TypedDict):
     medianAskCents: Cents | None
     bidCents: Cents | None
     askListingCount: float | None
+    # For DMarket, the orders tied at the best price for these dimensions. Null when unknown.
     bidOrderCount: float | None
     sourceUpdatedAt: IsoDateString
     collectedAt: IsoDateString
@@ -2113,6 +2117,8 @@ class AttributeHistoryItem(TypedDict):
 class AttributeLatestParams(TypedDict):
     canonicalItemId: NotRequired[str]
     marketHashName: NotRequired[str]
+    # DMarket bids that require a phase or paint seed are returned only when
+    # every dimension they require is listed, e.g. `["phase", "seed", "float"]`.
     attributes: NotRequired[list[AttributeType]]
     # Max attribute buckets to return (1–1000).
     limit: NotRequired[float]
@@ -2378,6 +2384,34 @@ class SeedInventoryPremium(TypedDict):
     source: SeedPremiumSource
 
 
+class MatchingBidConditions(TypedDict):
+    """What a bid requires of the copy. Null imposes no restriction."""
+
+    phase: DopplerPhase | None
+    paintSeed: float | None
+    # Inclusive.
+    floatMin: float | None
+    # Exclusive.
+    floatMax: float | None
+
+
+class BestMatchingBid(TypedDict):
+    market: str
+    priceCents: Cents
+    # Seconds since the quote was last confirmed.
+    ageSeconds: float
+    # Estimated proceeds after the seller commission and withdrawal fee.
+    netCents: Cents
+    # Set when the API key has a fee profile.
+    feeSource: NotRequired[Literal["key_profile", "published"]]
+    # Every condition of the bid. All null for a bid open to any copy.
+    conditions: MatchingBidConditions
+
+
+# `no_fresh_bid`: no fresh bid this copy fills. `unavailable`: the bids could not be read.
+BestMatchingBidReason: TypeAlias = Literal["no_fresh_bid", "unavailable"]
+
+
 FloatPremiumReason: TypeAlias = Literal["no_float", "not_published", "unavailable", "float_out_of_range", "no_curve", "no_base", "too_few_comparables", "spread_too_wide"]
 
 
@@ -2399,6 +2433,12 @@ class ValuedCopy(TypedDict):
     plainPriceCents: Cents | None
     float: float | None
     paintSeed: float | None
+    # The highest fresh cash bid, gross, whose every float, phase and paint seed
+    # condition this copy meets. A copy attribute that is unknown meets no
+    # condition. Absent from responses that predate it.
+    bestMatchingBid: NotRequired[BestMatchingBid | None]
+    # Why `bestMatchingBid` is null; null when it is set.
+    bestMatchingBidReason: NotRequired[BestMatchingBidReason | None]
     # What the float adds to, or takes from, `plainPriceCents`. It and
     # `seedPremium` are two estimates of the same copy: never add them together.
     floatPremium: InventoryPremium | None

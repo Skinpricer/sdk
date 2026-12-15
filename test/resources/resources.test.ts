@@ -238,11 +238,22 @@ describe("resource routing — all 24 endpoints", () => {
     expect(latest.pathname).toBe("/v1/attribute-prices/latest");
     expect(latest.searchParams.get("attributes")).toBe("float,fade");
 
+    await client.attributePrices.latest({
+      marketHashName: "★ Karambit | Doppler (Factory New)",
+      markets: ["dmarket"],
+      attributes: ["phase", "seed", "float"],
+    });
+    expect(lastUrl(mock).searchParams.get("attributes")).toBe(
+      "phase,seed,float",
+    );
+
     await client.attributePrices.history({
       canonicalItemId: "clx",
       granularity: "1h",
+      attributes: ["phase", "seed"],
     });
     expect(lastUrl(mock).pathname).toBe("/v1/attribute-prices/history");
+    expect(lastUrl(mock).searchParams.get("attributes")).toBe("phase,seed");
   });
 
   it("buff163.latest and history", async () => {
