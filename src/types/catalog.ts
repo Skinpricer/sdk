@@ -106,6 +106,10 @@ export interface CatalogItem extends PatternMeasurements {
   paintIndexes: string[];
   minFloat?: number | null;
   maxFloat?: number | null;
+  /** The skin's full float range, before clamping to the exterior. */
+  floatRange?: { min: number; max: number };
+  variantClassification?: string | null;
+  souvenirOrigin?: "crafted" | "both" | null;
   isStatTrak: boolean;
   isSouvenir: boolean;
   familySlug: string | null;

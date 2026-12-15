@@ -399,8 +399,8 @@ sticker value is unknown, and `shareReason` says which. Sales before
 
 ## CS2 patterns by paint seed
 
-`catalog.get()` and `catalog.getBySlug()` read one CS2 catalog item and need no
-key. With a `paintSeed` from 0 to 1000, a Case Hardened finish or Marble Fade
+`catalog.get()` and `catalog.getBySlug()` read one CS2 catalog item. They send
+no key, though the client still needs one to be constructed. With a `paintSeed` from 0 to 1000, a Case Hardened finish or Marble Fade
 knife comes back with that seed's measurements from the game files:
 `patternClass` (such as `Blue Gem` or `Fire & Ice`), the playside and backside
 blue, gold and purple percentages, and the blade tip percentages of a Marble

@@ -1441,8 +1441,8 @@ class SalesMergedSales(TypedDict):
 
 
 class SalesPatternCount(TypedDict):
-    # Null for sales without a usable paint seed or finish.
-    patternClass: PatternClass | None
+    # A `PatternClass`, or null for sales without a usable paint seed or finish.
+    patternClass: str | None
     count: float
 
 
@@ -3194,6 +3194,11 @@ class CatalogCase(TypedDict):
     imageUrl: NotRequired[str | None]
 
 
+class CatalogItemFloatRange(TypedDict):
+    min: float
+    max: float
+
+
 class CatalogItem(TypedDict):
     """A CS2 catalog item with its paint seed's pattern measurements."""
 
@@ -3235,6 +3240,10 @@ class CatalogItem(TypedDict):
     paintIndexes: list[str]
     minFloat: NotRequired[float | None]
     maxFloat: NotRequired[float | None]
+    # The skin's full float range, before clamping to the exterior.
+    floatRange: NotRequired[CatalogItemFloatRange]
+    variantClassification: NotRequired[str | None]
+    souvenirOrigin: NotRequired[Literal["crafted", "both"] | None]
     isStatTrak: bool
     isSouvenir: bool
     familySlug: str | None

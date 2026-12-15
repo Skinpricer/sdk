@@ -1,5 +1,4 @@
 import type { Game } from "./games";
-import type { PatternClass } from "./catalog";
 import type { ListingStickerCraftTag } from "./pricing";
 import type { Cents, IsoDateString } from "./shared";
 
@@ -281,8 +280,8 @@ export interface SalesMergedSales {
 }
 
 export interface SalesPatternCount {
-  /** Null for sales without a usable paint seed or finish. */
-  patternClass: PatternClass | null;
+  /** A {@link PatternClass}, or null for sales without a usable paint seed or finish. */
+  patternClass: string | null;
   count: number;
 }
 

@@ -222,9 +222,9 @@ expectTypeOf<PricingTierListing["yellowTipPct"]>().toEqualTypeOf<
 expectTypeOf(
   client.sales.coverage({ slug: "ak-47-redline-field-tested" }),
 ).toEqualTypeOf<Promise<SalesCoverageResponse>>();
-expectTypeOf<
-  SalesPatternCount["patternClass"]
->().toEqualTypeOf<PatternClass | null>();
+expectTypeOf<SalesPatternCount["patternClass"]>().toEqualTypeOf<
+  string | null
+>();
 // @ts-expect-error Rust has no catalog pattern measurements.
 void rust.catalog;
 // @ts-expect-error The snapshot is on the root client and takes the game as a parameter.
