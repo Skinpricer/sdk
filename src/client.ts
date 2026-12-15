@@ -5,6 +5,7 @@ import { type ClientConfig, resolveConfig } from "./config";
 import { HttpClient } from "./http/http-client";
 import { AggregationsResource } from "./resources/aggregations";
 import { ArbitrageResource } from "./resources/arbitrage";
+import { CatalogResource } from "./resources/catalog";
 import { AttributePricesResource } from "./resources/attribute-prices";
 import { Buff163Resource } from "./resources/buff163";
 import { FloatPremiumResource } from "./resources/float-premium";
@@ -40,6 +41,7 @@ export class SkinpricerClient {
   readonly schema: SchemaResource;
   readonly prices: PricesResource;
   readonly sales: SalesResource;
+  readonly catalog: CatalogResource;
 
   /** Access the v2 endpoints supported by the selected game. */
   forGame<G extends Game>(game: G): GameClient<G> {
@@ -69,5 +71,6 @@ export class SkinpricerClient {
     this.schema = new SchemaResource(this.httpClient);
     this.prices = new PricesResource(this.httpClient);
     this.sales = new SalesResource(this.httpClient);
+    this.catalog = new CatalogResource(this.httpClient);
   }
 }

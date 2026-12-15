@@ -1,3 +1,4 @@
+import type { PatternMeasurements } from "./catalog";
 import type { KnownMarket } from "./markets";
 import type {
   AggregatePriceData,
@@ -103,7 +104,8 @@ export interface ListingStickerValue {
   slots: ListingStickerSlotValue[];
 }
 
-export interface PricingListing {
+/** CS2 listings carry the pattern measurements of their paint seed. */
+export interface PricingListing extends PatternMeasurements {
   listingId: string | null;
   market: string;
   price: Cents;

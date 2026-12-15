@@ -216,3 +216,110 @@ export interface CraftSalesResponse {
   sales: CraftSale[];
   nextCursor: string | null;
 }
+
+/** Name exactly one of `id`, `slug` or `marketHashName`. */
+export interface SalesCoverageParams {
+  /** Defaults to `cs2`. */
+  game?: Game;
+  id?: string;
+  slug?: string;
+  marketHashName?: string;
+  /** Defaults to every market with a sale source for the game. */
+  markets?: string[];
+  /** Inclusive start. Defaults to seven days before `to`; the range spans at most 31 days. */
+  from?: string;
+  /** Exclusive end. Defaults to now. */
+  to?: string;
+  /** Latest receipt time to count. Defaults to two minutes ago. */
+  receivedThrough?: string;
+}
+
+export interface SalesInterval {
+  oldest: IsoDateString;
+  newest: IsoDateString;
+}
+
+export interface SalesObserved {
+  count: number;
+  unit: "sales" | "points";
+  basis: "complete" | "lower_bound";
+  interval: SalesInterval | null;
+}
+
+/** One source lane of a market's sale archive. */
+export interface SalesLaneCoverage {
+  market: string;
+  lane: string;
+  kind: "sale" | "aggregate";
+  queryScope: "item" | "market" | "mixed";
+  economicBasis: "cash" | "steam_wallet";
+  completeResponses: number;
+  incompleteResponses: number;
+  emptyResponses: number;
+  rejectedRows: number;
+  truncatedResponses: number;
+  strongestCoverage: "unknown" | "partial" | "exhaustive_window";
+  completeness: "complete" | "lower_bound";
+  coveredInterval: SalesInterval | null;
+  latestExhaustiveWindow: { start: IsoDateString; end: IsoDateString } | null;
+  latestCompleteReceipt: IsoDateString | null;
+  latestIncompleteReceipt: IsoDateString | null;
+  receiptAgeSeconds: number | null;
+  latestSourceAsOf: IsoDateString | null;
+  /** True for the lanes that trades read. */
+  selected: boolean;
+  observed: SalesObserved;
+}
+
+/** The selected lanes of a market read as one series. */
+export interface SalesMergedSales {
+  lanes: string[];
+  strongestCoverage: "unknown" | "partial" | "exhaustive_window";
+  completeness: "complete" | "lower_bound";
+  observed: SalesObserved;
+}
+
+export interface SalesPatternCount {
+  /** A {@link PatternClass}, or null for sales without a usable paint seed or finish. */
+  patternClass: string | null;
+  count: number;
+}
+
+export interface SalesMarketCoverage {
+  market: string;
+  availability: "observed" | "unknown";
+  itemNames: string[];
+  lanes: SalesLaneCoverage[];
+  limitations: (
+    | "no_listing_title"
+    | "no_acquisition"
+    | "no_complete_acquisition"
+    | "market_scope_only"
+  )[];
+  /** Present when trades read more than one lane of the market. */
+  mergedSales?: SalesMergedSales;
+  /**
+   * CS2: sales of the selected lanes by pattern class, each sale once.
+   * Absent without a selected lane, for a finish without measured patterns,
+   * or when the breakdown is unavailable.
+   */
+  patternClasses?: SalesPatternCount[];
+}
+
+/** `GET /v2/sales/coverage`. Missing evidence is unknown, never zero. */
+export interface SalesCoverageResponse {
+  success: true;
+  data: {
+    scope: {
+      game: Game;
+      canonicalItemId: string;
+      markets: string[];
+      from: IsoDateString;
+      to: IsoDateString;
+      receivedThrough: IsoDateString;
+      resolutions?: ("hour" | "day" | "week" | "unknown")[];
+    };
+    coverage: SalesMarketCoverage[];
+  };
+  pagination: null;
+}

@@ -5,6 +5,8 @@ import type {
   CraftSale,
   CraftSalesParams,
   CraftSalesResponse,
+  SalesCoverageParams,
+  SalesCoverageResponse,
   SalesDailyFile,
   SalesDailyParams,
   SalesDailyRow,
@@ -61,6 +63,33 @@ export class SalesResource extends BaseResource {
       },
       options,
       readSalesDailyFile,
+    );
+  }
+
+  /**
+   * `GET /v2/sales/coverage`. Pro and Enterprise: what the sale archive holds
+   * for one item on each market, by source lane.
+   */
+  coverage(
+    params: SalesCoverageParams,
+    options?: RequestOptions,
+  ): Promise<SalesCoverageResponse> {
+    return this.call<SalesCoverageResponse>(
+      {
+        method: "GET",
+        path: "/sales/coverage",
+        query: {
+          game: params.game,
+          id: params.id,
+          slug: params.slug,
+          marketHashName: params.marketHashName,
+          markets: params.markets,
+          from: params.from,
+          to: params.to,
+          receivedThrough: params.receivedThrough,
+        },
+      },
+      options,
     );
   }
 
