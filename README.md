@@ -579,7 +579,14 @@ paint seed add to, or take from, `plainPriceCents`. They are two estimates of
 the same copy, so never add them together, and neither is included in the
 prices. `seedPremium.source` names the sales its fit read: DMarket's alone, or
 DMarket's and CSFloat's. When one is `null`, `floatPremiumReason` or
-`seedPremiumReason` says why. Stickers and charms are not priced. Each call costs 5 units of the
+`seedPremiumReason` says why. Stickers and charms are not priced.
+
+`bestMatchingBid` is the highest fresh cash bid this exact copy can fill, gross,
+with `netCents` after the seller's fees. Its `conditions` list the phase,
+paint seed and float range (`floatMin` inclusive, `floatMax` exclusive) the bid
+requires; all `null` means a bid open to any copy. A copy attribute that is
+unknown meets no condition. When it is `null`, `bestMatchingBidReason` is
+`no_fresh_bid` or `unavailable`. Each call costs 5 units of the
 per-minute limit. See [`examples/value-copies.ts`](examples/value-copies.ts).
 
 ## Error handling

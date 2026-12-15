@@ -1,6 +1,8 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   SkinpricerClient,
+  type BestMatchingBid,
+  type BestMatchingBidReason,
   type CopyInput,
   type CopyValuationResponse,
   type SeedPremiumSource,
@@ -29,6 +31,19 @@ const copy: ValuedCopy = {
   plainPriceCents: 2850,
   float: 0.1523,
   paintSeed: 661,
+  bestMatchingBid: {
+    market: "csfloat",
+    priceCents: 1342,
+    ageSeconds: 41,
+    netCents: 1315,
+    conditions: {
+      phase: null,
+      paintSeed: null,
+      floatMin: null,
+      floatMax: null,
+    },
+  },
+  bestMatchingBidReason: null,
   floatPremium: {
     attributePremiumCents: 1650,
     premiumMultiplier: 1.58,
@@ -46,10 +61,33 @@ const copy: ValuedCopy = {
   seedPremiumReason: null,
 };
 
+const doppler: ValuedCopy = {
+  ...copy,
+  canonicalItemId: "cmlog0b1c07ab01yo2xk4dq9e",
+  marketHashName: "★ Karambit | Doppler (Factory New) - Phase 2",
+  slug: "karambit-doppler-factory-new-phase-2",
+  float: 0.0153,
+  paintSeed: 412,
+  bestMatchingBid: {
+    market: "dmarket",
+    priceCents: 152000,
+    ageSeconds: 18,
+    netCents: 147440,
+    feeSource: "key_profile",
+    conditions: {
+      phase: "Phase 2",
+      paintSeed: 412,
+      floatMin: 0,
+      floatMax: 0.02,
+    },
+  },
+};
+
 const body: CopyValuationResponse = {
   pricedAt: "2026-12-13T10:00:00.000Z",
   results: [
     { reference: "stock-1", copy, error: null },
+    { reference: "stock-2", copy: doppler, error: null },
     {
       reference: null,
       copy: null,
@@ -77,9 +115,12 @@ describe("inventory", () => {
       },
       {
         item: "★ Karambit | Doppler (Factory New)",
-        float: 0.5,
+        float: 0.0153,
+        paintSeed: 412,
         phase: "Phase 2",
+        reference: "stock-2",
       },
+      { item: "AK-47 | Redline (Field-Tested)", float: 0.5 },
     ];
 
     const result = await client.inventory.valueCopies(copies);
@@ -90,15 +131,70 @@ describe("inventory", () => {
       url: "https://pricing.skinpricer.com/v2/inventory/copies",
       body: { copies },
     });
-    const [priced, failed] = result.results;
-    if (priced?.error !== null || failed?.error === null) {
-      throw new Error("expected a priced copy, then an error");
+    const [priced, phased, failed] = result.results;
+    if (
+      priced?.error !== null ||
+      phased?.error !== null ||
+      failed?.error === null
+    ) {
+      throw new Error("expected two priced copies, then an error");
     }
     expectTypeOf(priced.copy).toEqualTypeOf<ValuedCopy>();
+    expect(priced.copy.bestMatchingBid?.conditions).toEqual({
+      phase: null,
+      paintSeed: null,
+      floatMin: null,
+      floatMax: null,
+    });
+    expect(phased.copy.bestMatchingBid?.conditions).toEqual({
+      phase: "Phase 2",
+      paintSeed: 412,
+      floatMin: 0,
+      floatMax: 0.02,
+    });
+    expectTypeOf(priced.copy.bestMatchingBid).toEqualTypeOf<
+      BestMatchingBid | null | undefined
+    >();
+    expectTypeOf(priced.copy.bestMatchingBidReason).toEqualTypeOf<
+      BestMatchingBidReason | null | undefined
+    >();
     expectTypeOf(
       priced.copy.seedPremium!.source,
     ).toEqualTypeOf<SeedPremiumSource>();
     expectTypeOf(failed!.copy).toEqualTypeOf<null>();
+  });
+
+  it("accepts a copy without a matching bid, or from a response that predates it", async () => {
+    const {
+      bestMatchingBid: _bid,
+      bestMatchingBidReason: _reason,
+      ...older
+    } = copy;
+    const unmatched: ValuedCopy = {
+      ...copy,
+      bestMatchingBid: null,
+      bestMatchingBidReason: "no_fresh_bid",
+    };
+    const reply: CopyValuationResponse = {
+      pricedAt: "2026-12-13T10:00:00.000Z",
+      results: [
+        { reference: null, copy: older, error: null },
+        { reference: null, copy: unmatched, error: null },
+      ],
+    };
+    const mock = createMockFetch({ json: reply });
+    const client = new SkinpricerClient({
+      apiKey: "test-key",
+      fetch: mock.fetch,
+    });
+
+    const result = await client.inventory.valueCopies([
+      { item: "AK-47 | Redline (Field-Tested)" },
+      { item: "AK-47 | Redline (Field-Tested)", float: 0.1523 },
+    ]);
+
+    expect(result.results[0]?.copy).not.toHaveProperty("bestMatchingBid");
+    expect(result.results[1]?.copy?.bestMatchingBidReason).toBe("no_fresh_bid");
   });
 });
 
