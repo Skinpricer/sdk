@@ -401,9 +401,10 @@ sticker value is unknown, and `shareReason` says which. Sales before
 
 Pro and Enterprise plans can screen every CS2 item with a cash ask, in a table
 rebuilt hourly. Each row carries the item's best cash ask and, when known, its
-sales, sell speed, 1 and 7-day price moves, supply, risk and rent. Bound any of
-them with the `min*` and `max*` filters, narrow by `itemType`, `weaponName`,
-`rarity`, `exterior` and `isStatTrak`, and rank by `sort`.
+sales, sell speed, 1 and 7-day price moves, supply, risk and rent. Bound the
+numbers with the `min*` and `max*` filters, pick a price move with `moveClass`,
+narrow by `itemType`, `weaponName`, `rarity`, `exterior` and `isStatTrak`, and
+rank by `sort`.
 
 ```ts
 const page = await client.screener.list({

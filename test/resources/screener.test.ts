@@ -93,7 +93,7 @@ function setup(responses: MockResponseInit | MockResponseInit[]) {
 }
 
 describe("screener.list", () => {
-  it("sends every filter to GET /v2/screener", async () => {
+  it("sends filters, sort and cursor to GET /v2/screener", async () => {
     const body = page([row], "c2");
     const { client, mock } = setup({ json: body });
 
