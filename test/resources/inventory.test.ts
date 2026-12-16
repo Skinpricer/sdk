@@ -164,6 +164,37 @@ describe("inventory", () => {
     expectTypeOf(failed!.copy).toEqualTypeOf<null>();
   });
 
+  it("keeps the pattern class on the seed premium only when supplied", async () => {
+    const item = "★ Karambit | Case Hardened (Factory New)";
+    const pooled: ValuedCopy = {
+      ...copy,
+      marketHashName: item,
+      paintSeed: 4,
+      seedPremium: { ...copy.seedPremium!, patternClass: "Blue Gem" },
+    };
+    const mock = createMockFetch({
+      json: {
+        pricedAt: body.pricedAt,
+        results: [
+          { reference: null, copy: pooled, error: null },
+          { reference: null, copy, error: null },
+        ],
+      } satisfies CopyValuationResponse,
+    });
+    const client = new SkinpricerClient({
+      apiKey: "test-key",
+      fetch: mock.fetch,
+    });
+    const { results } = await client.inventory.valueCopies([
+      { item, paintSeed: 4 },
+      { item: copy.marketHashName, paintSeed: copy.paintSeed },
+    ]);
+    const premium = results[0]?.copy?.seedPremium;
+    expectTypeOf(premium?.patternClass).toEqualTypeOf<string | undefined>();
+    expect(premium?.patternClass).toBe("Blue Gem");
+    expect(results[1]?.copy?.seedPremium).not.toHaveProperty("patternClass");
+  });
+
   it("accepts a copy without a matching bid, or from a response that predates it", async () => {
     const {
       bestMatchingBid: _bid,
