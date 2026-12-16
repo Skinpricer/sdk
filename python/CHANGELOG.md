@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add response types for CS2 seed premiums and underpriced patterns. Inventory valuations and copy checks can include `seedPremium.patternClass` when the estimate pools sales by class.
 - Add `sales.changes()` for one page of live sales and `sales.poll()` to follow the cursor until caught up. On Pro and Enterprise, `sales.stream()` follows the WebSocket, resumes after a disconnect and starts with new sales after a reset.
 - Add `prices.out_of_stock(game=, limit=, offset=)` for `GET /v2/prices/out-of-stock`, which lists the items with no live ask on any market, with their live bids and `lastKnown`, the last ask and last sale on record. `CurrentPriceResponse` types the optional `lastKnown` the API sends when no market has a live ask.
 - Add `screener.list(game=, min_*=, max_*=, move_class=, move_window=, item_type=, weapon_name=, rarity=, exterior=, is_stat_trak=, sort=, order=, limit=, cursor=)` for `GET /v2/screener`, which screens every CS2 item with a cash ask by its sales, sell speed, price moves, supply, risk and rent, and `screener.list_each()`, which follows `nextCursor`.

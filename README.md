@@ -692,6 +692,25 @@ Both methods accept an optional Doppler `phase`. The estimate defaults to
 `null` and `reason` says why. The band table includes each market with data
 for the item.
 
+### CS2 seed premiums
+
+The SDK exports these types for JSON from the public pricing routes.
+
+| Route                                      | Type                                                 |
+| ------------------------------------------ | ---------------------------------------------------- |
+| `GET /v2/public/seed-premium`              | `SeedPremiumFinishResponse`                          |
+| `GET /v2/public/seed-premium/{seed}`       | `SeedPremiumSeedResponse`                            |
+| `GET /v2/public/seed-premium/seeds/{seed}` | `SeedLookupResponse`                                 |
+| `GET /v2/public/underpriced-patterns`      | `UnderpricedPatternsResponse`                        |
+| `/v2/public/copy-checks`                   | `CopyCheckSeedFields` (seed premium and reason only) |
+
+Each row in a finish's `seeds` array or a lookup's `result` describes one
+paint seed, a Fade percentage range or a pattern class. When `pooling` is
+`pattern_class`, both `seed` and `fadeRange` on the row are null. The row can
+name the class in `patternClass`, list its `memberSeeds` and give copy and
+sale counts by market in `venues`. A class that fails its own test keeps
+those counts with a null `premiumMultiplier` and `range`.
+
 ### CS2 copy valuation
 
 On a paid plan, `client.inventory.valueCopies()` prices up to 200 exact
@@ -725,9 +744,13 @@ empty or longer than 200 is rejected whole with a `ValidationError`.
 of the item. `floatPremium` and `seedPremium` say what this copy's float and
 paint seed add to, or take from, `plainPriceCents`. They are two estimates of
 the same copy, so never add them together, and neither is included in the
-prices. `seedPremium.source` names the sales its fit read: DMarket's alone, or
-DMarket's and CSFloat's. When one is `null`, `floatPremiumReason` or
-`seedPremiumReason` says why. Stickers and charms are not priced.
+prices. When a premium is `null`, `floatPremiumReason` or `seedPremiumReason`
+says why. Stickers and charms are not priced.
+
+`seedPremium.source` names the sales behind the estimate, either DMarket's
+alone or DMarket's and CSFloat's. When the estimate pools sales by Case
+Hardened or Marble Fade class, `seedPremium.patternClass` names the class,
+such as `Blue Gem` or `Fire & Ice`. Older responses can omit it.
 
 `bestMatchingBid` is the highest fresh cash bid this exact copy can fill, gross,
 with `netCents` after the seller's fees. Its `conditions` list the phase,

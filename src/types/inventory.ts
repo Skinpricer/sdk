@@ -54,7 +54,7 @@ export interface InventorySaleMedian {
 }
 
 export interface InventoryPremium {
-  /** `plainPriceCents * (premiumMultiplier - 1)`; negative for a discount. */
+  /** The base price in cents times `premiumMultiplier - 1`. Negative for a discount. */
   attributePremiumCents: Cents;
   premiumMultiplier: number;
   /** The 25th to 75th percentile of comparable sales, as premium cents. */
@@ -70,6 +70,8 @@ export type SeedPremiumSource =
 export interface SeedInventoryPremium extends InventoryPremium {
   /** The sales the seed fit read. */
   source: SeedPremiumSource;
+  /** Set when the estimate pools sales by Case Hardened or Marble Fade class. */
+  patternClass?: string;
 }
 
 /** What a bid requires of the copy. Null imposes no restriction. */
@@ -141,7 +143,7 @@ export interface ValuedCopy {
    */
   floatPremium: InventoryPremium | null;
   floatPremiumReason: FloatPremiumReason | null;
-  /** What the paint seed (fade percentage on a fade finish) adds to, or takes from, `plainPriceCents`. */
+  /** What the seed, Fade percentage or pattern class adds to, or takes from, `plainPriceCents`. */
   seedPremium: SeedInventoryPremium | null;
   seedPremiumReason: SeedPremiumReason | null;
 }

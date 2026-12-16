@@ -121,6 +121,15 @@ requests of 100 and run up to `concurrency` (default 5) at a time.
 per copy in the same order: either `copy` or, for an entry that cannot be priced, `error`.
 A copy's `floatPremium` and `seedPremium` are two estimates of the same copy over
 `plainPriceCents`, so never add them together.
+For Case Hardened and Marble Fade, `seedPremium` can include `patternClass`
+when the estimate pools sales for a class such as `Blue Gem` or `Fire & Ice`.
+
+`skinpricer.types` also describes the public seed premium responses in
+`SeedPremiumFinishResponse`, `SeedPremiumSeedResponse` and `SeedLookupResponse`,
+finder listings in `UnderpricedPatternsResponse` and the seed fields of a
+copy check in `CopyCheckSeedFields`. With `pattern_class` pooling, a row can
+keep its class and sales counts even when `premiumMultiplier` and `range`
+are both `None`.
 
 ## Conditional reads
 

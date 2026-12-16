@@ -2706,7 +2706,7 @@ class InventoryPremiumPremiumRangeCents(TypedDict):
 
 
 class InventoryPremium(TypedDict):
-    # `plainPriceCents * (premiumMultiplier - 1)`; negative for a discount.
+    # The base price in cents times `premiumMultiplier - 1`. Negative for a discount.
     attributePremiumCents: Cents
     premiumMultiplier: float
     # The 25th to 75th percentile of comparable sales, as premium cents.
@@ -2724,7 +2724,7 @@ class SeedInventoryPremiumPremiumRangeCents(TypedDict):
 
 
 class SeedInventoryPremium(TypedDict):
-    # `plainPriceCents * (premiumMultiplier - 1)`; negative for a discount.
+    # The base price in cents times `premiumMultiplier - 1`. Negative for a discount.
     attributePremiumCents: Cents
     premiumMultiplier: float
     # The 25th to 75th percentile of comparable sales, as premium cents.
@@ -2732,6 +2732,8 @@ class SeedInventoryPremium(TypedDict):
     comparableSaleCount: float
     # The sales the seed fit read.
     source: SeedPremiumSource
+    # Set when the estimate pools sales by Case Hardened or Marble Fade class.
+    patternClass: NotRequired[str]
 
 
 class MatchingBidConditions(TypedDict):
@@ -2793,7 +2795,7 @@ class ValuedCopy(TypedDict):
     # `seedPremium` are two estimates of the same copy: never add them together.
     floatPremium: InventoryPremium | None
     floatPremiumReason: FloatPremiumReason | None
-    # What the paint seed (fade percentage on a fade finish) adds to, or takes from, `plainPriceCents`.
+    # What the seed, Fade percentage or pattern class adds to, or takes from, `plainPriceCents`.
     seedPremium: SeedInventoryPremium | None
     seedPremiumReason: SeedPremiumReason | None
 
@@ -2826,6 +2828,213 @@ class CopyValuationResponse(TypedDict):
     pricedAt: IsoDateString
     # One result per copy sent, in the same order.
     results: list[CopyValuationResult]
+
+
+SeedPremiumPooling: TypeAlias = Literal["seed", "fade_percentage", "pattern_class"]
+
+
+SeedPremiumStatus: TypeAlias = Literal["published", "no_seed_effect", "insufficient_sales"]
+
+
+class SeedPremiumVenue(TypedDict):
+    copies: float
+    sales: float
+
+
+class SeedPremiumVenues(TypedDict):
+    """A copy sold on both markets counts once on each."""
+
+    dmarket: SeedPremiumVenue
+    csfloat: SeedPremiumVenue
+
+
+FadeRange = TypedDict(
+    "FadeRange",
+    {
+        # Inclusive lower percentage.
+        "from": float,
+        # Exclusive upper percentage, except at 100.
+        "to": float,
+    },
+)
+
+
+class SeedPremiumRange(TypedDict):
+    low: float
+    high: float
+
+
+class SeedPremiumRow(TypedDict):
+    fadeRange: FadeRange | None
+    patternClass: NotRequired[str]
+    premium: bool
+    range: SeedPremiumRange | None
+    copies: float
+    sales: float
+    newestSaleAt: IsoDateString
+
+
+class SeedPremiumUnit(TypedDict):
+    fadeRange: FadeRange | None
+    patternClass: NotRequired[str]
+    premium: bool
+    range: SeedPremiumRange | None
+    copies: float
+    sales: float
+    newestSaleAt: IsoDateString
+    # Null for a Fade bucket or pattern class. A class also has a null `fadeRange`.
+    seed: float | None
+    # All seeds in the class at fit time, including those without sales.
+    memberSeeds: NotRequired[list[float]]
+    venues: NotRequired[SeedPremiumVenues]
+    # Null along with `range` for too few copies or a class that failed its own test.
+    premiumMultiplier: float | None
+
+
+class SeedPremiumHeader(TypedDict):
+    finish: str
+    phase: str
+    pooling: SeedPremiumPooling
+    source: SeedPremiumSource
+    revision: str
+    fittedAt: IsoDateString
+    windowFrom: IsoDateString
+    methodVersion: float
+    status: SeedPremiumStatus
+
+
+class SeedPremiumFinishResponseHeldOut(TypedDict):
+    cutoffAt: IsoDateString
+    fitCopies: float
+    testCopies: float
+    premiumUnits: float
+    testedPremiumUnits: float
+    premiumTestCopies: float
+    premiumTestMultiplier: float | None
+    otherTestMultiplier: float | None
+    lift: float | None
+    pValue: float | None
+    rankCorrelation: float | None
+    rankUnits: float
+    passed: bool
+
+
+class SeedPremiumFinishResponse(TypedDict):
+    """`GET /v2/public/seed-premium`."""
+
+    finish: str
+    phase: str
+    pooling: SeedPremiumPooling
+    source: SeedPremiumSource
+    revision: str
+    fittedAt: IsoDateString
+    windowFrom: IsoDateString
+    methodVersion: float
+    status: SeedPremiumStatus
+    copies: float
+    sales: float
+    venues: SeedPremiumVenues
+    newestSaleAt: IsoDateString | None
+    heldOut: SeedPremiumFinishResponseHeldOut
+    # One row per seed, Fade bucket or pattern class with sales. Empty for unpublished finishes.
+    seeds: list[SeedPremiumUnit]
+
+
+class SeedPremiumSeedResponse(TypedDict):
+    """`GET /v2/public/seed-premium/{seed}` for one finish."""
+
+    finish: str
+    phase: str
+    pooling: SeedPremiumPooling
+    source: SeedPremiumSource
+    revision: str
+    fittedAt: IsoDateString
+    windowFrom: IsoDateString
+    methodVersion: float
+    status: SeedPremiumStatus
+    finishStatus: SeedPremiumStatus
+    seed: float
+    # Null for an unpublished finish or a seed or pool without sales.
+    result: SeedPremiumUnit | None
+
+
+class SeedLookupFinish(TypedDict):
+    fadeRange: FadeRange | None
+    patternClass: NotRequired[str]
+    premium: bool
+    range: SeedPremiumRange | None
+    copies: float
+    sales: float
+    newestSaleAt: IsoDateString
+    finish: str
+    phase: str
+    pooling: SeedPremiumPooling
+    premiumMultiplier: float
+    liveListings: float | None
+
+
+class SeedLookupResponse(TypedDict):
+    """`GET /v2/public/seed-premium/seeds/{seed}` lists only finishes with an estimate."""
+
+    seed: float
+    revision: str | None
+    fittedAt: IsoDateString | None
+    publishedFinishes: float
+    listingsCheckedAt: IsoDateString | None
+    reason: Literal["seed_out_of_range", "no_published_finish", "no_premium"] | None
+    premiums: list[SeedLookupFinish]
+    noPremium: list[SeedLookupFinish]
+
+
+class UnderpricedPattern(TypedDict):
+    marketHashName: str
+    market: str
+    listingId: str | None
+    listingUrl: str | None
+    priceCents: Cents
+    float: float
+    paintSeed: float
+    plainPriceCents: Cents
+    seedLowCents: Cents
+    seedHighCents: Cents
+    pooling: SeedPremiumPooling
+    patternClass: NotRequired[str]
+    copies: float
+    sales: float
+    # `1 - priceCents / seedLowCents`.
+    gap: float
+    lastSeenAt: IsoDateString
+
+
+class UnderpricedPatternsResponse(TypedDict):
+    """`GET /v2/public/underpriced-patterns`."""
+
+    builtAt: IsoDateString
+    listings: list[UnderpricedPattern]
+
+
+class CopyCheckSeedPremiumPremiumRangeCents(TypedDict):
+    low: Cents
+    high: Cents
+
+
+class CopyCheckSeedPremium(TypedDict):
+    # The base price in cents times `premiumMultiplier - 1`. Negative for a discount.
+    attributePremiumCents: Cents
+    premiumMultiplier: float
+    # The 25th to 75th percentile of comparable sales, as premium cents.
+    premiumRangeCents: CopyCheckSeedPremiumPremiumRangeCents
+    comparableSaleCount: float
+    venue: Literal["dmarket", "dmarket_csfloat"]
+    windowDays: float
+    patternClass: NotRequired[str]
+
+
+class CopyCheckSeedFields(TypedDict):
+    """Seed fields on new and saved `/v2/public/copy-checks` responses."""
+
+    seedPremium: CopyCheckSeedPremium | None
+    seedPremiumReason: str | None
 
 
 LIQUIDITY_BADGES: tuple[str, ...] = (
