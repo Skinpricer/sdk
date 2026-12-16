@@ -40,6 +40,43 @@ export interface CurrentPriceResponse {
   calculatedAt: IsoDateString;
   /** Present only when `currency` is not USD. */
   fx?: PriceFx;
+  /**
+   * Present only when no market has a live ask, so `markets` is empty. Such an
+   * item still returns 200; it returns 404 only when it has no live ask, no
+   * bid, no past ask and no recent sale.
+   */
+  lastKnown?: LastKnown;
+}
+
+/** The last ask and the last sale on record for an item. Neither is a current price. */
+export interface LastKnown {
+  /** The most recently seen ask on any market. Null when no market has listed the item. */
+  lastAsk: LastAsk | null;
+  /** Null when no market reported a sale in the 90 days before its last read within 30 days. */
+  lastSale: LastSale | null;
+}
+
+export interface LastAsk {
+  market: string;
+  /** The market's lowest ask when it was last seen, in USD cents or the requested currency's minor units. */
+  price: number;
+  /** The 10-minute bucket the ask was last seen in, or the start of the UTC day when `resolution` is `1d`. */
+  observedAt: IsoDateString;
+  resolution: "10m" | "1d";
+}
+
+export interface LastSale {
+  market: string;
+  /** The market's median sale price over `window`, in USD cents or the requested currency's minor units. */
+  price: number;
+  /** The shortest window of the market's sale history that holds a sale. */
+  window: "24h" | "7d" | "30d" | "90d";
+  /** Sales in `window`. */
+  saleCount: number;
+  /** Sales in the 90 days before `snapshotAt`. */
+  saleCount90d: number;
+  /** When the market's sale history was read. The sales fall in `window` before it. */
+  snapshotAt: IsoDateString;
 }
 
 export interface PricingListingsParams {

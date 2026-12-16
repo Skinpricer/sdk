@@ -11,6 +11,8 @@ import type {
   LatestPricesFeedFilter,
   LatestPricesParams,
   LatestPricesResponse,
+  OutOfStockParams,
+  OutOfStockResponse,
   PricesDailyDaysParams,
   PricesDailyDaysResponse,
   PricesDailyFile,
@@ -100,6 +102,29 @@ export class PricesResource extends BaseResource {
           include: params.include,
         },
         ifNoneMatch: params.ifNoneMatch,
+      },
+      options,
+    );
+  }
+
+  /**
+   * `GET /v2/prices/out-of-stock`. Every paid plan: the items with no live ask
+   * on any market, with their live bids and their last known ask and sale.
+   * Rebuilt about every 10 minutes.
+   */
+  outOfStock(
+    params: OutOfStockParams,
+    options?: RequestOptions,
+  ): Promise<OutOfStockResponse> {
+    return this.call(
+      {
+        method: "GET",
+        path: "/prices/out-of-stock",
+        query: {
+          game: params.game,
+          limit: params.limit,
+          offset: params.offset,
+        },
       },
       options,
     );

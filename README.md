@@ -335,6 +335,28 @@ const client = new SkinpricerClient({
 });
 ```
 
+### Items with no live ask
+
+`latestAll()` leaves out items that no market lists. `prices.outOfStock()` lists
+them, on every paid plan, with their live bids and the last ask and last sale on
+record for each. Items with no bid, no past ask and no recent sale are left out.
+The list is rebuilt about every 10 minutes; `builtAt` says when.
+
+```ts
+const page = await client.prices.outOfStock({ game: "cs2", limit: 1000 });
+
+for (const item of page.items) {
+  const { lastAsk, lastSale } = item.lastKnown;
+  // lastAsk.observedAt and lastSale.snapshotAt date each one.
+}
+// page.total counts the whole list; pass `offset` for the next page.
+```
+
+`pricing.get()` returns the same `lastKnown` when no market has a live ask, so
+`markets` is empty. Neither `lastAsk` nor `lastSale` is a current price. Such an
+item answers 200; only an item with no live ask, no bid, no past ask and no recent
+sale answers 404.
+
 ## Daily sales file
 
 Pro and Enterprise plans can download every item's observed sales for one closed
@@ -559,28 +581,28 @@ const client = new SkinpricerClient({
 
 ## Resources
 
-| Namespace                | Methods                                                                     |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `client.pricing`         | `get`, `listings`                                                           |
-| `client.history`         | `get`, `byMarket`                                                           |
-| `client.nbbo`            | `get`, `depth`                                                              |
-| `client.aggregations`    | `minPrices`, `maxOrders`, `minPricesAll`, `maxOrdersAll`                    |
-| `client.items`           | `search`, `searchEach`, `all`                                               |
-| `client.status`          | `freshness`, `marketLatency`                                                |
-| `client.arbitrage`       | `opportunities`                                                             |
-| `client.recommendations` | `get`                                                                       |
-| `client.marketAnalytics` | `get`                                                                       |
-| `client.attributePrices` | `latest`, `latestEach`, `history`                                           |
-| `client.buff163`         | `latest`, `latestEach`, `history`                                           |
-| `client.floatPremium`    | `get`, `bands`                                                              |
-| `client.inventory`       | `valueCopies`                                                               |
-| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`                               |
-| `client.markets`         | `health`                                                                    |
-| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`                                 |
-| `client.prices`          | `latestAll`, `rolling`, `daily`, `dailyDays`, `changes`, `stream`, `mirror` |
-| `client.sales`           | `daily`, `coverage`, `crafts`, `craftsEach`                                 |
-| `client.catalog`         | `get`, `getBySlug`                                                          |
-| `client.screener`        | `list`, `listEach`                                                          |
+| Namespace                | Methods                                                                                   |
+| ------------------------ | ----------------------------------------------------------------------------------------- |
+| `client.pricing`         | `get`, `listings`                                                                         |
+| `client.history`         | `get`, `byMarket`                                                                         |
+| `client.nbbo`            | `get`, `depth`                                                                            |
+| `client.aggregations`    | `minPrices`, `maxOrders`, `minPricesAll`, `maxOrdersAll`                                  |
+| `client.items`           | `search`, `searchEach`, `all`                                                             |
+| `client.status`          | `freshness`, `marketLatency`                                                              |
+| `client.arbitrage`       | `opportunities`                                                                           |
+| `client.recommendations` | `get`                                                                                     |
+| `client.marketAnalytics` | `get`                                                                                     |
+| `client.attributePrices` | `latest`, `latestEach`, `history`                                                         |
+| `client.buff163`         | `latest`, `latestEach`, `history`                                                         |
+| `client.floatPremium`    | `get`, `bands`                                                                            |
+| `client.inventory`       | `valueCopies`                                                                             |
+| `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`                                             |
+| `client.markets`         | `health`                                                                                  |
+| `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`                                               |
+| `client.prices`          | `latestAll`, `outOfStock`, `rolling`, `daily`, `dailyDays`, `changes`, `stream`, `mirror` |
+| `client.sales`           | `daily`, `coverage`, `crafts`, `craftsEach`                                               |
+| `client.catalog`         | `get`, `getBySlug`                                                                        |
+| `client.screener`        | `list`, `listEach`                                                                        |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
