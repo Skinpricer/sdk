@@ -34,9 +34,9 @@ export interface ClientConfig {
   /** Custom `fetch` implementation. Defaults to the global `fetch`. */
   fetch?: FetchLike;
   /**
-   * Opens WebSockets for `prices.stream()`. Defaults to the global `WebSocket`
-   * (Node.js 22 and later), which must accept `{ headers }` as its second
-   * argument, as Node.js and the ws package do. Browsers cannot send the key.
+   * Opens WebSockets for `prices.stream()` and `sales.stream()`. Defaults to the
+   * global `WebSocket` (Node.js 22 and later), which must accept `{ headers }`
+   * as its second argument. Browsers cannot send the key.
    */
   webSocket?: WebSocketFactory;
   /** Per-request timeout in ms. Defaults to 30000; `0` disables it. */

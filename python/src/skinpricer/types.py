@@ -1181,6 +1181,117 @@ class LatestPricesReset(TypedDict):
 LatestPricesStreamMessage: TypeAlias = LatestPricesHello | LatestPricesLink | LatestPricesReset
 
 
+SalesStreamLane: TypeAlias = Literal["feed", "history"]
+
+
+class SalesStreamParams(TypedDict):
+    game: Game
+    # The last cursor processed with these filters.
+    after: NotRequired[str]
+    markets: NotRequired[list[str]]
+    # Defaults to sale feeds. Include `history` for sales first seen in market history.
+    lanes: NotRequired[list[SalesStreamLane]]
+    # Excludes sales without a USD price.
+    minPriceCents: NotRequired[Cents]
+
+
+class SalesStreamChangesParams(TypedDict):
+    game: Game
+    # The last cursor processed with these filters.
+    after: NotRequired[str]
+    markets: NotRequired[list[str]]
+    # Defaults to sale feeds. Include `history` for sales first seen in market history.
+    lanes: NotRequired[list[SalesStreamLane]]
+    # Excludes sales without a USD price.
+    minPriceCents: NotRequired[Cents]
+    # Sales per page, 1 to 1000. Free and Developer always use 1000.
+    limit: NotRequired[float]
+
+
+class SalesStreamSalePrice(TypedDict):
+    amount: str
+    currency: str
+
+
+class SalesStreamSale(TypedDict):
+    """A sale in receipt order, which can differ from the order of `soldAt`."""
+
+    # Stream position. A repeated id is the same sale.
+    id: str
+    game: Game
+    market: str
+    lane: SalesStreamLane
+    saleKey: str
+    # Zero-based index among equal sales reported together with the same saleKey.
+    occurrence: float
+    canonicalItemId: str | None
+    marketHashName: str
+    phase: str | None
+    paintIndex: float | None
+    # The market's exact price in its own currency.
+    price: SalesStreamSalePrice
+    usdCents: Cents | None
+    usdBasis: Literal["native", "venue", "fx"] | None
+    quantity: float | None
+    side: Literal["sell_listing", "buy_order", "unknown"]
+    soldAt: IsoDateString
+    # For `observed_receipt` the market supplies no time and soldAt is receivedAt.
+    timeBasis: Literal["provider_utc", "provider_unix_seconds", "provider_label_unresolved_offset", "observed_receipt"]
+    receivedAt: IsoDateString
+    floatValue: float | None
+    paintSeed: float | None
+
+
+class SalesStreamChangesResponse(TypedDict):
+    game: Game
+    after: str | None
+    # The last sale considered, including sales skipped by the filter.
+    cursor: str
+    complete: bool
+    retentionSeconds: float
+    sales: list[SalesStreamSale]
+
+
+class SalesStreamHelloFilter(TypedDict):
+    markets: list[str] | None
+    lanes: list[SalesStreamLane]
+    minPriceCents: Cents | None
+
+
+class SalesStreamHello(TypedDict):
+    type: Literal["hello"]
+    game: Game
+    after: str | None
+    # Newest sale held when the socket opened, before any replay.
+    head: str | None
+    filter: SalesStreamHelloFilter
+    retentionSeconds: float
+
+
+class SalesStreamSalesMessage(TypedDict):
+    type: Literal["sales"]
+    game: Game
+    cursor: str
+    sales: list[SalesStreamSale]
+
+
+class SalesStreamCursorMessage(TypedDict):
+    """Advances the cursor even when no sales match the filter."""
+
+    type: Literal["cursor"]
+    game: Game
+    cursor: str
+
+
+class SalesStreamReset(TypedDict):
+    type: Literal["reset"]
+    game: Game
+    reason: Literal["cursor_expired"]
+
+
+SalesStreamMessage: TypeAlias = SalesStreamHello | SalesStreamSalesMessage | SalesStreamCursorMessage | SalesStreamReset
+
+
 class SalesDailyParams(TypedDict):
     game: Game
     # A closed UTC day, `YYYY-MM-DD`: yesterday or earlier.

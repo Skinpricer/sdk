@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from collections.abc import AsyncIterator, Mapping, Sequence
 from datetime import datetime
 from typing import Any, Literal, overload
@@ -17,7 +18,8 @@ from .._core import (
     read_sales_daily_file,
     scoped,
 )
-from .._errors import ConfigurationError
+from .._errors import ConfigurationError, NetworkError, ParseError, PermissionDeniedError, SkinpricerError
+from .._mirror_copy import CLOSE_KEY_NOT_ADMITTED, CLOSE_RESET, MAX_FAILED_OPENS, reconnect_delay
 from ..types import (
     AllItemsResponse,
     ArbitrageOpportunitiesResponse,
@@ -77,6 +79,9 @@ from ..types import (
     SalesCoverageResponse,
     SalesDailyFile,
     SalesHistoryWindow,
+    SalesStreamChangesResponse,
+    SalesStreamLane,
+    SalesStreamMessage,
     SchemaChangesResponse,
     SchemaItem,
     SchemaItemResponse,
@@ -89,7 +94,16 @@ from ..types import (
     ScreenerSort,
 )
 from ._http import AsyncHttpClient
-from ._io import gather_limited
+from ._io import (
+    MessageHandler,
+    StopEvent,
+    WebSocketClosed,
+    close_websocket,
+    gather_limited,
+    handle_message,
+    receive,
+    sleep,
+)
 from .mirror import AsyncLatestPricesMirror
 
 TimeValue = datetime | str
@@ -1235,10 +1249,160 @@ class AsyncPricesResource(AsyncResource):
         return AsyncLatestPricesMirror(self, game=game, markets=markets, items=items, sides=sides, best=best)
 
 
+def _sales_query(
+    game: Game,
+    after: str | None,
+    markets: Sequence[str] | None,
+    lanes: Sequence[SalesStreamLane] | None,
+    min_price_cents: int | None,
+) -> dict[str, Any]:
+    return {"game": game, "after": after, "markets": markets, "lanes": lanes, "minPriceCents": min_price_cents}
+
+
+def _sales_message(data: str | bytes, game: Game) -> SalesStreamMessage:
+    try:
+        message: SalesStreamMessage = json.loads(data)
+    except ValueError as error:
+        raise ParseError("Invalid JSON on the sales stream.") from error
+    if not isinstance(message, dict) or message.get("game") != game:
+        raise ParseError("Expected a sales stream message for the requested game.")
+    kind = message.get("type")
+    if kind == "hello":
+        for field in ("head", "after"):
+            value = message.get(field)
+            if field not in message or (value is not None and not isinstance(value, str)):
+                raise ParseError(f"Expected the sales stream {field} cursor.")
+    elif kind == "sales" or kind == "cursor":
+        cursor = message.get("cursor")
+        if not isinstance(cursor, str) or not cursor:
+            raise ParseError("The sales stream message has no cursor.")
+        if kind == "sales" and not isinstance(message.get("sales"), list):
+            raise ParseError("Expected an array of sales.")
+    elif kind != "reset":
+        raise ParseError("Unknown sales stream message.")
+    return message
+
+
+async def _read_sales(
+    connection: Any,
+    game: Game,
+    after: str | None,
+    on_message: MessageHandler[SalesStreamMessage],
+    stop: StopEvent | None,
+) -> tuple[str | None, bool]:
+    """Returns the resume cursor and whether the socket sent a message."""
+    opened = False
+    try:
+        while stop is None or not stop.is_set():
+            try:
+                data = await receive(connection, stop)
+            except WebSocketClosed as closed:
+                if closed.code == CLOSE_KEY_NOT_ADMITTED:
+                    raise PermissionDeniedError("The API key is no longer admitted to the sales stream.") from closed
+                if closed.code == CLOSE_RESET:
+                    after = None
+                break
+            if data is None:
+                break
+            message = _sales_message(data, game)
+            opened = True
+            reset = message["type"] == "reset"
+            if message["type"] == "sales" or message["type"] == "cursor":
+                after = message["cursor"]
+            elif message["type"] == "hello" and after is None and message["after"] is None:
+                # During replay the head can be ahead of sales we haven't processed.
+                after = message["head"]
+            await handle_message(on_message, message)
+            if reset:
+                return None, opened
+        return after, opened
+    finally:
+        await close_websocket(connection)
+
+
 class AsyncSalesResource(AsyncResource):
-    """Observed sales archive."""
+    """Live and archived sales."""
 
     _api_version = "v2"
+
+    async def changes(
+        self,
+        *,
+        game: Game,
+        after: str | None = None,
+        markets: Sequence[str] | None = None,
+        lanes: Sequence[SalesStreamLane] | None = None,
+        min_price_cents: int | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> SalesStreamChangesResponse:
+        """One page of `GET /v2/sales/stream/changes` in receipt order.
+        An expired cursor raises `APIError` with status 410 and code `SALES_STREAM_RESET`."""
+        query = _sales_query(game, after, markets, lanes, min_price_cents)
+        return await self._call("GET", "/sales/stream/changes", query={**query, "limit": limit}, options=options)
+
+    async def poll(
+        self,
+        *,
+        game: Game,
+        after: str | None = None,
+        markets: Sequence[str] | None = None,
+        lanes: Sequence[SalesStreamLane] | None = None,
+        min_price_cents: int | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> AsyncIterator[SalesStreamChangesResponse]:
+        """Yields pages of `changes()` through the first complete page, including empty pages."""
+        while True:
+            page = await self.changes(
+                game=game,
+                after=after,
+                markets=markets,
+                lanes=lanes,
+                min_price_cents=min_price_cents,
+                limit=limit,
+                options=options,
+            )
+            cursor, complete = page.get("cursor"), page["complete"]
+            if not isinstance(cursor, str) or not cursor or (not complete and cursor == after):
+                raise ParseError("The sales page has no usable cursor.")
+            yield page
+            if complete:
+                return
+            after = cursor
+
+    async def stream(
+        self,
+        *,
+        game: Game,
+        on_message: MessageHandler[SalesStreamMessage],
+        after: str | None = None,
+        markets: Sequence[str] | None = None,
+        lanes: Sequence[SalesStreamLane] | None = None,
+        min_price_cents: int | None = None,
+        stop: StopEvent | None = None,
+    ) -> None:
+        """Follows `/v2/sales/stream` until `stop` is set. Needs `skinpricer[stream]` and Pro or Enterprise.
+        Calls `on_message` for each hello, sales, cursor and reset message. Reconnects after the last
+        processed cursor, or without one after a reset. An exception in the handler ends the stream."""
+        failures = 0
+        while stop is None or not stop.is_set():
+            query = _sales_query(game, after, markets, lanes, min_price_cents)
+            request = self._request("GET", "/sales/stream", query)
+            try:
+                connection = await self._http.open_websocket(request)
+            except SkinpricerError:
+                raise
+            except Exception:
+                opened = False
+            else:
+                after, opened = await _read_sales(connection, game, after, on_message, stop)
+            if stop is not None and stop.is_set():
+                return
+            failures = 0 if opened else failures + 1
+            if failures >= MAX_FAILED_OPENS:
+                raise NetworkError(f"The sales stream could not be opened {failures} times in a row.")
+            await sleep(reconnect_delay(failures), stop)
 
     @overload
     async def daily(

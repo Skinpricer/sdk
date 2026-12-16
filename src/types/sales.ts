@@ -2,6 +2,106 @@ import type { Game } from "./games";
 import type { ListingStickerCraftTag } from "./pricing";
 import type { Cents, IsoDateString } from "./shared";
 
+export type SalesStreamLane = "feed" | "history";
+
+export interface SalesStreamParams {
+  game: Game;
+  /** The last cursor processed with these filters. */
+  after?: string;
+  markets?: string[];
+  /** Defaults to sale feeds. Include `history` for sales first seen in market history. */
+  lanes?: SalesStreamLane[];
+  /** Excludes sales without a USD price. */
+  minPriceCents?: Cents;
+}
+
+export interface SalesStreamChangesParams extends SalesStreamParams {
+  /** Sales per page, 1 to 1000. Free and Developer always use 1000. */
+  limit?: number;
+}
+
+/** A sale in receipt order, which can differ from the order of `soldAt`. */
+export interface SalesStreamSale {
+  /** Stream position. A repeated id is the same sale. */
+  id: string;
+  game: Game;
+  market: string;
+  lane: SalesStreamLane;
+  saleKey: string;
+  /** Zero-based index among equal sales reported together with the same saleKey. */
+  occurrence: number;
+  canonicalItemId: string | null;
+  marketHashName: string;
+  phase: string | null;
+  paintIndex: number | null;
+  /** The market's exact price in its own currency. */
+  price: { amount: string; currency: string };
+  usdCents: Cents | null;
+  usdBasis: "native" | "venue" | "fx" | null;
+  quantity: number | null;
+  side: "sell_listing" | "buy_order" | "unknown";
+  soldAt: IsoDateString;
+  /** For `observed_receipt` the market supplies no time and soldAt is receivedAt. */
+  timeBasis:
+    | "provider_utc"
+    | "provider_unix_seconds"
+    | "provider_label_unresolved_offset"
+    | "observed_receipt";
+  receivedAt: IsoDateString;
+  floatValue: number | null;
+  paintSeed: number | null;
+}
+
+export interface SalesStreamChangesResponse {
+  game: Game;
+  after: string | null;
+  /** The last sale considered, including sales skipped by the filter. */
+  cursor: string;
+  complete: boolean;
+  retentionSeconds: number;
+  sales: SalesStreamSale[];
+}
+
+export interface SalesStreamHello {
+  type: "hello";
+  game: Game;
+  after: string | null;
+  /** Newest sale held when the socket opened, before any replay. */
+  head: string | null;
+  filter: {
+    markets: string[] | null;
+    lanes: SalesStreamLane[];
+    minPriceCents: Cents | null;
+  };
+  retentionSeconds: number;
+}
+
+export interface SalesStreamSalesMessage {
+  type: "sales";
+  game: Game;
+  cursor: string;
+  sales: SalesStreamSale[];
+}
+
+/** Advances the cursor even when no sales match the filter. */
+export interface SalesStreamCursorMessage {
+  type: "cursor";
+  game: Game;
+  cursor: string;
+}
+
+export interface SalesStreamReset {
+  type: "reset";
+  game: Game;
+  reason: "cursor_expired";
+}
+
+export type SalesStreamMessage =
+  | SalesStreamHello
+  | SalesStreamSalesMessage
+  | SalesStreamCursorMessage
+  | SalesStreamReset;
+
 export interface SalesDailyParams {
   game: Game;
   /** A closed UTC day, `YYYY-MM-DD`: yesterday or earlier. */

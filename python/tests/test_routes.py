@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from skinpricer import ConfigurationError, get_meta
+from skinpricer import APIError, ConfigurationError, ParseError, RateLimitError, get_meta
 
 from .conftest import Reply, make_async_client, make_client
 
@@ -488,6 +488,59 @@ def test_cursor_iterators_stop_on_a_repeated_cursor() -> None:
     )
     assert list(client.schema.changes_each(since=5)) == [1, 2]
     assert recorder.urls == [f"{V1}/schema/changes?since=5", f"{V1}/schema/changes?since=5&cursor=c1"]
+
+
+def test_poll_follows_the_cursor_even_when_no_sales_match() -> None:
+    client, recorder = make_client(
+        Reply(json={"sales": [], "cursor": "12-1", "complete": False}),
+        Reply(json={"sales": [{"id": "12-2"}], "cursor": "13-0", "complete": True}),
+    )
+    pages = list(
+        client.sales.poll(
+            game="cs2",
+            after="10-0",
+            markets=["skinport", "marketcsgo"],
+            lanes=["feed", "history"],
+            min_price_cents=0,
+            limit=10,
+        )
+    )
+    assert [page["cursor"] for page in pages] == ["12-1", "13-0"]
+    assert pages[-1]["sales"][0]["id"] == "12-2"
+    assert recorder.urls == [
+        f"{V2}/sales/stream/changes?game=cs2&after={cursor}&markets=skinport%2Cmarketcsgo&lanes=feed%2Chistory&minPriceCents=0&limit=10"
+        for cursor in ("10-0", "12-1")
+    ]
+
+
+def test_sales_poll_rejects_an_incomplete_page_without_progress() -> None:
+    client, recorder = make_client(Reply(json={"sales": [], "cursor": "12-1", "complete": False}))
+    with pytest.raises(ParseError):
+        list(client.sales.poll(game="rust", after="12-1"))
+    assert len(recorder.calls) == 1
+
+
+def test_sales_poll_leaves_the_last_page_available_when_the_next_request_is_rate_limited() -> None:
+    async def run() -> None:
+        client, recorder = make_async_client(
+            Reply(json={"sales": [], "cursor": "12-1", "complete": False}),
+            Reply(429, json={}, headers={"retry-after": "60"}),
+            Reply(410, json={"success": False, "error": {"code": "SALES_STREAM_RESET"}}),
+        )
+        pages = client.sales.poll(game="rust")
+        assert (await anext(pages))["cursor"] == "12-1"
+        with pytest.raises(RateLimitError) as rate:
+            await anext(pages)
+        assert rate.value.retry_after_seconds == 60
+        assert recorder.urls == [
+            f"{V2}/sales/stream/changes?game=rust",
+            f"{V2}/sales/stream/changes?game=rust&after=12-1",
+        ]
+        with pytest.raises(APIError) as expired:
+            await client.sales.changes(game="rust", after="1-0")
+        assert (expired.value.status, expired.value.code) == (410, "SALES_STREAM_RESET")
+
+    asyncio.run(run())
 
 
 def test_crafts_each_follows_next_cursor() -> None:

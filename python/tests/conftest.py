@@ -80,8 +80,7 @@ def sleeps(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     async def async_sleep(seconds: float, stop: Any = None) -> None:
         delays.append(seconds)
 
-    for module in ("skinpricer._sync._http", "skinpricer._sync.mirror"):
-        monkeypatch.setattr(f"{module}.sleep", sleep)
-    for module in ("skinpricer._async._http", "skinpricer._async.mirror"):
-        monkeypatch.setattr(f"{module}.sleep", async_sleep)
+    for module in ("_http", "mirror", "resources"):
+        monkeypatch.setattr(f"skinpricer._sync.{module}.sleep", sleep)
+        monkeypatch.setattr(f"skinpricer._async.{module}.sleep", async_sleep)
     return delays
