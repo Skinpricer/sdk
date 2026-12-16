@@ -337,9 +337,8 @@ const client = new SkinpricerClient({
 
 ### Items with no live ask
 
-`latestAll()` leaves out items that no market lists. `prices.outOfStock()` lists
-them, on every paid plan, with their live bids and the last ask and last sale on
-record for each. Items with no bid, no past ask and no recent sale are left out.
+`prices.outOfStock()` lists, on every paid plan, the items no market has a live ask
+for, with their live bids and the last ask and last sale on record for each. Items with no bid, no past ask and no recent sale are left out.
 The list is rebuilt about every 10 minutes; `builtAt` says when.
 
 ```ts
@@ -352,8 +351,8 @@ for (const item of page.items) {
 // page.total counts the whole list; pass `offset` for the next page.
 ```
 
-`pricing.get()` returns the same `lastKnown` when no market has a live ask, so
-`markets` is empty. Neither `lastAsk` nor `lastSale` is a current price. Such an
+`pricing.get()` returns the same `lastKnown` when none of the requested markets has
+a live ask, so `markets` is empty. Neither `lastAsk` nor `lastSale` is a current price. Such an
 item answers 200; only an item with no live ask, no bid, no past ask and no recent
 sale answers 404.
 

@@ -430,7 +430,7 @@ class CurrentPriceResponse(TypedDict):
     calculatedAt: IsoDateString
     # Present only when `currency` is not USD.
     fx: NotRequired[PriceFx]
-    # Present only when no market has a live ask, so `markets` is empty. Such an
+    # Present only when none of the included markets has a live ask, so `markets` is empty. Such an
     # item still returns 200; it returns 404 only when it has no live ask, no
     # bid, no past ask and no recent sale.
     lastKnown: NotRequired[LastKnown]
