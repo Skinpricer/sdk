@@ -84,6 +84,7 @@ export type {
 export { PricingResource } from "./resources/pricing";
 export { RecommendationsResource } from "./resources/recommendations";
 export { SalesResource } from "./resources/sales";
+export { ScreenerResource } from "./resources/screener";
 export { StatusResource } from "./resources/status";
 
 // Market id constants

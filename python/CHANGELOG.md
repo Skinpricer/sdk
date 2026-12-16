@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `screener.list(game=, min_*=, max_*=, move_class=, move_window=, item_type=, weapon_name=, rarity=, exterior=, is_stat_trak=, sort=, order=, limit=, cursor=)` for `GET /v2/screener`, which screens every CS2 item with a cash ask by its sales, sell speed, price moves, supply, risk and rent, and `screener.list_each()`, which follows `nextCursor`.
 - Add `catalog.get(id, lang=, paint_seed=)` and `catalog.get_by_slug(slug, lang=, paint_seed=)` for the keyless CS2 catalog item reads; a `paint_seed` from 0 to 1000 returns that seed's pattern measurements. Listing rows, tier listings included, type the same optional pattern fields. Add `sales.coverage(game=, id=, slug=, market_hash_name=, markets=, from_=, to=, received_through=)` for `GET /v2/sales/coverage`, whose market rows may carry `patternClasses`.
 - Add `sales.crafts(sticker=, craft_tag=, slots=, weapon=, market_hash_name=, markets=, from_=, to=, limit=, cursor=)` for `GET /v2/sales/crafts`, which searches archived CS2 sales on CSFloat and DMarket by sticker or craft tag across items, and `sales.crafts_each()`, which follows `nextCursor`.
 - Add `prices.daily(game=, date=, if_none_match=)` for `GET /v2/prices/daily`, which returns one closed UTC day's closing quotes file as `{etag, version, final, rows}`, and `prices.daily_days(game=, from_=, to=, if_none_match=)` for `GET /v2/prices/daily/days`, which lists the days with a file and each file's `version`.

@@ -110,6 +110,7 @@ unit, converted at the rate in `fx`.
 | `prices`           | `latest_all`, `rolling`, `daily`, `daily_days`, `changes`, `stream`, `mirror` |
 | `sales`            | `daily`, `coverage`, `crafts`, `crafts_each`                    |
 | `catalog`          | `get`, `get_by_slug`                                            |
+| `screener`         | `list`, `list_each`                                             |
 
 The `*_each` methods are generators (async generators on the async client) that walk
 every page. `min_prices_all` and `max_orders_all` split any number of ids into

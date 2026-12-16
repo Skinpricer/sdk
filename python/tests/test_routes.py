@@ -178,6 +178,36 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
         None,
     ),
     (
+        "screener.list",
+        (),
+        {
+            "game": "cs2",
+            "min_ask_cents": 1000,
+            "max_sale_median_7d_vs_30d": 0.1,
+            "min_sales_30d": 20,
+            "max_sold_within_24h": 0.9,
+            "min_listing_change_30d": -20,
+            "max_rent_share": 0.002,
+            "move_class": "unconfirmed",
+            "move_window": 1,
+            "item_type": "SKIN",
+            "weapon_name": "AK-47",
+            "rarity": "Covert",
+            "exterior": "FIELD_TESTED",
+            "is_stat_trak": False,
+            "sort": "moveChange",
+            "order": "asc",
+            "limit": 200,
+            "cursor": "c1",
+        },
+        "GET",
+        f"{V2}/screener?game=cs2&minAskCents=1000&maxSaleMedian7dVs30d=0.1&minSales30d=20&maxSoldWithin24h=0.9"
+        "&minListingChange30d=-20&maxRentShare=0.002&moveClass=unconfirmed&moveWindow=1&itemType=SKIN"
+        "&weaponName=AK-47&rarity=Covert&exterior=FIELD_TESTED&isStatTrak=false&sort=moveChange&order=asc"
+        "&limit=200&cursor=c1",
+        None,
+    ),
+    (
         "inventory.value_copies",
         ([{"item": NAME, "float": 0.15, "paintSeed": 661, "reference": "a"}],),
         {},
@@ -459,6 +489,18 @@ def test_crafts_each_follows_next_cursor() -> None:
     )
     assert list(client.sales.crafts_each(craft_tag="5x")) == [1, 2]
     assert recorder.urls == [f"{V2}/sales/crafts?craftTag=5x", f"{V2}/sales/crafts?craftTag=5x&cursor=c1"]
+
+
+def test_screener_list_each_follows_next_cursor() -> None:
+    client, recorder = make_client(
+        Reply(json={"items": [1], "nextCursor": "c1"}),
+        Reply(json={"items": [2], "nextCursor": None}),
+    )
+    assert list(client.screener.list_each(game="cs2", sort="askCents")) == [1, 2]
+    assert recorder.urls == [
+        f"{V2}/screener?game=cs2&sort=askCents",
+        f"{V2}/screener?game=cs2&sort=askCents&cursor=c1",
+    ]
 
 
 def test_async_iterators() -> None:
