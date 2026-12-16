@@ -15,9 +15,14 @@ T = TypeVar("T")
 R = TypeVar("R")
 
 StopEvent = threading.Event
+MessageHandler = Callable[[T], None]
 
 # How often a blocked receive checks whether it should stop.
 _POLL_SECONDS = 0.5
+
+
+def handle_message(handler: MessageHandler[T], message: T) -> None:
+    handler(message)
 
 
 class WebSocketClosed(Exception):
@@ -50,7 +55,7 @@ def open_websocket(url: str, headers: dict[str, str], factory: WebSocketFactory 
         from websockets.sync.client import connect
     except ImportError as error:
         raise ConfigurationError(
-            "The price stream needs the websockets package: pip install 'skinpricer[stream]'."
+            "WebSocket streams need the websockets package: pip install 'skinpricer[stream]'."
         ) from error
     return connect(url, additional_headers=headers, max_size=None)
 

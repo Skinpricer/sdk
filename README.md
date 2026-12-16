@@ -356,6 +356,68 @@ a live ask, so `markets` is empty. Neither `lastAsk` nor `lastSale` is a current
 item answers 200; only an item with no live ask, no bid, no past ask and no recent
 sale answers 404.
 
+## Live sales
+
+Every plan can read CS2 and Rust sales in the order Skinpricer received them.
+`sales.changes()` reads one page. `sales.poll()` yields pages until `complete` is
+true, then stops. Save the page's `cursor` after processing its sales, even if
+the page is empty. The cursor advances past sales your filters skipped.
+
+```ts
+import type { SalesStreamParams } from "@skinpricer/sdk";
+
+const filter: SalesStreamParams = {
+  game: "cs2",
+  markets: ["skinport"],
+  minPriceCents: 500,
+};
+let after: string | undefined;
+for await (const page of client.sales.poll({ ...filter, after })) {
+  for (const sale of page.sales) {
+    console.log(sale.id, sale.marketHashName, sale.usdCents);
+  }
+  after = page.cursor;
+}
+```
+
+Pass `after` with the same game and filters on the next poll. The API keeps
+an hour of sales. An older cursor raises an `APIError` with status 410 and code
+`SALES_STREAM_RESET`. Omit `after` to start again, accepting the gap.
+
+Free and Developer subscriptions get one page per game every 60 seconds,
+up to 1,000 sales. Without `after`, they start five minutes back. On a 429,
+wait `RateLimitError.retryAfterSeconds` before resuming. Pro and Enterprise
+start at the oldest sale held and can set `limit` from 1 to 1,000 (default 500).
+Both transports take `markets`, `minPriceCents` and `lanes`. The default is
+`["feed"]`. Use `["feed", "history"]` to include sales first seen in a market's
+sale history.
+
+On Pro and Enterprise, continue from the poll's cursor over the WebSocket.
+Without `after`, the socket starts with new sales only.
+
+```ts
+const controller = new AbortController();
+await client.sales.stream(
+  { ...filter, after },
+  {
+    signal: controller.signal,
+    onMessage(message) {
+      if (message.type === "sales") {
+        for (const sale of message.sales) console.log(sale.id, sale.usdCents);
+      }
+      if (message.type === "reset") console.warn("Sales cursor expired");
+    },
+  },
+);
+```
+
+`onMessage` receives each `hello`, `sales`, `cursor` and `reset` in order.
+The client waits for async handlers and reconnects from the last processed
+`sales` or `cursor` position. A reset or close code 4009 starts a new stream
+without `after`. Close code 4003 raises a `PermissionError`. A handler error
+stops the stream. Call `controller.abort()` to stop it yourself. For Node.js
+before 22, supply a [WebSocket factory](#keeping-a-copy-current).
+
 ## Daily sales file
 
 Pro and Enterprise plans can download every item's observed sales for one closed
@@ -574,7 +636,7 @@ const client = new SkinpricerClient({
   retry: { maxRetries: 2 }, // or `false` to disable
   headers: { "X-Tenant": "acme" }, // extra headers (Authorization is not overridable)
   // fetch: customFetch,          // bring your own fetch
-  // webSocket: (url, headers) => new WebSocket(url, { headers }), // for prices.stream()
+  // webSocket: (url, headers) => new WebSocket(url, { headers }), // for prices.stream() and sales.stream()
 });
 ```
 
@@ -599,7 +661,7 @@ const client = new SkinpricerClient({
 | `client.markets`         | `health`                                                                                  |
 | `client.schema`          | `snapshot`, `get`, `changes`, `changesEach`                                               |
 | `client.prices`          | `latestAll`, `outOfStock`, `rolling`, `daily`, `dailyDays`, `changes`, `stream`, `mirror` |
-| `client.sales`           | `daily`, `coverage`, `crafts`, `craftsEach`                                               |
+| `client.sales`           | `changes`, `poll`, `stream`, `daily`, `coverage`, `crafts`, `craftsEach`                  |
 | `client.catalog`         | `get`, `getBySlug`                                                                        |
 | `client.screener`        | `list`, `listEach`                                                                        |
 
@@ -609,7 +671,7 @@ Response fields are camelCase (`marketHashName`, `updatedAt`). The API no longer
 sends the snake_case aliases (`market_hash_name`, `updated_at`) that SDK 0.5.0
 still typed.
 
-Every method accepts an optional trailing `RequestOptions` (`{ signal, timeoutMs, retry }`).
+HTTP methods accept an optional trailing `RequestOptions` (`{ signal, timeoutMs, retry }`).
 
 ### CS2 float premiums
 

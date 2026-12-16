@@ -7,6 +7,13 @@ import {
 import { NetworkError, ParseError } from "./errors/network-errors";
 import type { RequestOptions } from "./http/http-client";
 import type { WebSocketEventLike } from "./http/types";
+import {
+  CLOSE_KEY_NOT_ADMITTED,
+  CLOSE_RESET,
+  MAX_FAILED_OPENS,
+  parseStreamMessage,
+  reconnectDelayMs,
+} from "./http/websocket";
 import { getMeta } from "./meta";
 import type { PricesResource } from "./resources/prices";
 import type { Game } from "./types/games";
@@ -39,9 +46,6 @@ export interface LatestPricesStreamOptions {
 }
 
 const RECENT_LINKS = 1024;
-const MAX_FAILED_OPENS = 10;
-const MAX_RECONNECT_DELAY_MS = 30_000;
-const CLOSE_KEY_NOT_ADMITTED = 4003;
 
 /** The version an ETag names: `W/"…"`, quoted or bare. */
 function cursorVersion(cursor: string): string {
@@ -53,14 +57,6 @@ function cursorVersion(cursor: string): string {
 
 function isFeedReset(error: unknown): boolean {
   return error instanceof APIError && error.status === 410;
-}
-
-function messageText(data: unknown): string {
-  if (typeof data === "string") return data;
-  if (data instanceof ArrayBuffer || ArrayBuffer.isView(data)) {
-    return new TextDecoder().decode(data);
-  }
-  throw new ParseError("The price stream sent a message that is not text.");
 }
 
 function replacePoint<T extends { market: string }>(
@@ -97,10 +93,6 @@ function isFinalLoadError(error: unknown): boolean {
     error.status !== 408 &&
     error.status !== 429
   );
-}
-
-function reconnectDelayMs(failures: number): number {
-  return Math.min(1000 * 2 ** failures, MAX_RECONNECT_DELAY_MS);
 }
 
 function retryAfterMs(error: unknown): number {
@@ -457,8 +449,8 @@ export class LatestPricesMirror {
         opened = true;
         let applied: LatestPricesLink | null = null;
         try {
-          const message = JSON.parse(
-            messageText(event.data),
+          const message = parseStreamMessage(
+            event.data,
           ) as LatestPricesStreamMessage;
           if (message.type === "reset") {
             this.copy.version = null;
@@ -483,7 +475,7 @@ export class LatestPricesMirror {
       socket.addEventListener("close", (event: WebSocketEventLike) => {
         signal?.removeEventListener("abort", onAbort);
         // 4009 follows a reset message; without one the cursor is lost too.
-        if (event.code === 4009) this.copy.version = null;
+        if (event.code === CLOSE_RESET) this.copy.version = null;
         resolve(
           failure
             ? { kind: "failed", error: failure.error }

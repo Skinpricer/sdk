@@ -16,7 +16,7 @@ TypeScript SDK, [`@skinpricer/sdk`](https://www.npmjs.com/package/@skinpricer/sd
 
 ```bash
 pip install skinpricer
-# for prices.stream() and the mirror's stream(): pip install 'skinpricer[stream]'
+# for WebSocket streams: pip install 'skinpricer[stream]'
 ```
 
 Requires Python 3.10 or later. The client is built on `httpx`.
@@ -108,7 +108,7 @@ unit, converted at the rate in `fx`.
 | `markets`          | `health`                                                        |
 | `schema`           | `snapshot`, `get`, `changes`, `changes_each`                    |
 | `prices`           | `latest_all`, `out_of_stock`, `rolling`, `daily`, `daily_days`, `changes`, `stream`, `mirror` |
-| `sales`            | `daily`, `coverage`, `crafts`, `crafts_each`                    |
+| `sales`            | `changes`, `poll`, `stream`, `daily`, `coverage`, `crafts`, `crafts_each` |
 | `catalog`          | `get`, `get_by_slug`                                            |
 | `screener`         | `list`, `list_each`                                             |
 
@@ -161,6 +161,45 @@ mirror.stream(stop=stop, on_link=lambda link: print(link["to"], len(link["change
 On the async client, `stop` is an `asyncio.Event`, or cancel the task. For your own
 protocol handling, `prices.stream()` returns the open WebSocket connection, and
 `prices.changes()` reads up to 20 links after a cursor.
+
+## Live sales
+
+`sales.changes()` reads one page of sales in the order Skinpricer received them.
+`sales.poll()` yields pages until `complete` is true. Save the cursor after
+processing each page, even if no sales matched. Pass it as `after` on the next
+poll with the same game and filters.
+
+```python
+cursor = None
+for page in client.sales.poll(game="cs2", after=cursor, min_price_cents=500):
+    for sale in page["sales"]:
+        print(sale["market"], sale["marketHashName"], sale["usdCents"])
+    cursor = page["cursor"]
+```
+
+All plans can poll. Free and Developer share one response per subscription
+and game every 60 seconds. On a 429, wait `RateLimitError.retry_after_seconds`
+and resume from the last processed cursor. A cursor older than an hour raises
+`APIError` with status 410 and code `SALES_STREAM_RESET`. Omit `after` to start
+again with the sales still available.
+
+On Pro and Enterprise, continue over the WebSocket with the same cursor.
+Without `after` it starts with new sales. Both transports accept `markets`,
+`lanes` and `min_price_cents`. The default lane is `feed`. Include `history`
+for sales first seen in a market's sale history.
+
+```python
+import threading
+
+stop = threading.Event()
+client.sales.stream(game="cs2", after=cursor, min_price_cents=500, on_message=print, stop=stop)
+```
+
+`on_message` receives each `hello`, `sales`, `cursor` and `reset` message. The
+client reconnects from the last processed cursor. A reset means a gap in the
+stream, so it reconnects without a cursor. Call `stop.set()` to finish. On
+the async client, use `async for` with `poll()` and `await` with `stream()`.
+Its stop event is an `asyncio.Event`, and it awaits async handlers in order.
 
 ## Response metadata
 

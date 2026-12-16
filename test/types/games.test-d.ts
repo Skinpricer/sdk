@@ -32,6 +32,9 @@ import {
   type RollingWindow,
   type SalesDailyFile,
   type SalesDailyRow,
+  type SalesStreamChangesResponse,
+  type SalesStreamMessage,
+  type SalesStreamSale,
   type SchemaSnapshotResponse,
   type ScreenerResponse,
   type ScreenerRisk,
@@ -192,6 +195,27 @@ expectTypeOf(client.prices.dailyDays({ game: "cs2" })).toEqualTypeOf<
 expectTypeOf(
   client.prices.dailyDays({ game: "cs2", ifNoneMatch: '"1"' }),
 ).toEqualTypeOf<Promise<PricesDailyDaysResponse | null>>();
+expectTypeOf(
+  client.sales.changes({ game: "rust", lanes: ["feed", "history"], limit: 10 }),
+).toEqualTypeOf<Promise<SalesStreamChangesResponse>>();
+expectTypeOf(client.sales.poll({ game: "cs2" })).toEqualTypeOf<
+  AsyncGenerator<SalesStreamChangesResponse>
+>();
+expectTypeOf(client.sales.stream).parameter(0).not.toHaveProperty("limit");
+// @ts-expect-error A sales cursor belongs to one game.
+void client.sales.poll({ after: "123-0" });
+// @ts-expect-error Only feed and history are sales stream lanes.
+void client.sales.changes({ game: "cs2", lanes: ["sales"] });
+declare const message: SalesStreamMessage;
+if (message.type === "sales") {
+  expectTypeOf(message.sales).toEqualTypeOf<SalesStreamSale[]>();
+} else if (message.type === "hello") {
+  expectTypeOf(message.head).toEqualTypeOf<string | null>();
+} else if (message.type === "cursor") {
+  expectTypeOf(message.cursor).toBeString();
+} else {
+  expectTypeOf(message.reason).toEqualTypeOf<"cursor_expired">();
+}
 expectTypeOf(
   client.sales.daily({ game: "cs2", date: "2026-11-26" }),
 ).toEqualTypeOf<Promise<SalesDailyFile>>();

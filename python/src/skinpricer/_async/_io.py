@@ -14,6 +14,13 @@ T = TypeVar("T")
 R = TypeVar("R")
 
 StopEvent = asyncio.Event
+MessageHandler = Callable[[T], Awaitable[None] | None]
+
+
+async def handle_message(handler: MessageHandler[T], message: T) -> None:
+    result = handler(message)
+    if inspect.isawaitable(result):
+        await result
 
 
 class WebSocketClosed(Exception):
@@ -53,7 +60,7 @@ async def open_websocket(url: str, headers: dict[str, str], factory: WebSocketFa
         from websockets.asyncio.client import connect
     except ImportError as error:
         raise ConfigurationError(
-            "The price stream needs the websockets package: pip install 'skinpricer[stream]'."
+            "WebSocket streams need the websockets package: pip install 'skinpricer[stream]'."
         ) from error
     return await connect(url, additional_headers=headers, max_size=None)
 

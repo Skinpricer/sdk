@@ -15,10 +15,12 @@ from skinpricer import (
     APIError,
     AuthenticationError,
     NetworkError,
+    ParseError,
     PermissionDeniedError,
     ServerError,
     SkinpricerError,
 )
+from skinpricer.types import SalesStreamMessage
 
 from .conftest import FIXTURES, Reply, make_async_client, make_client
 
@@ -455,3 +457,83 @@ def test_cancelling_a_receive_leaves_no_task_behind() -> None:
         assert asyncio.all_tasks() == {asyncio.current_task()}
 
     asyncio.run(run())
+
+
+def test_sales_stream_resumes_from_processed_messages_and_starts_over_on_reset(sleeps: list[float]) -> None:
+    stop = threading.Event()
+    sockets = Sockets(stop)
+    sockets.scripts = [
+        [{"type": "hello", "game": "rust", "after": "1-0", "head": "9-0"}, ("close", 1012)],
+        [{"type": "sales", "game": "rust", "cursor": "3-0", "sales": [{"id": "2-1"}]}, ("close", 4008)],
+        [{"type": "cursor", "game": "rust", "cursor": "4-0"}, ("close", 1006)],
+        [{"type": "reset", "game": "rust", "reason": "cursor_expired"}],
+        [{"type": "hello", "game": "rust", "after": None, "head": "10-0"}, ("close", 1012)],
+        [("close", 4009)],
+        ["stop"],
+    ]
+    client, _ = make_client(websocket_factory=sockets.factory)
+    messages: list[SalesStreamMessage] = []
+    client.sales.stream(
+        game="rust",
+        on_message=messages.append,
+        stop=stop,
+        after="1-0",
+        markets=["skinport"],
+        lanes=["history"],
+        min_price_cents=500,
+    )
+    assert [message["type"] for message in messages] == ["hello", "sales", "cursor", "reset", "hello"]
+    assert [socket.url for socket in sockets.opened] == [
+        f"wss://pricing.skinpricer.com/v2/sales/stream?game=rust{after}&markets=skinport&lanes=history&minPriceCents=500"
+        for after in ("&after=1-0", "&after=1-0", "&after=3-0", "&after=4-0", "", "&after=10-0", "")
+    ]
+    assert all(socket.headers["Authorization"] == "Bearer test-key" for socket in sockets.opened)
+    assert sockets.opened[3].closed_with == sockets.opened[-1].closed_with == 1000
+
+
+def test_async_sales_stream_waits_for_each_callback_and_stops_on_error(sleeps: list[float]) -> None:
+    async def run() -> None:
+        sockets = Sockets()
+        sockets.scripts = [
+            [{"type": "cursor", "game": "cs2", "cursor": "1-0"}, ("close", 1012)],
+            [{"type": "cursor", "game": "cs2", "cursor": "2-0"}],
+        ]
+        client, _ = make_async_client(websocket_factory=sockets.async_factory)
+        positions: list[str] = []
+
+        async def record(message: SalesStreamMessage) -> None:
+            assert message["type"] == "cursor"
+            await asyncio.sleep(0)
+            if message["cursor"] == "2-0":
+                raise RuntimeError("callback failed")
+            positions.append(message["cursor"])
+
+        with pytest.raises(RuntimeError, match="callback failed"):
+            await client.sales.stream(game="cs2", on_message=record)
+        assert positions == ["1-0"]
+        assert sockets.opened[1].url.endswith("?game=cs2&after=1-0")
+        assert sockets.opened[1].closed_with == 1000
+
+    asyncio.run(run())
+
+
+def test_sales_stream_rejects_invalid_messages_and_revoked_keys(sleeps: list[float]) -> None:
+    sockets = Sockets()
+    sockets.scripts = [[{"type": "sales", "game": "cs2", "sales": []}], [("close", 4003)]]
+    client, _ = make_client(websocket_factory=sockets.factory)
+    messages: list[SalesStreamMessage] = []
+    with pytest.raises(ParseError):
+        client.sales.stream(game="cs2", on_message=messages.append)
+    with pytest.raises(PermissionDeniedError):
+        client.sales.stream(game="cs2", on_message=messages.append)
+    assert messages == []
+    assert sleeps == []
+
+
+def test_sales_stream_stops_retrying_after_ten_failed_opens(sleeps: list[float]) -> None:
+    sockets = Sockets()
+    client, _ = make_client(websocket_factory=sockets.factory)
+    with pytest.raises(NetworkError):
+        client.sales.stream(game="cs2", on_message=print)
+    assert len(sockets.opened) == 10
+    assert len(sleeps) == 9
