@@ -1,4 +1,5 @@
 import type { Game } from "./games";
+import type { LastKnown } from "./pricing";
 import type {
   BuyerCostStatus,
   Cents,
@@ -92,6 +93,42 @@ export interface LatestPricesResponse {
 export interface LatestPriceBuyerTerms {
   buyerCostStatus: BuyerCostStatus;
   payWith: PayWith;
+}
+
+export interface OutOfStockParams {
+  game: Game;
+  /** 1–5000, default 1000. */
+  limit?: number;
+  /** 0–100000, default 0. */
+  offset?: number;
+}
+
+export interface OutOfStockItem {
+  canonicalItemId: string;
+  /** Market hash name. */
+  name: string;
+  /** The live best cash bid, as in {@link LatestPriceItem}. */
+  bestBid: LatestBestPrice | null;
+  /** Every live bid, Steam Wallet and trade-credit bids included. */
+  buyOrders: LatestPriceBidPoint[];
+  lastKnown: LastKnown;
+}
+
+/**
+ * `GET /v2/prices/out-of-stock`: every item of one game with no live ask on
+ * any market and at least a bid, a past ask or a recent sale.
+ */
+export interface OutOfStockResponse {
+  game: Game;
+  /** `generatedAt` of the snapshot that found these items with no ask. */
+  snapshotGeneratedAt: IsoDateString;
+  /** When the list was built, about every 10 minutes. */
+  builtAt: IsoDateString;
+  /** Items in the whole list. */
+  total: number;
+  offset: number;
+  limit: number;
+  items: OutOfStockItem[];
 }
 
 export interface PricesRollingParams {

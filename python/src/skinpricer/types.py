@@ -380,6 +380,38 @@ class GameCurrentPriceParams(TypedDict):
     currency: NotRequired[Currency]
 
 
+class LastAsk(TypedDict):
+    market: str
+    # The market's lowest ask when it was last seen, in USD cents or the requested currency's minor units.
+    price: float
+    # The 10-minute bucket the ask was last seen in, or the start of the UTC day when `resolution` is `1d`.
+    observedAt: IsoDateString
+    resolution: Literal["10m", "1d"]
+
+
+class LastSale(TypedDict):
+    market: str
+    # The market's median sale price over `window`, in USD cents or the requested currency's minor units.
+    price: float
+    # The shortest window of the market's sale history that holds a sale.
+    window: Literal["24h", "7d", "30d", "90d"]
+    # Sales in `window`.
+    saleCount: float
+    # Sales in the 90 days before `snapshotAt`.
+    saleCount90d: float
+    # When the market's sale history was read. The sales fall in `window` before it.
+    snapshotAt: IsoDateString
+
+
+class LastKnown(TypedDict):
+    """The last ask and the last sale on record for an item. Neither is a current price."""
+
+    # The most recently seen ask on any market. Null when no market has listed the item.
+    lastAsk: LastAsk | None
+    # Null when no market reported a sale in the 90 days before its last read within 30 days.
+    lastSale: LastSale | None
+
+
 class CurrentPriceResponse(TypedDict):
     """`GET /v1/pricing/:marketHashName` (camelCase)."""
 
@@ -398,6 +430,10 @@ class CurrentPriceResponse(TypedDict):
     calculatedAt: IsoDateString
     # Present only when `currency` is not USD.
     fx: NotRequired[PriceFx]
+    # Present only when none of the included markets has a live ask, so `markets` is empty. Such an
+    # item still returns 200; it returns 404 only when it has no live ask, no
+    # bid, no past ask and no recent sale.
+    lastKnown: NotRequired[LastKnown]
 
 
 class PricingListingsParams(TypedDict):
@@ -728,6 +764,41 @@ class LatestPricesResponse(TypedDict):
     buyerCostModelVersion: NotRequired[str]
     # CS2 only: buyer terms by market, for every market with an ask in `markets[]`. An ask's buyer cost is its price unless its market's `buyerCostStatus` is `unavailable`.
     buyerTerms: NotRequired[dict[str, LatestPriceBuyerTerms]]
+
+
+class OutOfStockParams(TypedDict):
+    game: Game
+    # 1–5000, default 1000.
+    limit: NotRequired[float]
+    # 0–100000, default 0.
+    offset: NotRequired[float]
+
+
+class OutOfStockItem(TypedDict):
+    canonicalItemId: str
+    # Market hash name.
+    name: str
+    # The live best cash bid, as in `LatestPriceItem`.
+    bestBid: LatestBestPrice | None
+    # Every live bid, Steam Wallet and trade-credit bids included.
+    buyOrders: list[LatestPriceBidPoint]
+    lastKnown: LastKnown
+
+
+class OutOfStockResponse(TypedDict):
+    """`GET /v2/prices/out-of-stock`: every item of one game with no live ask on
+    any market and at least a bid, a past ask or a recent sale."""
+
+    game: Game
+    # `generatedAt` of the snapshot that found these items with no ask.
+    snapshotGeneratedAt: IsoDateString
+    # When the list was built, about every 10 minutes.
+    builtAt: IsoDateString
+    # Items in the whole list.
+    total: float
+    offset: float
+    limit: float
+    items: list[OutOfStockItem]
 
 
 class PricesRollingParams(TypedDict):

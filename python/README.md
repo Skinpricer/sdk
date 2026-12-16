@@ -107,7 +107,7 @@ unit, converted at the rate in `fx`.
 | `liquidity`        | `get`, `summary`, `batch`, `bulk`, `manifest`                   |
 | `markets`          | `health`                                                        |
 | `schema`           | `snapshot`, `get`, `changes`, `changes_each`                    |
-| `prices`           | `latest_all`, `rolling`, `daily`, `daily_days`, `changes`, `stream`, `mirror` |
+| `prices`           | `latest_all`, `out_of_stock`, `rolling`, `daily`, `daily_days`, `changes`, `stream`, `mirror` |
 | `sales`            | `daily`, `coverage`, `crafts`, `crafts_each`                    |
 | `catalog`          | `get`, `get_by_slug`                                            |
 | `screener`         | `list`, `list_each`                                             |

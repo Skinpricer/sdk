@@ -262,6 +262,14 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
         None,
     ),
     (
+        "prices.out_of_stock",
+        (),
+        {"game": "rust", "limit": 100, "offset": 200},
+        "GET",
+        f"{V2}/prices/out-of-stock?game=rust&limit=100&offset=200",
+        None,
+    ),
+    (
         "prices.daily_days",
         (),
         {"game": "rust", "from_": "2026-11-01", "to": "2026-11-30"},

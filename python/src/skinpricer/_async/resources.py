@@ -63,6 +63,7 @@ from ..types import (
     MinPricesResponse,
     NbboDepthResponse,
     NbboResponse,
+    OutOfStockResponse,
     PriceHistoryBatchResponse,
     PriceHistoryByMarketResponse,
     PriceHistoryInterval,
@@ -1101,6 +1102,24 @@ class AsyncPricesResource(AsyncResource):
             if_none_match=if_none_match,
             options=options,
             read_file=read_prices_rolling_file,
+        )
+
+    async def out_of_stock(
+        self,
+        *,
+        game: Game,
+        limit: int | None = None,
+        offset: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> OutOfStockResponse:
+        """`GET /v2/prices/out-of-stock`. Every paid plan: the items with no live ask on any
+        market, with their live bids and their last known ask and sale. Rebuilt about every
+        10 minutes."""
+        return await self._call(
+            "GET",
+            "/prices/out-of-stock",
+            query={"game": game, "limit": limit, "offset": offset},
+            options=options,
         )
 
     @overload
