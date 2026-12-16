@@ -3264,3 +3264,281 @@ class CatalogItemResponse(TypedDict):
     success: Literal[True]
     data: CatalogItem
     timestamp: IsoDateString
+
+
+ScreenerExterior: TypeAlias = Literal["FACTORY_NEW", "MINIMAL_WEAR", "FIELD_TESTED", "WELL_WORN", "BATTLE_SCARRED", "NOT_APPLICABLE"]
+
+
+ScreenerItemType: TypeAlias = Literal["SKIN", "STICKER", "AGENT", "KEYCHAIN", "PATCH", "GRAFFITI", "MUSIC_KIT", "COLLECTIBLE", "CASE", "KEY", "GLOVE"]
+
+
+# The class of a price move across venues.
+ScreenerMoveClass: TypeAlias = Literal["confirmed", "single_venue_group", "opposed", "thin"]
+
+
+ScreenerSort: TypeAlias = Literal["askCents", "sales7d", "sales30d", "sales90d", "saleMedian7dCents", "saleMedian30dCents", "saleMedian90dCents", "saleMedian7dVs30d", "saleMedian30dVs90d", "sellHours", "sellSpeedSales", "soldWithin24h", "moveChange", "listingCount", "listingChange7d", "listingChange30d", "daysOfSupply", "volatility", "drawdown", "worstDrawdown", "historicalVar7d95", "rentShare", "shortRentShare"]
+
+
+# A row factor that can be null.
+ScreenerFactor: TypeAlias = Literal["sales", "sellSpeed", "move1d", "move7d", "supply", "risk", "rent"]
+
+
+class ScreenerRangeFilters(TypedDict):
+    """Inclusive bounds on row values. A bound on a factor that can be null leaves
+    out rows without a value and counts them in `excluded`."""
+
+    # Best cash ask, USD cents.
+    minAskCents: NotRequired[float]
+    maxAskCents: NotRequired[float]
+    # `sales.median7dVs30d`: 0.1 is 10%.
+    minSaleMedian7dVs30d: NotRequired[float]
+    maxSaleMedian7dVs30d: NotRequired[float]
+    # `sales.median30dVs90d`.
+    minSaleMedian30dVs90d: NotRequired[float]
+    maxSaleMedian30dVs90d: NotRequired[float]
+    # `sales.sales30d`.
+    minSales30d: NotRequired[float]
+    maxSales30d: NotRequired[float]
+    # `sellSpeed.medianHours`.
+    minSellHours: NotRequired[float]
+    maxSellHours: NotRequired[float]
+    # `sellSpeed.soldWithin24hShare`, 0 to 1.
+    minSoldWithin24h: NotRequired[float]
+    maxSoldWithin24h: NotRequired[float]
+    # `supply.change30dPercent`: -20 is -20%.
+    minListingChange30d: NotRequired[float]
+    maxListingChange30d: NotRequired[float]
+    # `supply.daysOfSupply`.
+    minDaysOfSupply: NotRequired[float]
+    maxDaysOfSupply: NotRequired[float]
+    # `risk.weeklyVolatility`. Needs feature `item_risk`.
+    minVolatility: NotRequired[float]
+    maxVolatility: NotRequired[float]
+    # `risk.currentDrawdown`. Needs feature `item_risk`.
+    minDrawdown: NotRequired[float]
+    maxDrawdown: NotRequired[float]
+    # `rent.longRentPerYoupinAsk`.
+    minRentShare: NotRequired[float]
+    maxRentShare: NotRequired[float]
+
+
+class ScreenerParams(TypedDict):
+    # Best cash ask, USD cents.
+    minAskCents: NotRequired[float]
+    maxAskCents: NotRequired[float]
+    # `sales.median7dVs30d`: 0.1 is 10%.
+    minSaleMedian7dVs30d: NotRequired[float]
+    maxSaleMedian7dVs30d: NotRequired[float]
+    # `sales.median30dVs90d`.
+    minSaleMedian30dVs90d: NotRequired[float]
+    maxSaleMedian30dVs90d: NotRequired[float]
+    # `sales.sales30d`.
+    minSales30d: NotRequired[float]
+    maxSales30d: NotRequired[float]
+    # `sellSpeed.medianHours`.
+    minSellHours: NotRequired[float]
+    maxSellHours: NotRequired[float]
+    # `sellSpeed.soldWithin24hShare`, 0 to 1.
+    minSoldWithin24h: NotRequired[float]
+    maxSoldWithin24h: NotRequired[float]
+    # `supply.change30dPercent`: -20 is -20%.
+    minListingChange30d: NotRequired[float]
+    maxListingChange30d: NotRequired[float]
+    # `supply.daysOfSupply`.
+    minDaysOfSupply: NotRequired[float]
+    maxDaysOfSupply: NotRequired[float]
+    # `risk.weeklyVolatility`. Needs feature `item_risk`.
+    minVolatility: NotRequired[float]
+    maxVolatility: NotRequired[float]
+    # `risk.currentDrawdown`. Needs feature `item_risk`.
+    minDrawdown: NotRequired[float]
+    maxDrawdown: NotRequired[float]
+    # `rent.longRentPerYoupinAsk`.
+    minRentShare: NotRequired[float]
+    maxRentShare: NotRequired[float]
+    game: Literal["cs2"]
+    # The move class of the `moveWindow` move. `unconfirmed` is any class but
+    # `confirmed`; `none` is a flat window. Rows without a move are left out.
+    moveClass: NotRequired[Literal["unconfirmed", "none"] | ScreenerMoveClass]
+    # The move window, in days, that `moveClass` and the `moveChange` sort read. Default 7.
+    moveWindow: NotRequired[Literal[1, 7]]
+    itemType: NotRequired[ScreenerItemType]
+    # Exact weapon name, any case.
+    weaponName: NotRequired[str]
+    # Exact rarity name, any case: `Covert`.
+    rarity: NotRequired[str]
+    exterior: NotRequired[ScreenerExterior]
+    isStatTrak: NotRequired[bool]
+    # Default `sales30d`. Rows without a value come last, then by
+    # `canonicalItemId`. The risk sorts need feature `item_risk`.
+    sort: NotRequired[ScreenerSort]
+    # Default `desc`.
+    order: NotRequired[Literal["asc", "desc"]]
+    # 1 to 200, default 50.
+    limit: NotRequired[float]
+    # `nextCursor` of the previous page. Send the same filters, sort and order with it.
+    cursor: NotRequired[str]
+
+
+class ScreenerBestAsk(TypedDict):
+    # USD cents, before fees.
+    cents: Cents
+    market: str
+    observedAt: IsoDateString
+    # No cash venue had a fresh ask, so this is the cheapest stale one.
+    stale: bool
+
+
+class ScreenerSales(TypedDict):
+    # The last closed UTC day of every window.
+    windowEnd: str
+    sales7d: float
+    sales30d: float
+    sales90d: float
+    median7dCents: Cents | None
+    median30dCents: Cents | None
+    median90dCents: Cents | None
+    # `median7dCents / median30dCents - 1`. The 30 days include the 7.
+    median7dVs30d: float | None
+    # `median30dCents / median90dCents - 1`.
+    median30dVs90d: float | None
+    # Cash venues with sales in the 30 days.
+    venues30d: list[str]
+
+
+class ScreenerSellSpeed(TypedDict):
+    asOf: IsoDateString
+    basis: Literal["item", "pooled"]
+    priceTier: Literal["under_5", "5_to_50", "50_to_500", "500_plus"]
+    windowDays: float
+    referencePriceCents: Cents
+    referenceSales: float
+    # Sales at 1.00x to 1.03x the reference price.
+    bandSales: float
+    # Median hours from listing to sale in the band; null below 5 band sales.
+    medianHours: float | None
+    soldWithin24hShare: float | None
+
+
+class ScreenerMoveSales(TypedDict):
+    window: float | None
+    baseline: float | None
+
+
+ScreenerMove = TypedDict(
+    "ScreenerMove",
+    {
+        "asOf": IsoDateString,
+        "windowDays": Literal[1, 7],
+        "from": str,
+        "to": str,
+        "direction": Literal["up", "down", "flat"],
+        "class": ScreenerMoveClass | None,
+        # The change of the western cash median: 0.08 is 8%.
+        "change": float,
+        "venues": float,
+        "agreeing": float,
+        "youpinChange": float | None,
+        "steamChange": float | None,
+        "sales": ScreenerMoveSales,
+    },
+)
+
+
+class ScreenerSupply(TypedDict):
+    asOf: IsoDateString
+    listingCount: float | None
+    # Percent: -4.2 is -4.2%.
+    change7dPercent: float | None
+    change30dPercent: float | None
+    markets30d: list[str]
+    daysOfSupply: float | None
+    # Cash sales behind `daysOfSupply`.
+    supplySales: float | None
+    salesWindowEnd: str | None
+
+
+class ScreenerRisk(TypedDict):
+    # The window's last day.
+    windowEnd: str
+    saleDays: float
+    weeklyVolatility: float | None
+    currentDrawdown: float | None
+    maxDrawdown: float | None
+    historicalVar7d95: float | None
+
+
+class ScreenerRent(TypedDict):
+    observedAt: IsoDateString
+    status: Literal["current", "stale"]
+    # Cheapest long-lease daily rent ask over Youpin's sale ask.
+    longRentPerYoupinAsk: float
+    shortRentPerYoupinAsk: float | None
+    rentalListings: float
+    youpinAskUsdMicros: float
+
+
+class ScreenerMissing(TypedDict):
+    factor: ScreenerFactor
+    # `no_data`: the input has no row for the item. `not_per_phase`: the input is
+    # kept per Steam name or Youpin template, so a Doppler phase has none.
+    # `input_unavailable`: the input could not be read for this build.
+    # `not_in_plan`: the key's plan does not include it.
+    reason: Literal["no_data", "not_per_phase", "input_unavailable", "not_in_plan"]
+
+
+class ScreenerRow(TypedDict):
+    """One CS2 item with a cash ask. A null factor is named in `missing` with the reason."""
+
+    canonicalItemId: str
+    marketHashName: str
+    # Empty unless Doppler.
+    phase: str
+    itemType: ScreenerItemType
+    weaponName: str | None
+    rarity: str | None
+    exterior: ScreenerExterior
+    isStatTrak: bool
+    bestAsk: ScreenerBestAsk
+    sales: ScreenerSales | None
+    sellSpeed: ScreenerSellSpeed | None
+    move1d: ScreenerMove | None
+    move7d: ScreenerMove | None
+    supply: ScreenerSupply | None
+    risk: ScreenerRisk | None
+    rent: ScreenerRent | None
+    missing: list[ScreenerMissing]
+
+
+class ScreenerInput(TypedDict):
+    input: Literal["asks", "sales", "sellSpeed", "move1d", "move7d", "supply", "risk", "rent"]
+    # Null when the input could not be read for this build.
+    asOf: str | None
+    # Rows holding the factor.
+    rows: float
+
+
+class ScreenerExcluded(TypedDict):
+    filter: str
+    # Rows the filter left out for having no value, over the whole table.
+    rows: float
+
+
+class ScreenerResponse(TypedDict):
+    """`GET /v2/screener`."""
+
+    game: Literal["cs2"]
+    # When the table was built.
+    builtAt: IsoDateString
+    # Rows in the table.
+    rows: float
+    inputs: list[ScreenerInput]
+    # Rows matching every filter.
+    matched: float
+    excluded: list[ScreenerExcluded]
+    sort: ScreenerSort
+    order: Literal["asc", "desc"]
+    items: list[ScreenerRow]
+    # Null on the last page.
+    nextCursor: str | None
+    method: list[str]

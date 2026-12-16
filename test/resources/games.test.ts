@@ -263,6 +263,7 @@ describe("game scope", () => {
       "RecommendationsResource",
       "SalesResource",
       "SchemaResource",
+      "ScreenerResource",
       "StatusResource",
     ]);
   });

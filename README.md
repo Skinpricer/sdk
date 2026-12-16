@@ -397,6 +397,43 @@ seed, phase and stickers with their value at the sale date, never today's price.
 sticker value is unknown, and `shareReason` says which. Sales before
 `coverageFrom` name no stickers and are not searched.
 
+## CS2 item screener
+
+Pro and Enterprise plans can screen every CS2 item with a cash ask, in a table
+rebuilt hourly. Each row carries the item's best cash ask and, when known, its
+sales, sell speed, 1 and 7-day price moves, supply, risk and rent. Bound the
+numbers with the `min*` and `max*` filters, pick a price move with `moveClass`,
+narrow by `itemType`, `weaponName`, `rarity`, `exterior` and `isStatTrak`, and
+rank by `sort`.
+
+```ts
+const page = await client.screener.list({
+  game: "cs2",
+  minSales30d: 50,
+  maxAskCents: 5000,
+  moveClass: "confirmed",
+  sort: "moveChange",
+});
+
+page.matched; // rows matching every filter
+page.excluded; // rows a bound left out because the value is null
+
+for await (const row of client.screener.listEach({
+  game: "cs2",
+  itemType: "GLOVE",
+})) {
+  // row.sellSpeed is null when unknown, and row.missing says why
+}
+```
+
+A factor without data is null and listed in the row's `missing` with a reason:
+`no_data`, `not_per_phase`, `input_unavailable` or `not_in_plan`. A bound never
+reads a missing value as zero; it leaves the row out and counts it in `excluded`.
+`moveClass` and the `moveChange` sort read the `moveWindow` move, 7 days by
+default. The volatility and drawdown bounds and the risk sorts need the
+`item_risk` feature. Rows come 50 a page by default and up to 200 with `limit`;
+`listEach()` follows `nextCursor` with the same filters, sort and order.
+
 ## CS2 patterns by paint seed
 
 `catalog.get()` and `catalog.getBySlug()` read one CS2 catalog item. They send
@@ -543,6 +580,7 @@ const client = new SkinpricerClient({
 | `client.prices`          | `latestAll`, `rolling`, `daily`, `dailyDays`, `changes`, `stream`, `mirror` |
 | `client.sales`           | `daily`, `coverage`, `crafts`, `craftsEach`                                 |
 | `client.catalog`         | `get`, `getBySlug`                                                          |
+| `client.screener`        | `list`, `listEach`                                                          |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 

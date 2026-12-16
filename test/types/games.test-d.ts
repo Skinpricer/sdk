@@ -33,6 +33,9 @@ import {
   type SalesDailyFile,
   type SalesDailyRow,
   type SchemaSnapshotResponse,
+  type ScreenerResponse,
+  type ScreenerRisk,
+  type ScreenerRow,
 } from "../../src";
 const client = new SkinpricerClient({ apiKey: "test-key" });
 expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
@@ -55,6 +58,7 @@ expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
   | "prices"
   | "sales"
   | "catalog"
+  | "screener"
   | "forGame"
 >();
 const rust = client.forGame("rust");
@@ -225,6 +229,14 @@ expectTypeOf(
 expectTypeOf<SalesPatternCount["patternClass"]>().toEqualTypeOf<
   string | null
 >();
+expectTypeOf(
+  client.screener.list({ game: "cs2", minSales30d: 20, isStatTrak: false }),
+).toEqualTypeOf<Promise<ScreenerResponse>>();
+expectTypeOf<ScreenerRow["risk"]>().toEqualTypeOf<ScreenerRisk | null>();
+// @ts-expect-error The screener covers CS2 only.
+void client.screener.list({ game: "rust" });
+// @ts-expect-error moveWindow is 1 or 7 days.
+void client.screener.list({ game: "cs2", moveWindow: 30 });
 // @ts-expect-error Rust has no catalog pattern measurements.
 void rust.catalog;
 // @ts-expect-error The snapshot is on the root client and takes the game as a parameter.
