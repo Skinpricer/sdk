@@ -513,8 +513,9 @@ for await (const row of client.screener.listEach({
 
 A factor without data is null and listed in the row's `missing` with a reason:
 `no_data`, `not_per_phase`, `input_unavailable`, `not_in_plan`, or
-`not_for_game` for the sell speed, price moves and rent Rust has none of. A bound never
-reads a missing value as zero; it leaves the row out and counts it in `excluded`.
+`not_for_game` for the sell speed, price moves and rent that Rust has none of.
+A bound never reads a missing value as zero; it leaves the row out and counts
+it in `excluded`.
 `moveClass` and the `moveChange` sort read the `moveWindow` move, 7 days by
 default. The volatility and drawdown bounds and the risk sorts need the
 `item_risk` feature. Rows come 50 a page by default and up to 200 with `limit`;
