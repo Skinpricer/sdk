@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `screener.list()` and `screener.list_each()` accept `game="rust"`. Rust rows have sales, supply and risk; their other factors are null with the missing reason `not_for_game`.
 - Add response types for CS2 seed premiums and underpriced patterns. Inventory valuations and copy checks can include `seedPremium.patternClass` when the estimate pools sales by class.
 - Add `sales.changes()` for one page of live sales and `sales.poll()` to follow the cursor until caught up. On Pro and Enterprise, `sales.stream()` follows the WebSocket, resumes after a disconnect and starts with new sales after a reset.
 - Add `prices.out_of_stock(game=, limit=, offset=)` for `GET /v2/prices/out-of-stock`, which lists the items with no live ask on any market, with their live bids and `lastKnown`, the last ask and last sale on record. `CurrentPriceResponse` types the optional `lastKnown` the API sends when no market has a live ask.

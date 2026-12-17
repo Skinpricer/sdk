@@ -1,3 +1,4 @@
+import type { Game } from "./games";
 import type { Cents, IsoDateString } from "./shared";
 
 export type ScreenerExterior =
@@ -104,7 +105,7 @@ export interface ScreenerRangeFilters {
 }
 
 export interface ScreenerParams extends ScreenerRangeFilters {
-  game: "cs2";
+  game: Game;
   /**
    * The move class of the `moveWindow` move. `unconfirmed` is any class but
    * `confirmed`; `none` is a flat window. Rows without a move are left out.
@@ -227,12 +228,22 @@ export interface ScreenerMissing {
    * `no_data`: the input has no row for the item. `not_per_phase`: the input is
    * kept per Steam name or Youpin template, so a Doppler phase has none.
    * `input_unavailable`: the input could not be read for this build.
-   * `not_in_plan`: the key's plan does not include it.
+   * `not_in_plan`: the key's plan does not include it. `not_for_game`: the game
+   * has no such input, as Rust has no sell speed, price moves or rent.
    */
-  reason: "no_data" | "not_per_phase" | "input_unavailable" | "not_in_plan";
+  reason:
+    | "no_data"
+    | "not_per_phase"
+    | "input_unavailable"
+    | "not_in_plan"
+    | "not_for_game";
 }
 
-/** One CS2 item with a cash ask. A null factor is named in `missing` with the reason. */
+/**
+ * One CS2 or Rust item with a cash ask. A null factor is named in `missing`
+ * with the reason. Rust rows have `exterior: "NOT_APPLICABLE"` and null
+ * `weaponName` and `rarity`.
+ */
 export interface ScreenerRow {
   canonicalItemId: string;
   marketHashName: string;
@@ -278,7 +289,7 @@ export interface ScreenerExcluded {
 
 /** `GET /v2/screener`. */
 export interface ScreenerResponse {
-  game: "cs2";
+  game: Game;
   /** When the table was built. */
   builtAt: IsoDateString;
   /** Rows in the table. */

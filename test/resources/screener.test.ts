@@ -160,6 +160,34 @@ describe("screener.list", () => {
 
     expect(mock.calls[0]?.url).toBe(`${URL_BASE}?game=cs2`);
   });
+
+  it("reads the Rust table, whose rows name the inputs Rust has none of", async () => {
+    const rustRow: ScreenerRow = {
+      ...row,
+      canonicalItemId: "r1",
+      marketHashName: "Tempered AK47",
+      weaponName: null,
+      rarity: null,
+      exterior: "NOT_APPLICABLE",
+      bestAsk: { ...row.bestAsk, cents: 450, market: "skinport" },
+      move7d: null,
+      missing: [
+        { factor: "sellSpeed", reason: "not_for_game" },
+        { factor: "move1d", reason: "not_for_game" },
+        { factor: "move7d", reason: "not_for_game" },
+        { factor: "supply", reason: "no_data" },
+        { factor: "risk", reason: "no_data" },
+        { factor: "rent", reason: "not_for_game" },
+      ],
+    };
+    const body: ScreenerResponse = { ...page([rustRow], null), game: "rust" };
+    const { client, mock } = setup({ json: body });
+
+    const res = await client.screener.list({ game: "rust", minSales30d: 5 });
+
+    expect(res).toEqual(body);
+    expect(mock.calls[0]?.url).toBe(`${URL_BASE}?game=rust&minSales30d=5`);
+  });
 });
 
 describe("screener.listEach", () => {
