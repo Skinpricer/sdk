@@ -564,6 +564,12 @@ def test_screener_list_each_follows_next_cursor() -> None:
     ]
 
 
+def test_screener_list_reads_rust() -> None:
+    client, recorder = make_client(Reply(json={"game": "rust", "items": [], "nextCursor": None}))
+    assert client.screener.list(game="rust", min_sales_30d=5)["game"] == "rust"
+    assert recorder.urls == [f"{V2}/screener?game=rust&minSales30d=5"]
+
+
 def test_async_iterators() -> None:
     client, _ = make_async_client(
         Reply(json={"items": [1], "nextCursor": "c1"}),

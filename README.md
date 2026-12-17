@@ -480,11 +480,13 @@ seed, phase and stickers with their value at the sale date, never today's price.
 sticker value is unknown, and `shareReason` says which. Sales before
 `coverageFrom` name no stickers and are not searched.
 
-## CS2 item screener
+## CS2 and Rust item screener
 
-Pro and Enterprise plans can screen every CS2 item with a cash ask, in a table
-rebuilt hourly. Each row carries the item's best cash ask and, when known, its
-sales, sell speed, 1 and 7-day price moves, supply, risk and rent. Bound the
+Pro and Enterprise plans can screen every CS2 or Rust item with a cash ask, in a
+table per game rebuilt hourly. Each row carries the item's best cash ask and,
+when known, its sales, sell speed, 1 and 7-day price moves, supply, risk and
+rent. Rust rows have sales, supply and risk only, with
+`exterior: "NOT_APPLICABLE"` and null `weaponName` and `rarity`. Bound the
 numbers with the `min*` and `max*` filters, pick a price move with `moveClass`,
 narrow by `itemType`, `weaponName`, `rarity`, `exterior` and `isStatTrak`, and
 rank by `sort`.
@@ -510,7 +512,8 @@ for await (const row of client.screener.listEach({
 ```
 
 A factor without data is null and listed in the row's `missing` with a reason:
-`no_data`, `not_per_phase`, `input_unavailable` or `not_in_plan`. A bound never
+`no_data`, `not_per_phase`, `input_unavailable`, `not_in_plan`, or
+`not_for_game` for the sell speed, price moves and rent Rust has none of. A bound never
 reads a missing value as zero; it leaves the row out and counts it in `excluded`.
 `moveClass` and the `moveChange` sort read the `moveWindow` move, 7 days by
 default. The volatility and drawdown bounds and the risk sorts need the

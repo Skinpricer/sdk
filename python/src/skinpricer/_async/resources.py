@@ -1561,14 +1561,14 @@ __all__ = [
 
 
 class AsyncScreenerResource(AsyncResource):
-    """CS2 item screener."""
+    """CS2 and Rust item screener."""
 
     _api_version = "v2"
 
     async def list(
         self,
         *,
-        game: Literal["cs2"],
+        game: Game,
         min_ask_cents: float | None = None,
         max_ask_cents: float | None = None,
         min_sale_median_7d_vs_30d: float | None = None,
@@ -1604,10 +1604,11 @@ class AsyncScreenerResource(AsyncResource):
         cursor: str | None = None,
         options: RequestOptions | None = None,
     ) -> ScreenerResponse:
-        """`GET /v2/screener`. Pro and Enterprise: one row per CS2 item with a cash ask,
-        rebuilt hourly, filtered and ranked by its sales, sell speed, price moves, supply,
-        risk and rent. Each `min_*` and `max_*` bound is inclusive; the volatility and
-        drawdown bounds, and the risk sorts, need feature `item_risk`."""
+        """`GET /v2/screener`. Pro and Enterprise: one row per CS2 or Rust item with a cash
+        ask, rebuilt hourly, filtered and ranked by its sales, sell speed, price moves,
+        supply, risk and rent. Rust rows have sales, supply and risk only. Each `min_*`
+        and `max_*` bound is inclusive; the volatility and drawdown bounds, and the risk
+        sorts, need feature `item_risk`."""
         return await self._call(
             "GET",
             "/screener",
@@ -1653,7 +1654,7 @@ class AsyncScreenerResource(AsyncResource):
     async def list_each(
         self,
         *,
-        game: Literal["cs2"],
+        game: Game,
         min_ask_cents: float | None = None,
         max_ask_cents: float | None = None,
         min_sale_median_7d_vs_30d: float | None = None,

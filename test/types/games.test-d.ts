@@ -37,6 +37,7 @@ import {
   type SalesStreamSale,
   type SchemaSnapshotResponse,
   type ScreenerResponse,
+  type ScreenerMissing,
   type ScreenerRisk,
   type ScreenerRow,
 } from "../../src";
@@ -257,8 +258,10 @@ expectTypeOf(
   client.screener.list({ game: "cs2", minSales30d: 20, isStatTrak: false }),
 ).toEqualTypeOf<Promise<ScreenerResponse>>();
 expectTypeOf<ScreenerRow["risk"]>().toEqualTypeOf<ScreenerRisk | null>();
-// @ts-expect-error The screener covers CS2 only.
-void client.screener.list({ game: "rust" });
+expectTypeOf(client.screener.list({ game: "rust" })).toEqualTypeOf<
+  Promise<ScreenerResponse>
+>();
+expectTypeOf<"not_for_game">().toExtend<ScreenerMissing["reason"]>();
 // @ts-expect-error moveWindow is 1 or 7 days.
 void client.screener.list({ game: "cs2", moveWindow: 30 });
 // @ts-expect-error Rust has no catalog pattern measurements.
