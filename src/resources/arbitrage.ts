@@ -22,6 +22,7 @@ export class ArbitrageResource extends BaseResource {
           minNotionalCents: params.minNotionalCents,
           minNotional: params.minNotional,
           sort: params.sort,
+          minRiskAdjustedSpreadBps: params.minRiskAdjustedSpreadBps,
           markets: params.markets,
           candidateLimit: params.candidateLimit,
         },

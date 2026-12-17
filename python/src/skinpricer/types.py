@@ -2221,7 +2221,17 @@ class MarketLatencyResponse(TypedDict):
 
 
 # Sorting by spreadBps ranks opportunities by netSpreadBps after seller commission.
-ArbitrageSort: TypeAlias = Literal["estimatedNetCents", "spreadBps"]
+# Sorting by riskAdjusted ranks by riskAdjustedNetSpreadBps, with null values last.
+ArbitrageSort: TypeAlias = Literal["estimatedNetCents", "spreadBps", "riskAdjusted"]
+
+
+# The price series behind holdRiskBps: the item risk card's basis.
+ArbitrageHoldRiskBasis: TypeAlias = Literal["steam_daily_sale_median", "cash_weekly_sale_median"]
+
+
+# Why holdRiskBps is null: the item has no risk card, its card has too few
+# sales for a VaR, or the cards could not be read.
+ArbitrageHoldRiskReason: TypeAlias = Literal["no_card", "no_var", "unavailable"]
 
 
 class ArbitrageParams(TypedDict):
@@ -2234,6 +2244,9 @@ class ArbitrageParams(TypedDict):
     minNotionalCents: NotRequired[float]
     minNotional: NotRequired[float]
     sort: NotRequired[ArbitrageSort]
+    # Minimum riskAdjustedNetSpreadBps (-20000 to 20000). When set, opportunities
+    # with a null value are left out.
+    minRiskAdjustedSpreadBps: NotRequired[float]
     markets: NotRequired[list[KnownMarket]]
     # Maximum candidate items to consider (50–1000, default 500).
     candidateLimit: NotRequired[float]
@@ -2283,9 +2296,31 @@ class ArbitrageOpportunity(TypedDict):
     maxTradableQuantity: float | None
     # Buy-side notional for verified capacity in USD cents; null when unknown.
     estimatedNotionalCents: Cents | None
+    # Days the bought item is held before it can be sent to the sell market; 0 means no hold.
+    holdDays: NotRequired[float]
+    # The item's 95% 7-day historical value at risk, in basis points, floored at 0.
+    # 0 when holdDays is 0; null when unknown (see holdRiskReason).
+    holdRiskBps: NotRequired[float | None]
+    # Null when the item has no risk card or the cards could not be read.
+    holdRiskBasis: NotRequired[ArbitrageHoldRiskBasis | None]
+    # Null when holdRiskBps is set.
+    holdRiskReason: NotRequired[ArbitrageHoldRiskReason | None]
+    # netSpreadBps minus holdRiskBps; can be negative. Null when holdRiskBps is null.
+    riskAdjustedNetSpreadBps: NotRequired[float | None]
     feeNotes: str
     freshness: ArbitrageFreshness
     calculatedAt: IsoDateString
+
+
+class ArbitrageHoldRiskModel(TypedDict):
+    """How holdRiskBps is measured for every opportunity in a response."""
+
+    method: Literal["historical_var"]
+    # VaR confidence level, such as 0.95.
+    confidence: float
+    # VaR horizon in days.
+    horizonDays: float
+    description: str
 
 
 class ArbitrageOpportunitiesResponse(TypedDict):
@@ -2293,6 +2328,7 @@ class ArbitrageOpportunitiesResponse(TypedDict):
 
     opportunities: list[ArbitrageOpportunity]
     totalCandidates: float
+    holdRiskModel: NotRequired[ArbitrageHoldRiskModel]
     calculatedAt: IsoDateString
 
 
