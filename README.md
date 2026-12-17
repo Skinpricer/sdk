@@ -147,6 +147,15 @@ Handle those values before calculations or display. `minNotionalCents` defaults
 to `1000`; positive values require verified capacity. Set it to `0` to also
 include indicative price pairs with unknown capacity.
 
+Every CS2 buy market holds a purchase for 7 days (`holdDays`) before it can be
+sent to the sell market. `holdRiskBps` is the item's 95% 7-day historical value
+at risk, and `riskAdjustedNetSpreadBps` is `netSpreadBps` minus it, so it can be
+negative. Both are `null` when the item has no risk data; `holdRiskReason` says
+why. `holdRiskModel` on the response describes the measure. `sort:
+"riskAdjusted"` ranks by `riskAdjustedNetSpreadBps` with `null` values last, and
+`minRiskAdjustedSpreadBps` (-20000 to 20000) leaves out opportunities below it
+or with a `null` value.
+
 `history.batch` reads the aggregate history of up to 100 items in one request:
 
 ```ts

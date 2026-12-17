@@ -3,6 +3,7 @@ import {
   ConfigurationError,
   SkinpricerClient,
   type ArbitrageOpportunitiesResponse,
+  type ArbitrageOpportunity,
   type LiquidityBulkResponse,
   type LiquidityBulkVariant,
 } from "../../src";
@@ -206,6 +207,75 @@ describe("resource routing — all 24 endpoints", () => {
       expect(result.opportunities[0]?.assumedFees).toBeUndefined();
     },
   );
+
+  it("arbitrage sorts by risk-adjusted spread and types the hold risk", async () => {
+    const calculatedAt = "2026-12-17T14:00:00.000Z";
+    const quote = {
+      market: "buff163",
+      price: 1000,
+      quoteSize: 10,
+      priceLevelQuantity: 2,
+      updatedAt: calculatedAt,
+      isStale: false,
+    };
+    const opportunity: ArbitrageOpportunity = {
+      canonicalItemId: "item-1",
+      marketHashName: MHN,
+      slug: "ak-47-redline-field-tested",
+      imageUrl: null,
+      buy: quote,
+      sell: { ...quote, market: "csfloat", price: 1100 },
+      spreadBps: 1000,
+      spreadCents: 100,
+      netSpreadBps: 312,
+      estimatedNetCents: 31,
+      sellerFeeBps: 200,
+      feeModelVersion: "exec-fees-v3-estimated",
+      maxTradableQuantity: 2,
+      estimatedNotionalCents: 2000,
+      holdDays: 7,
+      holdRiskBps: 640,
+      holdRiskBasis: "steam_daily_sale_median",
+      holdRiskReason: null,
+      riskAdjustedNetSpreadBps: -328,
+      feeNotes: "Estimated fees apply.",
+      freshness: { buyAgeMs: 0, sellAgeMs: 0 },
+      calculatedAt,
+    };
+    const response: ArbitrageOpportunitiesResponse = {
+      opportunities: [
+        opportunity,
+        {
+          ...opportunity,
+          canonicalItemId: "item-2",
+          holdRiskBps: null,
+          holdRiskBasis: null,
+          holdRiskReason: "no_card",
+          riskAdjustedNetSpreadBps: null,
+        },
+      ],
+      totalCandidates: 2,
+      holdRiskModel: {
+        method: "historical_var",
+        confidence: 0.95,
+        horizonDays: 7,
+        description: "95% 7-day historical VaR from the item risk card.",
+      },
+      calculatedAt,
+    };
+    const { client, mock } = setup(response);
+    const result = await client.arbitrage.opportunities({
+      sort: "riskAdjusted",
+      minRiskAdjustedSpreadBps: -500,
+    });
+    const url = lastUrl(mock);
+    expect(url.searchParams.get("sort")).toBe("riskAdjusted");
+    expect(url.searchParams.get("minRiskAdjustedSpreadBps")).toBe("-500");
+    expect(result.holdRiskModel?.horizonDays).toBe(7);
+    expect(result.opportunities[0]?.riskAdjustedNetSpreadBps).toBe(-328);
+    expect(result.opportunities[1]?.holdRiskReason).toBe("no_card");
+    expect(result.opportunities[1]?.riskAdjustedNetSpreadBps).toBeNull();
+  });
 
   it("arbitrage preserves the API default minimum when omitted", async () => {
     const { client, mock } = setup({ opportunities: [], totalCandidates: 0 });

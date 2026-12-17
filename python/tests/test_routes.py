@@ -97,6 +97,14 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
         f"{V1}/arbitrage/opportunities?limit=10&minSpreadBps=200&minNotionalCents=0&sort=spreadBps&candidateLimit=1000",
         None,
     ),
+    (
+        "arbitrage.opportunities",
+        (),
+        {"sort": "riskAdjusted", "min_risk_adjusted_spread_bps": -500},
+        "GET",
+        f"{V1}/arbitrage/opportunities?sort=riskAdjusted&minRiskAdjustedSpreadBps=-500",
+        None,
+    ),
     ("recommendations.get", (NAME,), {}, "GET", f"{V1}/recommendations/{ENCODED}", None),
     (
         "market_analytics.get",
