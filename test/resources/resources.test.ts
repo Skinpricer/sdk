@@ -347,6 +347,12 @@ describe("resource routing — all 24 endpoints", () => {
     const url = lastUrl(mock);
     expect(url.pathname).toBe("/v1/markets/buff163/history");
     expect(url.searchParams.get("bucketIds")).toBe("b1,b2");
+
+    await client.buff163.latest({
+      marketHashName: "★ Karambit | Doppler (Factory New) - Phase 2",
+      attributes: ["phase", "float"],
+    });
+    expect(lastUrl(mock).searchParams.get("attributes")).toBe("phase,float");
   });
 
   it("uses the configured base url", async () => {

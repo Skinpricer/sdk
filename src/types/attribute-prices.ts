@@ -1,7 +1,12 @@
 import type { KnownMarket } from "./markets";
 import type { Cents, IsoDateString } from "./shared";
 
-/** `phase` and `seed` select DMarket bids that require a Doppler phase or paint seed. */
+/**
+ * `phase` and `seed` select DMarket bids that require a Doppler phase or paint
+ * seed. BUFF163 prices each Doppler and Gamma Doppler phase as its own item, so
+ * on BUFF163 `phase` buckets are on the phase-named item, such as
+ * `★ Karambit | Doppler (Factory New) - Phase 2`, not on the base item.
+ */
 export type AttributeType = "float" | "fade" | "tag" | "phase" | "seed";
 export type AttributeAvgAskBasis = "listing_mean" | "lowest_ask" | "mixed";
 export type AttributeGranularity = "10m" | "1h" | "1d";
@@ -148,6 +153,7 @@ export interface AttributeHistoryResponse {
 
 export interface Buff163LatestParams {
   canonicalItemId?: string;
+  /** Phase buckets are on the phase-named item, e.g. `★ Karambit | Doppler (Factory New) - Phase 2`. */
   marketHashName?: string;
   attributes?: AttributeType[];
   limit?: number;
@@ -166,6 +172,7 @@ export interface Buff163AttributeLatestResponse {
 
 export interface Buff163HistoryParams {
   canonicalItemId?: string;
+  /** Phase buckets are on the phase-named item, e.g. `★ Karambit | Doppler (Factory New) - Phase 2`. */
   marketHashName?: string;
   bucketId?: string;
   bucketIds?: string[];

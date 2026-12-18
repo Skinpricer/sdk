@@ -2403,7 +2403,10 @@ class MarketAnalyticsResponse(TypedDict):
     calculatedAt: IsoDateString
 
 
-# `phase` and `seed` select DMarket bids that require a Doppler phase or paint seed.
+# `phase` and `seed` select DMarket bids that require a Doppler phase or paint
+# seed. BUFF163 prices each Doppler and Gamma Doppler phase as its own item, so
+# on BUFF163 `phase` buckets are on the phase-named item, such as
+# `★ Karambit | Doppler (Factory New) - Phase 2`, not on the base item.
 AttributeType: TypeAlias = Literal["float", "fade", "tag", "phase", "seed"]
 
 
@@ -2553,6 +2556,7 @@ class AttributeHistoryResponse(TypedDict):
 
 class Buff163LatestParams(TypedDict):
     canonicalItemId: NotRequired[str]
+    # Phase buckets are on the phase-named item, e.g. `★ Karambit | Doppler (Factory New) - Phase 2`.
     marketHashName: NotRequired[str]
     attributes: NotRequired[list[AttributeType]]
     limit: NotRequired[float]
@@ -2573,6 +2577,7 @@ Buff163HistoryParams = TypedDict(
     "Buff163HistoryParams",
     {
         "canonicalItemId": NotRequired[str],
+        # Phase buckets are on the phase-named item, e.g. `★ Karambit | Doppler (Factory New) - Phase 2`.
         "marketHashName": NotRequired[str],
         "bucketId": NotRequired[str],
         "bucketIds": NotRequired[list[str]],
