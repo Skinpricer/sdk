@@ -1,6 +1,9 @@
 import { expectTypeOf } from "vitest";
 import {
   SkinpricerClient,
+  type AppliedLooseSupply,
+  type AppliedStickerResponse,
+  type MajorApplied,
   type CatalogItemResponse,
   type CraftSalesResponse,
   type PatternClass,
@@ -63,6 +66,7 @@ expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
   | "sales"
   | "catalog"
   | "screener"
+  | "stickers"
   | "forGame"
 >();
 const rust = client.forGame("rust");
@@ -264,6 +268,13 @@ expectTypeOf(client.screener.list({ game: "rust" })).toEqualTypeOf<
 expectTypeOf<"not_for_game">().toExtend<ScreenerMissing["reason"]>();
 // @ts-expect-error moveWindow is 1 or 7 days.
 void client.screener.list({ game: "cs2", moveWindow: 30 });
+expectTypeOf(client.stickers.applied("Crown (Foil)")).toEqualTypeOf<
+  Promise<AppliedStickerResponse>
+>();
+expectTypeOf<
+  AppliedStickerResponse["looseSupply"]
+>().toEqualTypeOf<AppliedLooseSupply | null>();
+expectTypeOf<MajorApplied["souvenirCopies"]>().toEqualTypeOf<number>();
 // @ts-expect-error Rust has no catalog pattern measurements.
 void rust.catalog;
 // @ts-expect-error The snapshot is on the root client and takes the game as a parameter.

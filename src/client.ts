@@ -22,6 +22,7 @@ import { RecommendationsResource } from "./resources/recommendations";
 import { SalesResource } from "./resources/sales";
 import { ScreenerResource } from "./resources/screener";
 import { StatusResource } from "./resources/status";
+import { StickersResource } from "./resources/stickers";
 
 export class SkinpricerClient {
   readonly pricing: PricingResource;
@@ -44,6 +45,7 @@ export class SkinpricerClient {
   readonly sales: SalesResource;
   readonly catalog: CatalogResource;
   readonly screener: ScreenerResource;
+  readonly stickers: StickersResource;
 
   /** Access the v2 endpoints supported by the selected game. */
   forGame<G extends Game>(game: G): GameClient<G> {
@@ -75,5 +77,6 @@ export class SkinpricerClient {
     this.sales = new SalesResource(this.httpClient);
     this.catalog = new CatalogResource(this.httpClient);
     this.screener = new ScreenerResource(this.httpClient);
+    this.stickers = new StickersResource(this.httpClient);
   }
 }

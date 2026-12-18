@@ -87,6 +87,7 @@ export { SalesResource } from "./resources/sales";
 export type { SalesStreamOptions } from "./sales-stream";
 export { ScreenerResource } from "./resources/screener";
 export { StatusResource } from "./resources/status";
+export { StickersResource } from "./resources/stickers";
 
 // Market id constants
 export { ATTRIBUTE_MARKETS, KNOWN_MARKETS } from "./types/markets";
