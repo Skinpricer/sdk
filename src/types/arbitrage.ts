@@ -28,7 +28,10 @@ export interface ArbitrageParams {
    * Positive values require verified capacity; 0 also includes indicative price pairs.
    */
   minNotionalCents?: number;
-  /** @deprecated Alias for {@link ArbitrageParams.minNotionalCents}. */
+  /**
+   * @deprecated Use {@link ArbitrageParams.minNotionalCents}. Sent as
+   * `minNotionalCents`; ignored when that is set.
+   */
   minNotional?: number;
   sort?: ArbitrageSort;
   /**

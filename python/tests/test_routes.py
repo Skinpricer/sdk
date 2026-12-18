@@ -100,6 +100,14 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
     (
         "arbitrage.opportunities",
         (),
+        {"min_notional": 1500},
+        "GET",
+        f"{V1}/arbitrage/opportunities?minNotionalCents=1500",
+        None,
+    ),
+    (
+        "arbitrage.opportunities",
+        (),
         {"sort": "riskAdjusted", "min_risk_adjusted_spread_bps": -500},
         "GET",
         f"{V1}/arbitrage/opportunities?sort=riskAdjusted&minRiskAdjustedSpreadBps=-500",

@@ -981,6 +981,21 @@ const client = new SkinpricerClient({
 });
 ```
 
+**Deprecation notices** — when a response carries a `Deprecation` header, the
+client warns once per deprecated feature and process with `console.warn`, giving
+the `Sunset` date and the `rel="deprecation"` link resolved against `baseUrl`.
+Set `hooks.onDeprecation` to send the notice elsewhere instead:
+
+```ts
+const client = new SkinpricerClient({
+  apiKey,
+  hooks: {
+    onDeprecation: ({ url, sunset, link }) =>
+      log.warn({ url, sunset, link }, "deprecated Skinpricer API feature"),
+  },
+});
+```
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the checks to run before opening a pull

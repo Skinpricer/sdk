@@ -16,6 +16,11 @@ import {
   type HttpResponse,
 } from "./parse-response";
 import type { RateLimitInfo } from "./rate-limit";
+import {
+  deprecationNotices,
+  firstSighting,
+  warnDeprecation,
+} from "./deprecation";
 import { buildRequest, type BuildRequestInput } from "./request-builder";
 import { retryDelayMs, shouldRetry } from "./retry";
 import { withTimeout } from "./timeout";
@@ -97,6 +102,7 @@ export class HttpClient {
           body: prepared.body,
           signal: handle.signal,
         });
+        await this.reportDeprecations(input.method, prepared.url, response);
         const parsed = await parseResponse<T>(
           response,
           input.ifNoneMatch !== undefined,
@@ -153,6 +159,21 @@ export class HttpClient {
         throw failure;
       }
     }
+  }
+
+  private async reportDeprecations(
+    method: BuildRequestInput["method"],
+    url: string,
+    response: Response,
+  ): Promise<void> {
+    const notices = deprecationNotices(
+      method,
+      url,
+      response.headers,
+      this.config.baseUrl,
+    ).filter(firstSighting);
+    const hook = this.config.hooks.onDeprecation ?? warnDeprecation;
+    for (const notice of notices) await runHook(hook, notice);
   }
 
   private recordRateLimit(

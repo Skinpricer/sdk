@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- The client logs a warning on the `skinpricer` logger once per deprecated API feature and process when a response carries a `Deprecation` header, with the `Sunset` date and the `rel="deprecation"` link. `arbitrage.opportunities()` sends the deprecated `min_notional=` as `minNotionalCents`, and ignores it when `min_notional_cents=` is set. The API stops accepting `minNotional` from 2027-02-17.
 - Add `execution.check(game=, fills=)` for `POST /v2/execution-check` (Pro and Enterprise), which scores 1 to 2,000 of your own fills against the best cash ask or bid and the sale median of the 10-minute bucket that holds each one, with totals per venue and side.
 - Add `stickers.applied(sticker)` for the keyless `GET /v2/public/applied-stickers`, which counts the CS2 copies seen with one sticker applied, souvenir items apart, beside the loose sticker's cash listings. Add the `MajorApplied` type for the `applied` totals on Major tracker items.
 - `arbitrage.opportunities()` accepts `sort="riskAdjusted"` and `min_risk_adjusted_spread_bps=`. Opportunities type `holdDays`, `holdRiskBps`, `holdRiskBasis`, `holdRiskReason` and `riskAdjustedNetSpreadBps`, and the response types `holdRiskModel`.

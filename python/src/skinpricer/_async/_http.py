@@ -21,6 +21,7 @@ from .._core import (
     resolve_request_retry,
     retry_delay,
     should_retry,
+    warn_deprecations,
 )
 from .._errors import NetworkError, RateLimitError, RequestTimeoutError, SkinpricerError
 from ._io import open_websocket, sleep
@@ -103,6 +104,7 @@ class AsyncHttpClient:
             headers = {**headers, "Accept-Encoding": "gzip"}
         async with self._client.stream(method, url, headers=headers, content=content, timeout=timeout) as response:
             meta = build_meta(response)
+            warn_deprecations(method, url, response.headers, self.config.base_url)
             if allow_not_modified and response.status_code == 304:
                 return None, meta
             if read_file is not None and response.is_success:

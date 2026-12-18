@@ -556,15 +556,17 @@ class AsyncArbitrageResource(AsyncResource):
         candidate_limit: int | None = None,
         options: RequestOptions | None = None,
     ) -> ArbitrageOpportunitiesResponse:
-        """`GET /arbitrage/opportunities`: ranked cross-market opportunities."""
+        """`GET /arbitrage/opportunities`: ranked cross-market opportunities.
+
+        `min_notional` is a deprecated alias, sent as `minNotionalCents` when `min_notional_cents` is not set.
+        """
         return await self._call(
             "GET",
             "/arbitrage/opportunities",
             query={
                 "limit": limit,
                 "minSpreadBps": min_spread_bps,
-                "minNotionalCents": min_notional_cents,
-                "minNotional": min_notional,
+                "minNotionalCents": min_notional if min_notional_cents is None else min_notional_cents,
                 "sort": sort,
                 "minRiskAdjustedSpreadBps": min_risk_adjusted_spread_bps,
                 "markets": markets,

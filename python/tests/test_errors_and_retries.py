@@ -254,3 +254,43 @@ def test_timeout_bounds_the_whole_response() -> None:
     )
     with pytest.raises(RequestTimeoutError):
         asyncio.run(async_client.pricing.get("x"))
+
+
+def _deprecated(feature: str) -> Reply:
+    return Reply(
+        json={},
+        headers={
+            "Deprecation": "@1797465600",
+            "Sunset": "Wed, 17 Feb 2027 00:00:00 GMT",
+            "Link": f'</v1/changes?id={feature}>; rel="deprecation"; type="application/json", </v1/next>; rel="next"',
+        },
+    )
+
+
+def test_deprecation_warns_once_per_feature(caplog: pytest.LogCaptureFixture) -> None:
+    client, _ = make_client(
+        _deprecated("sync-once"), _deprecated("sync-once"), base_url="https://pricing.example.com/v1"
+    )
+    with caplog.at_level("WARNING", logger="skinpricer"):
+        client.arbitrage.opportunities()
+        client.arbitrage.opportunities()
+    assert [record.getMessage() for record in caplog.records] == [
+        "GET /v1/arbitrage/opportunities uses a deprecated API feature and may be removed from 2027-02-17."
+        " See https://pricing.example.com/v1/changes?id=sync-once"
+    ]
+
+
+def test_deprecation_without_link_names_the_route(caplog: pytest.LogCaptureFixture) -> None:
+    client, _ = make_async_client(Reply(json={}, headers={"Deprecation": "@1797465600"}))
+    with caplog.at_level("WARNING", logger="skinpricer"):
+        asyncio.run(client.status.freshness())
+    assert [record.getMessage() for record in caplog.records] == [
+        "GET /v1/status/freshness uses a deprecated API feature."
+    ]
+
+
+def test_no_deprecation_header_logs_nothing(caplog: pytest.LogCaptureFixture) -> None:
+    client, _ = make_client(Reply(json={}, headers={"Sunset": "Wed, 17 Feb 2027 00:00:00 GMT"}))
+    with caplog.at_level("WARNING", logger="skinpricer"):
+        client.status.market_latency()
+    assert caplog.records == []

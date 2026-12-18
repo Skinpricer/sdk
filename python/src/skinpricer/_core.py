@@ -5,14 +5,16 @@ from __future__ import annotations
 import gzip
 import io
 import json
+import logging
 import random
 import re
 import zlib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Literal
-from urllib.parse import quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import quote, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 from typing_extensions import TypedDict
@@ -300,6 +302,40 @@ def build_meta(response: httpx.Response) -> ResponseMeta:
         rate_limit=parse_rate_limit(response.headers),
         headers=response.headers,
     )
+
+
+logger = logging.getLogger("skinpricer")
+_warned_deprecations: set[str] = set()
+_LINK = re.compile(r"<([^>]*)>([^<]*)")
+_DEPRECATION_REL = re.compile(r';\s*rel="?deprecation"?\s*(?:[;,]|$)', re.IGNORECASE)
+
+
+def warn_deprecations(method: str, url: str, headers: httpx.Headers, base_url: str) -> None:
+    """Logs a warning the first time this process sees each deprecated feature a response names."""
+    if "deprecation" not in headers:
+        return
+    try:
+        sunset: str | None = parsedate_to_datetime(headers.get("sunset", "")).date().isoformat()
+    except (TypeError, ValueError):
+        sunset = None
+    links = [
+        urljoin(base_url, match.group(1))
+        for match in _LINK.finditer(headers.get("link", ""))
+        if _DEPRECATION_REL.search(match.group(2))
+    ]
+    path = urlsplit(url).path
+    for link in links or [None]:
+        key = link or f"{method} {path}"
+        if key in _warned_deprecations:
+            continue
+        _warned_deprecations.add(key)
+        logger.warning(
+            "%s %s uses a deprecated API feature%s.%s",
+            method,
+            path,
+            f" and may be removed from {sunset}" if sunset else "",
+            f" See {link}" if link else "",
+        )
 
 
 def raise_for_error(response: httpx.Response, body: bytes, meta: ResponseMeta) -> None:
