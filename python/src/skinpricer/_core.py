@@ -5,14 +5,16 @@ from __future__ import annotations
 import gzip
 import io
 import json
+import logging
 import random
 import re
 import zlib
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any, Literal
-from urllib.parse import quote, urlencode, urlsplit, urlunsplit
+from urllib.parse import quote, urlencode, urljoin, urlsplit, urlunsplit
 
 import httpx
 from typing_extensions import TypedDict
@@ -300,6 +302,52 @@ def build_meta(response: httpx.Response) -> ResponseMeta:
         rate_limit=parse_rate_limit(response.headers),
         headers=response.headers,
     )
+
+
+logger = logging.getLogger("skinpricer")
+_warned_deprecations: set[str] = set()
+_LINK = re.compile(r"<([^>]*)>([^<]*)")
+_REL = re.compile(r';\s*rel\s*=\s*(?:"([^"]*)"|([^\s;,]+))', re.IGNORECASE)
+
+
+def _is_deprecation_link(params: str) -> bool:
+    rel = _REL.search(params)
+    return rel is not None and "deprecation" in (rel.group(1) or rel.group(2)).lower().split()
+
+
+def _resolve_link(base_url: str, target: str) -> str | None:
+    try:
+        return urljoin(base_url, target)
+    except ValueError:
+        return None
+
+
+def warn_deprecations(method: str, url: str, headers: httpx.Headers, base_url: str) -> None:
+    """Logs a warning the first time this process sees each deprecated feature a response names."""
+    if "deprecation" not in headers:
+        return
+    try:
+        sunset: str | None = parsedate_to_datetime(headers.get("sunset", "")).date().isoformat()
+    except (TypeError, ValueError):
+        sunset = None
+    links: list[str | None] = [
+        link
+        for match in _LINK.finditer(headers.get("link", ""))
+        if _is_deprecation_link(match.group(2)) and (link := _resolve_link(base_url, match.group(1))) is not None
+    ]
+    path = urlsplit(url).path
+    for link in links or [None]:
+        key = link or f"{method} {path}"
+        if key in _warned_deprecations:
+            continue
+        _warned_deprecations.add(key)
+        logger.warning(
+            "%s %s uses a deprecated API feature%s.%s",
+            method,
+            path,
+            f" and may be removed from {sunset}" if sunset else "",
+            f" See {link}" if link else "",
+        )
 
 
 def raise_for_error(response: httpx.Response, body: bytes, meta: ResponseMeta) -> None:

@@ -193,7 +193,8 @@ describe("resource routing — all 24 endpoints", () => {
       };
       const { client, mock } = setup(response);
       const result = await client.arbitrage.opportunities({ [minimum]: 0 });
-      expect(lastUrl(mock).searchParams.get(minimum)).toBe("0");
+      expect(lastUrl(mock).searchParams.get("minNotionalCents")).toBe("0");
+      expect(lastUrl(mock).searchParams.has("minNotional")).toBe(false);
       expect(result.opportunities[0]?.maxTradableQuantity).toBeNull();
       expect(result.opportunities[0]?.estimatedNotionalCents).toBeNull();
       expect(result.opportunities[0]?.buy.priceLevelQuantity).toBeNull();
@@ -275,6 +276,18 @@ describe("resource routing — all 24 endpoints", () => {
     expect(result.opportunities[0]?.riskAdjustedNetSpreadBps).toBe(-328);
     expect(result.opportunities[1]?.holdRiskReason).toBe("no_card");
     expect(result.opportunities[1]?.riskAdjustedNetSpreadBps).toBeNull();
+  });
+
+  it("arbitrage prefers minNotionalCents over the deprecated minNotional", async () => {
+    const { client, mock } = setup({ opportunities: [], totalCandidates: 0 });
+    await client.arbitrage.opportunities({
+      minNotionalCents: 2500,
+      minNotional: 100,
+    });
+    expect(lastUrl(mock).searchParams.getAll("minNotionalCents")).toEqual([
+      "2500",
+    ]);
+    expect(lastUrl(mock).searchParams.has("minNotional")).toBe(false);
   });
 
   it("arbitrage preserves the API default minimum when omitted", async () => {

@@ -19,6 +19,7 @@ export type {
 // Observability hooks
 export type {
   ClientHooks,
+  DeprecationHookContext,
   RequestHookContext,
   ResponseHookContext,
   RetryHookContext,

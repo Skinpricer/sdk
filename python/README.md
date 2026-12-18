@@ -261,6 +261,10 @@ POST requests are not retried.
 Pass `http_client=httpx.Client(...)` (or `httpx.AsyncClient`) to configure proxies,
 connection limits or event hooks yourself. The client then leaves closing it to you.
 
+## Deprecation notices
+
+When a response carries a `Deprecation` header, the client logs a warning on the `skinpricer` logger once per deprecated feature and process, with the `Sunset` date and the `rel="deprecation"` link resolved against `base_url`. Configure that logger to route or silence the notices.
+
 ## Development
 
 ```bash
