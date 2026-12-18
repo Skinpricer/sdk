@@ -511,8 +511,8 @@ applied.looseSupply?.listingCount; // loose copies listed now
 tournament stickers applied. A `backlog` week takes in copies that existed
 before a source started, so it is not a count of new applications. A sticker
 never seen applied returns zero counts, and the counts update every hour.
-Items of a Major from `GET /v2/public/majors/{slug}` carry the same totals as
-`applied`, typed as `MajorApplied`.
+Items of a Major from `GET /v2/public/majors/{slug}` carry four of these totals
+in `applied`, typed as `MajorApplied`.
 
 ## CS2 and Rust item screener
 
