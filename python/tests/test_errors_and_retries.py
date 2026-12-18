@@ -294,3 +294,16 @@ def test_no_deprecation_header_logs_nothing(caplog: pytest.LogCaptureFixture) ->
     with caplog.at_level("WARNING", logger="skinpricer"):
         client.status.market_latency()
     assert caplog.records == []
+
+
+def test_deprecation_skips_bad_links_and_reads_error_responses(caplog: pytest.LogCaptureFixture) -> None:
+    headers = {
+        "Deprecation": "@1797465600",
+        "Link": '<http://[bad/x>; rel="deprecation", </v1/changes?id=py-error>; rel="sunset deprecation"',
+    }
+    client, _ = make_client(Reply(400, json={"message": "bad"}, headers=headers))
+    with caplog.at_level("WARNING", logger="skinpricer"), pytest.raises(ValidationError):
+        client.status.freshness()
+    assert [record.getMessage() for record in caplog.records] == [
+        "GET /v1/status/freshness uses a deprecated API feature. See https://pricing.skinpricer.com/v1/changes?id=py-error"
+    ]

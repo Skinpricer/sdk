@@ -102,7 +102,7 @@ export class HttpClient {
           body: prepared.body,
           signal: handle.signal,
         });
-        await this.reportDeprecations(input.method, prepared.url, response);
+        void this.reportDeprecations(input.method, prepared.url, response);
         const parsed = await parseResponse<T>(
           response,
           input.ifNoneMatch !== undefined,

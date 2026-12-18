@@ -7,11 +7,13 @@ function deprecationLinks(header: string | null, baseUrl: string): string[] {
   if (!header) return [];
   const links: string[] = [];
   for (const match of header.matchAll(/<([^>]*)>([^<]*)/g)) {
-    if (!/;\s*rel="?deprecation"?\s*(?:[;,]|$)/i.test(match[2] ?? "")) continue;
+    const rel = /;\s*rel\s*=\s*(?:"([^"]*)"|([^\s;,]+))/i.exec(match[2] ?? "");
+    const rels = (rel?.[1] ?? rel?.[2] ?? "").toLowerCase().split(/\s+/);
+    if (!rels.includes("deprecation")) continue;
     try {
       links.push(new URL(match[1] ?? "", baseUrl).toString());
     } catch {
-      // skip a target that is not a URL
+      continue;
     }
   }
   return links;

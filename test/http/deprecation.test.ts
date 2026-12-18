@@ -128,4 +128,49 @@ describe("deprecation notices", () => {
 
     expect(warn).not.toHaveBeenCalled();
   });
+
+  it("does not wait for or fail on the hook", async () => {
+    const hang = vi.fn(() => new Promise<void>(() => {}));
+    const { client } = clientFor(deprecated("hook-hangs"), {
+      timeoutMs: 50,
+      hooks: { onDeprecation: hang },
+    });
+    await expect(
+      client.request({ method: "GET", path: "/items" }),
+    ).resolves.toBeDefined();
+    expect(hang).toHaveBeenCalledTimes(1);
+
+    const { client: throwing } = clientFor(deprecated("hook-throws"), {
+      hooks: {
+        onDeprecation: () => {
+          throw new Error("boom");
+        },
+      },
+    });
+    await expect(
+      throwing.request({ method: "GET", path: "/items" }),
+    ).resolves.toBeDefined();
+  });
+
+  it("reads space-separated rel values and skips targets that are not URLs", async () => {
+    const onDeprecation = vi.fn();
+    const { client } = clientFor(
+      {
+        json: {},
+        headers: {
+          deprecation: "@1797465600",
+          link:
+            '<http://[bad/x>; rel="deprecation", ' +
+            '</v1/changes?id=rel-list>; rel="sunset deprecation"',
+        },
+      },
+      { hooks: { onDeprecation } },
+    );
+
+    await client.request({ method: "GET", path: "/items" });
+
+    expect(onDeprecation.mock.calls.map(([ctx]) => ctx.link)).toEqual([
+      "https://pricing.example.com/v1/changes?id=rel-list",
+    ]);
+  });
 });

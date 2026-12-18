@@ -37,6 +37,8 @@ export interface ClientHooks {
   /**
    * Called once per deprecated feature and process, the first time a response
    * marks it with a `Deprecation` header. Replaces the default `console.warn`.
+   * The request does not wait for it. Features already reported by another
+   * client in the same process are not reported again.
    */
   onDeprecation?(ctx: DeprecationHookContext): void | Promise<void>;
 }

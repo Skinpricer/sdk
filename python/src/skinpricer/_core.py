@@ -307,7 +307,19 @@ def build_meta(response: httpx.Response) -> ResponseMeta:
 logger = logging.getLogger("skinpricer")
 _warned_deprecations: set[str] = set()
 _LINK = re.compile(r"<([^>]*)>([^<]*)")
-_DEPRECATION_REL = re.compile(r';\s*rel="?deprecation"?\s*(?:[;,]|$)', re.IGNORECASE)
+_REL = re.compile(r';\s*rel\s*=\s*(?:"([^"]*)"|([^\s;,]+))', re.IGNORECASE)
+
+
+def _is_deprecation_link(params: str) -> bool:
+    rel = _REL.search(params)
+    return rel is not None and "deprecation" in (rel.group(1) or rel.group(2)).lower().split()
+
+
+def _resolve_link(base_url: str, target: str) -> str | None:
+    try:
+        return urljoin(base_url, target)
+    except ValueError:
+        return None
 
 
 def warn_deprecations(method: str, url: str, headers: httpx.Headers, base_url: str) -> None:
@@ -318,10 +330,10 @@ def warn_deprecations(method: str, url: str, headers: httpx.Headers, base_url: s
         sunset: str | None = parsedate_to_datetime(headers.get("sunset", "")).date().isoformat()
     except (TypeError, ValueError):
         sunset = None
-    links = [
-        urljoin(base_url, match.group(1))
+    links: list[str | None] = [
+        link
         for match in _LINK.finditer(headers.get("link", ""))
-        if _DEPRECATION_REL.search(match.group(2))
+        if _is_deprecation_link(match.group(2)) and (link := _resolve_link(base_url, match.group(1))) is not None
     ]
     path = urlsplit(url).path
     for link in links or [None]:
