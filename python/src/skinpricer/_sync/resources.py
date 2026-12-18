@@ -41,6 +41,8 @@ from ..types import (
     CraftSaleVenue,
     Currency,
     CurrentPriceResponse,
+    ExecutionCheckResponse,
+    ExecutionFill,
     FloatPremiumBandsResponse,
     FloatPremiumEstimateResponse,
     FloatPremiumMarket,
@@ -1752,4 +1754,21 @@ class StickersResource(Resource):
         with or without the `Sticker | ` prefix."""
         return self._call(
             "GET", "/public/applied-stickers", query={"sticker": sticker}, authenticated=False, options=options
+        )
+
+
+class ExecutionResource(Resource):
+    """Execution quality of your own fills."""
+
+    _api_version = "v2"
+
+    def check(
+        self, *, game: Game, fills: Sequence[ExecutionFill], options: RequestOptions | None = None
+    ) -> ExecutionCheckResponse:
+        """`POST /v2/execution-check`. Pro and Enterprise: scores 1 to 2,000 fills against the
+        best cash ask or bid and the sale median around each one. A fill that cannot be scored
+        gets `unscoredReason` and the others are still scored. Costs 15 rate-limit units per
+        started 100 fills."""
+        return self._call(
+            "POST", "/execution-check", query={"game": game}, body={"fills": list(fills)}, options=options
         )

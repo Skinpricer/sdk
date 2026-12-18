@@ -112,6 +112,7 @@ unit, converted at the rate in `fx`.
 | `catalog`          | `get`, `get_by_slug`                                            |
 | `screener`         | `list`, `list_each`                                             |
 | `stickers`         | `applied`                                                       |
+| `execution`        | `check`                                                         |
 
 The `*_each` methods are generators (async generators on the async client) that walk
 every page. `min_prices_all` and `max_orders_all` split any number of ids into

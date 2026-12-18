@@ -224,6 +224,17 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
         {"copies": [{"item": NAME, "float": 0.15, "paintSeed": 661, "reference": "a"}]},
     ),
     (
+        "execution.check",
+        (),
+        {
+            "game": "rust",
+            "fills": [{"item": NAME, "side": "buy", "priceUsdCents": 1450, "executedAt": "2026-12-16T14:03:12Z"}],
+        },
+        "POST",
+        f"{V2}/execution-check?game=rust",
+        {"fills": [{"item": NAME, "side": "buy", "priceUsdCents": 1450, "executedAt": "2026-12-16T14:03:12Z"}]},
+    ),
+    (
         "liquidity.batch",
         (["a", "b"],),
         {"market": "csfloat"},

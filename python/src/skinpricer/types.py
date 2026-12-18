@@ -4064,3 +4064,132 @@ class MajorApplied(TypedDict):
     # Non-souvenir copies seen listed in the last 2 days.
     listedNow: float
     souvenirCopies: float
+
+
+ExecutionSide: TypeAlias = Literal["buy", "sell"]
+
+
+class ExecutionFillPrice(TypedDict):
+    """A price in another currency, converted to USD at the rate of `executedAt`'s UTC day."""
+
+    # One unit, as a decimal string such as `"13.10"`.
+    amount: str
+    # ISO 4217, such as `EUR` or `CNY`.
+    currency: str
+
+
+class ExecutionFill(TypedDict):
+    """One of your fills. Send exactly one of `priceUsdCents` and `price`; a fill with both or neither comes back `invalid`."""
+
+    # The exact market hash name, slug or canonical item id, tried in that order.
+    item: str
+    side: ExecutionSide
+    # A SkinPricer market id such as `dmarket`. Without it the fill is still scored and `venueQuote` is null.
+    venue: NotRequired[str | None]
+    # One unit in USD cents: what a buyer paid, or the sale price before fees.
+    priceUsdCents: NotRequired[Cents | None]
+    price: NotRequired[ExecutionFillPrice | None]
+    # Defaults to 1.
+    quantity: NotRequired[float]
+    # ISO 8601, within the last 90 days.
+    executedAt: IsoDateString
+    # Your own id for the fill, returned with its result. Up to 128 characters.
+    reference: NotRequired[str | None]
+
+
+class ExecutionCheckParams(TypedDict):
+    game: Game
+    # 1 to 2,000 fills.
+    fills: list[ExecutionFill]
+
+
+class ExecutionBestAsk(TypedDict):
+    market: str
+    priceCents: Cents
+
+
+class ExecutionBestBid(TypedDict):
+    market: str
+    priceCents: Cents
+    # After the venue's seller fees, under the API key's fee profile when it has one. Null where the venue's seller net is not modelled.
+    netCents: Cents | None
+
+
+class ExecutionVenueQuote(TypedDict):
+    """The fill venue's own lowest ask and highest bid in the bucket."""
+
+    askCents: Cents | None
+    bidCents: Cents | None
+
+
+class ExecutionSaleMedian(TypedDict):
+    """Cash listing sales of the item within one hour either side of `executedAt`."""
+
+    # Null below 3 sales.
+    priceCents: Cents | None
+    saleCount: float
+
+
+# Why a fill was not scored. `float_sensitive`: a CS2 item whose sales differ
+# by float too much to compare a copy with the cheapest ask.
+# `no_quote_in_bucket`: no cash ask (buy) or servable cash bid (sell) in the bucket.
+ExecutionUnscoredReason: TypeAlias = Literal["invalid", "unknown_item", "ambiguous_item", "too_old", "no_fx_rate", "float_sensitive", "no_quote_in_bucket"]
+
+
+class ExecutionCheckResult(TypedDict):
+    """One fill, compared with the 10-minute UTC bucket that holds `executedAt`."""
+
+    reference: str | None
+    canonicalItemId: str | None
+    marketHashName: str | None
+    side: ExecutionSide | None
+    venue: str | None
+    quantity: float | None
+    # One unit, as sent or converted; null when it could not be read or converted.
+    priceUsdCents: Cents | None
+    executedAt: IsoDateString | None
+    # Start of the 10-minute bucket.
+    bucket: IsoDateString | None
+    # The lowest ask of a cash venue in the bucket.
+    bestAsk: ExecutionBestAsk | None
+    # The highest servable cash bid in the bucket. Null without a best ask.
+    bestBid: ExecutionBestBid | None
+    # Null without a venue or without its quotes.
+    venueQuote: ExecutionVenueQuote | None
+    # Venues with an ask or a bid in the bucket.
+    venuesInBucket: float
+    saleMedian: ExecutionSaleMedian | None
+    # Basis points from the best price on the fill's side: positive when a buy paid more than the best ask or a sell got less than the best bid. Null, never 0, when unscored.
+    vsBestBps: float | None
+    # The same against the sale median; null when unscored or without a median.
+    vsSaleMedianBps: float | None
+    # Null when scored.
+    unscoredReason: ExecutionUnscoredReason | None
+    message: str | None
+
+
+class ExecutionCheckTotals(TypedDict):
+    """One venue and side, over the fills with a price."""
+
+    venue: str | None
+    side: ExecutionSide
+    # Fills with a price.
+    fills: float
+    scoredFills: float
+    quantity: float
+    # Price times quantity.
+    volumeUsdCents: Cents
+    medianVsBestBps: float | None
+    p90VsBestBps: float | None
+    # Paid above the best ask (buys) or left below the best bid (sells), times quantity, over the scored fills. A fill better than the best adds nothing.
+    overBestCents: Cents
+
+
+class ExecutionCheckResponse(TypedDict):
+    """`POST /v2/execution-check`."""
+
+    game: Game
+    checkedAt: IsoDateString
+    # One result per fill, in the order sent.
+    results: list[ExecutionCheckResult]
+    totals: list[ExecutionCheckTotals]

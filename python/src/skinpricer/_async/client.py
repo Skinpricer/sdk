@@ -21,6 +21,7 @@ from .resources import (
     AsyncAttributePricesResource,
     AsyncBuff163Resource,
     AsyncCatalogResource,
+    AsyncExecutionResource,
     AsyncFloatPremiumResource,
     AsyncGameHistoryResource,
     AsyncGameNbboResource,
@@ -118,6 +119,7 @@ class AsyncSkinpricerClient:
         self.catalog = AsyncCatalogResource(self._http)
         self.screener = AsyncScreenerResource(self._http)
         self.stickers = AsyncStickersResource(self._http)
+        self.execution = AsyncExecutionResource(self._http)
 
     def for_game(self, game: Game) -> AsyncGameClient:
         """The v2 endpoints of `"cs2"` or `"rust"`."""
