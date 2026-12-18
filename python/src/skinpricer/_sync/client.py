@@ -22,6 +22,7 @@ from .resources import (
     AttributePricesResource,
     Buff163Resource,
     CatalogResource,
+    ExecutionResource,
     FloatPremiumResource,
     GameHistoryResource,
     GameNbboResource,
@@ -119,6 +120,7 @@ class SkinpricerClient:
         self.catalog = CatalogResource(self._http)
         self.screener = ScreenerResource(self._http)
         self.stickers = StickersResource(self._http)
+        self.execution = ExecutionResource(self._http)
 
     def for_game(self, game: Game) -> GameClient:
         """The v2 endpoints of `"cs2"` or `"rust"`."""

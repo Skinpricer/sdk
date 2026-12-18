@@ -67,6 +67,7 @@ export { ArbitrageResource } from "./resources/arbitrage";
 export { AttributePricesResource } from "./resources/attribute-prices";
 export { Buff163Resource } from "./resources/buff163";
 export { CatalogResource } from "./resources/catalog";
+export { ExecutionResource } from "./resources/execution";
 export { FloatPremiumResource } from "./resources/float-premium";
 export { HistoryResource } from "./resources/history";
 export { InventoryResource } from "./resources/inventory";

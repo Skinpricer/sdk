@@ -250,6 +250,7 @@ describe("game scope", () => {
       "BaseResource",
       "Buff163Resource",
       "CatalogResource",
+      "ExecutionResource",
       "FloatPremiumResource",
       "HistoryResource",
       "InventoryResource",

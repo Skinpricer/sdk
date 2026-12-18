@@ -6,6 +6,7 @@ import { HttpClient } from "./http/http-client";
 import { AggregationsResource } from "./resources/aggregations";
 import { ArbitrageResource } from "./resources/arbitrage";
 import { CatalogResource } from "./resources/catalog";
+import { ExecutionResource } from "./resources/execution";
 import { AttributePricesResource } from "./resources/attribute-prices";
 import { Buff163Resource } from "./resources/buff163";
 import { FloatPremiumResource } from "./resources/float-premium";
@@ -46,6 +47,7 @@ export class SkinpricerClient {
   readonly catalog: CatalogResource;
   readonly screener: ScreenerResource;
   readonly stickers: StickersResource;
+  readonly execution: ExecutionResource;
 
   /** Access the v2 endpoints supported by the selected game. */
   forGame<G extends Game>(game: G): GameClient<G> {
@@ -78,5 +80,6 @@ export class SkinpricerClient {
     this.catalog = new CatalogResource(this.httpClient);
     this.screener = new ScreenerResource(this.httpClient);
     this.stickers = new StickersResource(this.httpClient);
+    this.execution = new ExecutionResource(this.httpClient);
   }
 }

@@ -555,6 +555,46 @@ default. The volatility and drawdown bounds and the risk sorts need the
 `item_risk` feature. Rows come 50 a page by default and up to 200 with `limit`;
 `listEach()` follows `nextCursor` with the same filters, sort and order.
 
+## Execution check
+
+Pro and Enterprise plans can score their own fills. Each fill is compared with
+the 10-minute UTC bucket that holds `executedAt`: the lowest cash ask and the
+highest cash bid across venues, the fill venue's own quote, and the median of
+cash sales within an hour either side. Nothing later than the bucket is read,
+and nothing is stored. This scores a day of buys:
+
+```ts
+const { results, totals } = await client.execution.check({
+  game: "cs2",
+  fills: todaysBuys.map((buy) => ({
+    item: buy.marketHashName,
+    side: "buy",
+    venue: buy.market, // a SkinPricer market id such as "dmarket"
+    priceUsdCents: buy.priceCents, // or price: { amount: "13.10", currency: "EUR" }
+    quantity: buy.quantity,
+    executedAt: buy.boughtAt,
+    reference: buy.orderId,
+  })),
+});
+
+for (const result of results) {
+  if (result.unscoredReason !== null) continue; // too_old, unknown_item, ...
+  result.vsBestBps; // over the best ask in basis points; negative paid less
+  result.bestAsk; // { market, priceCents } of the cheapest cash ask
+  result.vsSaleMedianBps; // against the sale median, null without one
+}
+
+totals; // per venue and side: overBestCents, medianVsBestBps, p90VsBestBps
+```
+
+`vsBestBps` is positive when a buy paid more than the best ask or a sell got
+less than the best bid. A fill that cannot be scored keeps its place in
+`results` with null scores, never 0, and `unscoredReason` says why; the other
+fills are still scored. Fills older than 90 days are `too_old`. A native
+`price` is converted at the rate of the fill's UTC day, and net bids use the API
+key's fee profile. One request takes 1 to 2,000 fills and costs 15 rate-limit
+units per started 100.
+
 ## CS2 patterns by paint seed
 
 `catalog.get()` and `catalog.getBySlug()` read one CS2 catalog item. They send
@@ -703,6 +743,7 @@ const client = new SkinpricerClient({
 | `client.catalog`         | `get`, `getBySlug`                                                                        |
 | `client.screener`        | `list`, `listEach`                                                                        |
 | `client.stickers`        | `applied`                                                                                 |
+| `client.execution`       | `check`                                                                                   |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
