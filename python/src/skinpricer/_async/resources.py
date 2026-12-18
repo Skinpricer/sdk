@@ -22,6 +22,7 @@ from .._errors import ConfigurationError, NetworkError, ParseError, PermissionDe
 from .._mirror_copy import CLOSE_KEY_NOT_ADMITTED, CLOSE_RESET, MAX_FAILED_OPENS, reconnect_delay
 from ..types import (
     AllItemsResponse,
+    AppliedStickerResponse,
     ArbitrageOpportunitiesResponse,
     ArbitrageSort,
     AttributeGranularity,
@@ -1737,3 +1738,17 @@ class AsyncScreenerResource(AsyncResource):
             if next_cursor is None or next_cursor == cursor:
                 return
             cursor = next_cursor
+
+
+class AsyncStickersResource(AsyncResource):
+    """CS2 stickers. Needs no key."""
+
+    _api_version = "v2"
+
+    async def applied(self, sticker: str, *, options: RequestOptions | None = None) -> AppliedStickerResponse:
+        """`GET /v2/public/applied-stickers`. Copies seen with one CS2 sticker applied, souvenir
+        items apart, next to the loose sticker's cash listings. `sticker` is a market hash name,
+        with or without the `Sticker | ` prefix."""
+        return await self._call(
+            "GET", "/public/applied-stickers", query={"sticker": sticker}, authenticated=False, options=options
+        )

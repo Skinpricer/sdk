@@ -42,6 +42,7 @@ from .resources import (
     SchemaResource,
     ScreenerResource,
     StatusResource,
+    StickersResource,
 )
 
 
@@ -117,6 +118,7 @@ class SkinpricerClient:
         self.sales = SalesResource(self._http)
         self.catalog = CatalogResource(self._http)
         self.screener = ScreenerResource(self._http)
+        self.stickers = StickersResource(self._http)
 
     def for_game(self, game: Game) -> GameClient:
         """The v2 endpoints of `"cs2"` or `"rust"`."""

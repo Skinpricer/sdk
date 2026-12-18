@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `stickers.applied(sticker)` for the keyless `GET /v2/public/applied-stickers`, which counts the CS2 copies seen with one sticker applied, souvenir items apart, beside the loose sticker's cash listings. Add the `MajorApplied` type for the `applied` totals on Major tracker items.
 - `arbitrage.opportunities()` accepts `sort="riskAdjusted"` and `min_risk_adjusted_spread_bps=`. Opportunities type `holdDays`, `holdRiskBps`, `holdRiskBasis`, `holdRiskReason` and `riskAdjustedNetSpreadBps`, and the response types `holdRiskModel`.
 - `screener.list()` and `screener.list_each()` accept `game="rust"`. Rust rows have sales, supply and risk; their other factors are null with the missing reason `not_for_game`.
 - Add response types for CS2 seed premiums and underpriced patterns. Inventory valuations and copy checks can include `seedPremium.patternClass` when the estimate pools sales by class.

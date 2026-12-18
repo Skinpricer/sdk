@@ -489,6 +489,31 @@ seed, phase and stickers with their value at the sale date, never today's price.
 sticker value is unknown, and `shareReason` says which. Sales before
 `coverageFrom` name no stickers and are not searched.
 
+## Applied stickers
+
+`stickers.applied()` counts the CS2 copies seen with one sticker applied and
+needs no key. A copy is one item, paint seed and float, seen on a listing or a
+sale; the counts are a lower bound, not the number applied in the game. Applying
+a sticker takes it out of loose supply for good, so `looseSupply` gives the
+loose sticker's cash listings beside the counts.
+
+```ts
+const applied = await client.stickers.applied("Crown (Foil)");
+
+applied.nonSouvenir.copies; // copies ever seen, souvenir items apart
+applied.nonSouvenir.listedNow; // copies listed in the last 2 days
+applied.nonSouvenir.topItems; // the 10 items it sits on most
+applied.firstSeenWeekly.weeks; // copies first seen per week
+applied.looseSupply?.listingCount; // loose copies listed now
+```
+
+`souvenir` has the same counts for souvenir items, which drop with their
+tournament stickers applied. A `backlog` week takes in copies that existed
+before a source started, so it is not a count of new applications. A sticker
+never seen applied returns zero counts, and the counts update every hour.
+Items of a Major from `GET /v2/public/majors/{slug}` carry the same totals as
+`applied`, typed as `MajorApplied`.
+
 ## CS2 and Rust item screener
 
 Pro and Enterprise plans can screen every CS2 or Rust item with a cash ask, in a
@@ -677,6 +702,7 @@ const client = new SkinpricerClient({
 | `client.sales`           | `changes`, `poll`, `stream`, `daily`, `coverage`, `crafts`, `craftsEach`                  |
 | `client.catalog`         | `get`, `getBySlug`                                                                        |
 | `client.screener`        | `list`, `listEach`                                                                        |
+| `client.stickers`        | `applied`                                                                                 |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
