@@ -11,7 +11,7 @@ export interface ExecutionFillPrice {
   currency: string;
 }
 
-/** One of your fills. Send `priceUsdCents` or `price`. */
+/** One of your fills. Send exactly one of `priceUsdCents` and `price`; a fill with both or neither comes back `invalid`. */
 export interface ExecutionFill {
   /** The exact market hash name, slug or canonical item id, tried in that order. */
   item: string;

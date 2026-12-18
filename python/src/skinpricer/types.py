@@ -4079,7 +4079,7 @@ class ExecutionFillPrice(TypedDict):
 
 
 class ExecutionFill(TypedDict):
-    """One of your fills. Send `priceUsdCents` or `price`."""
+    """One of your fills. Send exactly one of `priceUsdCents` and `price`; a fill with both or neither comes back `invalid`."""
 
     # The exact market hash name, slug or canonical item id, tried in that order.
     item: str

@@ -559,9 +559,9 @@ default. The volatility and drawdown bounds and the risk sorts need the
 
 Pro and Enterprise plans can score their own fills. Each fill is compared with
 the 10-minute UTC bucket that holds `executedAt`: the lowest cash ask and the
-highest cash bid across venues, the fill venue's own quote, and the median of
-cash sales within an hour either side. Nothing later than the bucket is read,
-and nothing is stored. This scores a day of buys:
+highest servable cash bid across venues, the fill venue's own quote, and the
+median of cash sales within an hour either side. Nothing later than the bucket
+is read, and nothing is stored. This scores a day of buys:
 
 ```ts
 const { results, totals } = await client.execution.check({
@@ -579,7 +579,7 @@ const { results, totals } = await client.execution.check({
 
 for (const result of results) {
   if (result.unscoredReason !== null) continue; // too_old, unknown_item, ...
-  result.vsBestBps; // over the best ask in basis points; negative paid less
+  result.vsBestBps; // bps above the best ask; negative means you paid less
   result.bestAsk; // { market, priceCents } of the cheapest cash ask
   result.vsSaleMedianBps; // against the sale median, null without one
 }
