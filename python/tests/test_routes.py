@@ -146,6 +146,7 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
         f"{V1}/markets/buff163/latest?marketHashName=x&limit=5",
         None,
     ),
+    ("buff163.latest_all", (), {}, "GET", f"{V1}/markets/buff163/latest/all", None),
     ("buff163.history", (), {"bucket_id": "b1"}, "GET", f"{V1}/markets/buff163/history?bucketId=b1", None),
     (
         "float_premium.get",
@@ -523,6 +524,7 @@ def test_if_none_match_returns_none_on_304() -> None:
     assert client.liquidity.bulk(if_none_match="e") is None
     assert client.liquidity.manifest(if_none_match="e") is None
     assert client.prices.daily_days(game="cs2", if_none_match="e") is None
+    assert client.buff163.latest_all(if_none_match="e") is None
     assert recorder.calls[0].headers["if-none-match"] == 'W/"v1"'
 
 

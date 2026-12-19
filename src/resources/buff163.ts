@@ -1,13 +1,14 @@
 import type { RequestOptions } from "../http/http-client";
 import type {
-  AttributePriceItem,
   Buff163AttributeHistoryResponse,
   Buff163AttributeLatestResponse,
+  Buff163AttributePriceItem,
   Buff163HistoryParams,
+  Buff163LatestAllParams,
   Buff163LatestParams,
 } from "../types/attribute-prices";
 import { paginate } from "./paginate";
-import { BaseResource } from "./resource";
+import { BaseResource, type Unconditional } from "./resource";
 
 /** Buff163-specific attribute bucket prices. */
 export class Buff163Resource extends BaseResource {
@@ -27,6 +28,35 @@ export class Buff163Resource extends BaseResource {
           limit: params.limit,
           cursor: params.cursor,
         },
+      },
+      options,
+    );
+  }
+
+  /**
+   * GET /v1/markets/buff163/latest/all — every item and bucket of `latest()`
+   * with `attributes` float, fade, tag and phase, in one response with a null
+   * `nextCursor`. Rebuilt at most every 3 minutes; `asOf` is when the first
+   * part of the snapshot was read. About 60 MB of JSON, under 3 MB gzipped.
+   */
+  latestAll(
+    params?: Unconditional<Buff163LatestAllParams>,
+    options?: RequestOptions,
+  ): Promise<Buff163AttributeLatestResponse>;
+  /** A matching conditional ETag returns null. */
+  latestAll(
+    params: Buff163LatestAllParams,
+    options?: RequestOptions,
+  ): Promise<Buff163AttributeLatestResponse | null>;
+  latestAll(
+    params: Buff163LatestAllParams = {},
+    options?: RequestOptions,
+  ): Promise<Buff163AttributeLatestResponse | null> {
+    return this.call(
+      {
+        method: "GET",
+        path: "/markets/buff163/latest/all",
+        ifNoneMatch: params.ifNoneMatch,
       },
       options,
     );
@@ -61,7 +91,7 @@ export class Buff163Resource extends BaseResource {
   async *latestEach(
     params: Buff163LatestParams = {},
     options?: RequestOptions,
-  ): AsyncGenerator<AttributePriceItem> {
+  ): AsyncGenerator<Buff163AttributePriceItem> {
     yield* paginate(params.cursor, async (cursor) => {
       const res = await this.latest({ ...params, cursor }, options);
       const next = res.nextCursor;

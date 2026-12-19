@@ -34,6 +34,7 @@ from ..types import (
     AuctionsEndingResponse,
     Buff163AttributeHistoryResponse,
     Buff163AttributeLatestResponse,
+    Buff163AttributePriceItem,
     CatalogItemResponse,
     CopyInput,
     CopyValuationResponse,
@@ -741,6 +742,37 @@ class AsyncBuff163Resource(AsyncResource):
             options=options,
         )
 
+    @overload
+    async def latest_all(
+        self,
+        *,
+        if_none_match: None = None,
+        options: RequestOptions | None = None,
+    ) -> Buff163AttributeLatestResponse: ...
+    @overload
+    async def latest_all(
+        self,
+        *,
+        if_none_match: str,
+        options: RequestOptions | None = None,
+    ) -> Buff163AttributeLatestResponse | None: ...
+    async def latest_all(
+        self,
+        *,
+        if_none_match: str | None = None,
+        options: RequestOptions | None = None,
+    ) -> Buff163AttributeLatestResponse | None:
+        """`GET /markets/buff163/latest/all`: every item and bucket of `latest()` with
+        float, fade, tag and phase attributes in one response, rebuilt at most every
+        3 minutes. Pass the ETag of the previous snapshot as `if_none_match`: an
+        unchanged snapshot returns None."""
+        return await self._call(
+            "GET",
+            "/markets/buff163/latest/all",
+            if_none_match=if_none_match,
+            options=options,
+        )
+
     async def history(
         self,
         *,
@@ -782,7 +814,7 @@ class AsyncBuff163Resource(AsyncResource):
         limit: int | None = None,
         cursor: str | None = None,
         options: RequestOptions | None = None,
-    ) -> AsyncIterator[AttributePriceItem]:
+    ) -> AsyncIterator[Buff163AttributePriceItem]:
         """Every latest Buff163 bucket item, following `nextCursor`."""
         while True:
             result = await self.latest(
