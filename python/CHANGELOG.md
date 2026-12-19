@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `buff163.latest_all(if_none_match=)` for `GET /v1/markets/buff163/latest/all`, every BUFF163 item and bucket in one response; an unchanged snapshot returns None. BUFF163 latest items type `summary`, BUFF's whole-exterior row, and buckets type `askOriginalPriceCents`, `bidOriginalPriceCents` and `originalCurrency`, the prices as BUFF quoted them in CNY fen.
 - Add `auctions` for CS2 auctions on CSFloat (every paid plan). `ending(hours=, item=, min_price_cents=, max_price_cents=, phase=, pattern_class=, max_float_rank=, craft_tag=, limit=)` reads `GET /v2/auctions/ending`, the live auctions ending within up to 24 hours with an estimate of what each copy should fetch. `results(item)` reads `GET /v2/auctions/results`, one item's auction sales over 60 days against its CSFloat buy-now median, with a summary per kind of copy.
 - Add `stickers.scrape()` for the keyless `GET /v2/public/sticker-scrape`, what a scraped CS2 sticker keeps of its value by scrape band and price band. Listing sticker values type the optional `scrapeAdjustedTotalCents` and each slot's `scrapeFactor`.
 - Add `unboxing` for CS2 container unboxing EV: `valuation()`, `nav()` and `simulate()` with `key_cost_cents=`, `index()`, `rare_pulls(min_value_cents=, sort=)` and the keyless `summary()`. Valuations list `rarePulls`, the special copies of the covert, knife and glove finishes with their odds and value, and `evWithRarePulls`. Summaries list the three most valuable in `topRarePulls`.

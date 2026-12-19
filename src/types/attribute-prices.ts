@@ -160,14 +160,62 @@ export interface Buff163LatestParams {
   cursor?: string;
 }
 
+export interface Buff163AttributePriceBucket extends AttributePriceBucket {
+  /** BUFF's goods_id for the item, the id in `buff.163.com/goods/<goods_id>`. */
+  sourceItemId: string;
+  /** `askCents` as BUFF quoted it, in CNY fen (1/100 yuan), before conversion. Null when none was recorded. */
+  askOriginalPriceCents: number | null;
+  /** `bidCents` as BUFF quoted it, in CNY fen, before conversion. Null when none was recorded. */
+  bidOriginalPriceCents: number | null;
+  /** Currency of the original prices, `CNY` for BUFF163. Null exactly when both original prices are null. */
+  originalCurrency: string | null;
+  /** BUFF's buy order count for the bucket, across all prices. Null when unknown. */
+  bidOrderCount: number | null;
+}
+
+/** BUFF's row for the whole exterior, without a tag, float or fade range. A Doppler phase item uses its phase tag row. */
+export interface Buff163ItemSummary {
+  /** BUFF's goods_id for the item. */
+  sourceItemId: string;
+  /** Lowest ask over the whole exterior, with no fees added or removed. Null when nothing is listed. */
+  askCents: Cents | null;
+  /** `askCents` as BUFF quoted it, in CNY fen. */
+  askOriginalPriceCents: number | null;
+  /** Best buy order over the whole exterior. Null when there is none. */
+  bidCents: Cents | null;
+  /** `bidCents` as BUFF quoted it, in CNY fen. */
+  bidOriginalPriceCents: number | null;
+  /** Currency of the original prices, `CNY` for BUFF163. Null exactly when both original prices are null. */
+  originalCurrency: string | null;
+  /** BUFF's listing count for the whole exterior. 0 when nothing is listed, null when unknown. */
+  askListingCount: number | null;
+  /** BUFF's buy order count for the whole exterior, across all prices. 0 when there is none, null when unknown. */
+  bidOrderCount: number | null;
+  /** Start of the 10-minute bucket of the newest observation of either side. */
+  sourceUpdatedAt: IsoDateString;
+  /** True when `sourceUpdatedAt` is more than 30 minutes old. */
+  isStale: boolean;
+}
+
+export interface Buff163AttributePriceItem extends AttributePriceItem {
+  buckets: Buff163AttributePriceBucket[];
+  /** Null when BUFF reported no whole-exterior row in the last 24 hours. */
+  summary: Buff163ItemSummary | null;
+}
+
 export interface Buff163AttributeLatestResponse {
   bucketSchemaVersion: 1;
   market: "buff163";
   currency: "USD";
   asOf: IsoDateString;
-  items: AttributePriceItem[];
+  items: Buff163AttributePriceItem[];
   nextCursor: string | null;
   sourceGaps: string[];
+}
+
+export interface Buff163LatestAllParams {
+  /** The `ETag` of a snapshot you hold. An unchanged snapshot returns null. */
+  ifNoneMatch?: string;
 }
 
 export interface Buff163HistoryParams {

@@ -101,7 +101,7 @@ unit, converted at the rate in `fx`.
 | `recommendations`  | `get`                                                           |
 | `market_analytics` | `get`                                                           |
 | `attribute_prices` | `latest`, `history`, `latest_each`                              |
-| `buff163`          | `latest`, `history`, `latest_each`                              |
+| `buff163`          | `latest`, `history`, `latest_each`, `latest_all`                |
 | `float_premium`    | `get`, `bands`                                                  |
 | `inventory`        | `value_copies`                                                  |
 | `liquidity`        | `get`, `summary`, `batch`, `bulk`, `manifest`                   |

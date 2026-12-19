@@ -2572,14 +2572,82 @@ class Buff163LatestParams(TypedDict):
     cursor: NotRequired[str]
 
 
+class Buff163AttributePriceBucket(TypedDict):
+    bucketId: str
+    bucketKey: str
+    sourceBucketId: str
+    bucketType: Literal["attribute"]
+    attributeType: AttributeType
+    attributeTypes: list[AttributeType]
+    # BUFF's goods_id for the item, the id in `buff.163.com/goods/<goods_id>`.
+    sourceItemId: str
+    dimensions: AttributeBucketDimensions
+    askCents: Cents | None
+    avgAskCents: Cents | None
+    medianAskCents: Cents | None
+    bidCents: Cents | None
+    askListingCount: float | None
+    # BUFF's buy order count for the bucket, across all prices. Null when unknown.
+    bidOrderCount: float | None
+    sourceUpdatedAt: IsoDateString
+    collectedAt: IsoDateString
+    # True when `sourceUpdatedAt` is more than 30 minutes old.
+    isStale: bool
+    # `askCents` as BUFF quoted it, in CNY fen (1/100 yuan), before conversion. Null when none was recorded.
+    askOriginalPriceCents: float | None
+    # `bidCents` as BUFF quoted it, in CNY fen, before conversion. Null when none was recorded.
+    bidOriginalPriceCents: float | None
+    # Currency of the original prices, `CNY` for BUFF163. Null exactly when both original prices are null.
+    originalCurrency: str | None
+
+
+class Buff163ItemSummary(TypedDict):
+    """BUFF's row for the whole exterior, without a tag, float or fade range. A Doppler phase item uses its phase tag row."""
+
+    # BUFF's goods_id for the item.
+    sourceItemId: str
+    # Lowest ask over the whole exterior, with no fees added or removed. Null when nothing is listed.
+    askCents: Cents | None
+    # `askCents` as BUFF quoted it, in CNY fen.
+    askOriginalPriceCents: float | None
+    # Best buy order over the whole exterior. Null when there is none.
+    bidCents: Cents | None
+    # `bidCents` as BUFF quoted it, in CNY fen.
+    bidOriginalPriceCents: float | None
+    # Currency of the original prices, `CNY` for BUFF163. Null exactly when both original prices are null.
+    originalCurrency: str | None
+    # BUFF's listing count for the whole exterior. 0 when nothing is listed, null when unknown.
+    askListingCount: float | None
+    # BUFF's buy order count for the whole exterior, across all prices. 0 when there is none, null when unknown.
+    bidOrderCount: float | None
+    # Start of the 10-minute bucket of the newest observation of either side.
+    sourceUpdatedAt: IsoDateString
+    # True when `sourceUpdatedAt` is more than 30 minutes old.
+    isStale: bool
+
+
+class Buff163AttributePriceItem(TypedDict):
+    canonicalItemId: str
+    marketHashName: str
+    market: str
+    buckets: list[Buff163AttributePriceBucket]
+    # Null when BUFF reported no whole-exterior row in the last 24 hours.
+    summary: Buff163ItemSummary | None
+
+
 class Buff163AttributeLatestResponse(TypedDict):
     bucketSchemaVersion: Literal[1]
     market: Literal["buff163"]
     currency: Literal["USD"]
     asOf: IsoDateString
-    items: list[AttributePriceItem]
+    items: list[Buff163AttributePriceItem]
     nextCursor: str | None
     sourceGaps: list[str]
+
+
+class Buff163LatestAllParams(TypedDict):
+    # The `ETag` of a snapshot you hold. An unchanged snapshot returns null.
+    ifNoneMatch: NotRequired[str]
 
 
 Buff163HistoryParams = TypedDict(

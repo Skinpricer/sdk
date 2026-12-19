@@ -823,7 +823,7 @@ const client = new SkinpricerClient({
 | `client.recommendations` | `get`                                                                                     |
 | `client.marketAnalytics` | `get`                                                                                     |
 | `client.attributePrices` | `latest`, `latestEach`, `history`                                                         |
-| `client.buff163`         | `latest`, `latestEach`, `history`                                                         |
+| `client.buff163`         | `latest`, `latestEach`, `latestAll`, `history`                                            |
 | `client.floatPremium`    | `get`, `bands`                                                                            |
 | `client.inventory`       | `valueCopies`                                                                             |
 | `client.liquidity`       | `get`, `summary`, `batch`, `bulk`, `manifest`                                             |
@@ -992,8 +992,8 @@ retried only when `retry.retryOnMethods` includes them.
 the whole body has been downloaded and parsed, and a timed-out attempt is retried
 from the start. A call can therefore take up to `maxRetries + 1` times `timeoutMs`
 plus the backoff, not counting time spent in `autoThrottle` waits or hooks. The
-large downloads, `prices.latestAll()`, `prices.rolling()`, `prices.daily()` and
-`sales.daily()`, can
+large downloads, `prices.latestAll()`, `buff163.latestAll()`, `prices.rolling()`,
+`prices.daily()` and `sales.daily()`, can
 run past 30 seconds on a slow connection and then download again from the start, so
 give them a larger `timeoutMs`:
 
