@@ -64,7 +64,7 @@ export interface EndingAuction {
   endsAt: IsoDateString;
   /** When the poll last listed the auction. */
   seenAt: IsoDateString;
-  /** Null for a minute or two after the auction enters the 24-hour window, until it is valued. */
+  /** Null for a minute or two after the auction first enters the 24-hour window, until it is valued. */
   estimate: AuctionEstimate | null;
 }
 
@@ -94,14 +94,14 @@ export interface AuctionEstimate {
   /** `plainPriceCents` plus the larger of `floatPremium` and `seedPremium`, never their sum. Null with `estimateReason`. */
   estimateCents: Cents | null;
   estimateReason: AuctionEstimateReason | null;
-  /** The plain copy's price the premiums apply to, as `inventory.valueCopies()` prices it. */
+  /** The plain copy's price the premiums apply to, as `POST /v2/inventory/copies` prices it. */
   plainPriceCents: Cents | null;
   appliedPremium: "float" | "seed" | null;
   floatPremium: AuctionPremium | null;
-  /** Why `floatPremium` is null, as `inventory.valueCopies()` reports it. */
+  /** Why `floatPremium` is null, as `POST /v2/inventory/copies` reports it. */
   floatPremiumReason: string | null;
   seedPremium: AuctionSeedPremium | null;
-  /** Why `seedPremium` is null, as `inventory.valueCopies()` reports it. */
+  /** Why `seedPremium` is null, as `POST /v2/inventory/copies` reports it. */
   seedPremiumReason: string | null;
 }
 
