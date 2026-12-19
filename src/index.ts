@@ -91,6 +91,7 @@ export { ScreenerResource } from "./resources/screener";
 export { StatusResource } from "./resources/status";
 export { StickersResource } from "./resources/stickers";
 export { UnboxingResource } from "./resources/unboxing";
+export { AuctionsResource } from "./resources/auctions";
 
 // Market id constants
 export { ATTRIBUTE_MARKETS, KNOWN_MARKETS } from "./types/markets";

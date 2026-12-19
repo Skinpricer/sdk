@@ -247,6 +247,7 @@ describe("game scope", () => {
       "AggregationsResource",
       "ArbitrageResource",
       "AttributePricesResource",
+      "AuctionsResource",
       "BaseResource",
       "Buff163Resource",
       "CatalogResource",
