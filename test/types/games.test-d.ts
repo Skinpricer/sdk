@@ -13,6 +13,10 @@ import {
   type UnboxingTopRarePull,
   type UnboxingValuation,
   type UnboxingRarePull,
+  type AuctionEstimate,
+  type AuctionKind,
+  type AuctionResultsResponse,
+  type AuctionsEndingResponse,
   type CatalogItemResponse,
   type CraftSalesResponse,
   type PatternClass,
@@ -78,6 +82,7 @@ expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
   | "stickers"
   | "execution"
   | "unboxing"
+  | "auctions"
   | "forGame"
 >();
 const rust = client.forGame("rust");
@@ -312,6 +317,20 @@ void client.unboxing.rarePulls({ sort: "value" });
 expectTypeOf<UnboxingSummary["topRarePulls"]>().toEqualTypeOf<
   UnboxingTopRarePull[] | undefined
 >();
+expectTypeOf(
+  client.auctions.ending({ phase: "Ruby", craftTag: "4x", hours: 6 }),
+).toEqualTypeOf<Promise<AuctionsEndingResponse>>();
+// @ts-expect-error A phase is one of the Doppler phases.
+void client.auctions.ending({ phase: "Phase 5" });
+expectTypeOf<
+  AuctionsEndingResponse["auctions"][number]["estimate"]
+>().toEqualTypeOf<AuctionEstimate | null>();
+expectTypeOf(
+  client.auctions.results("AK-47 | Case Hardened (Field-Tested)"),
+).toEqualTypeOf<Promise<AuctionResultsResponse>>();
+expectTypeOf<
+  AuctionResultsResponse["kinds"][number]["kind"]
+>().toEqualTypeOf<AuctionKind>();
 // @ts-expect-error Rust has no catalog pattern measurements.
 void rust.catalog;
 // @ts-expect-error The snapshot is on the root client and takes the game as a parameter.

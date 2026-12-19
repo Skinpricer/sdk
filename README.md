@@ -646,6 +646,46 @@ chance per opening of a special copy worth at least `minValueCents`
 `summary(id)` needs no key: it returns one container's index numbers and its
 three most valuable special copies in `topRarePulls`.
 
+## CSFloat auctions
+
+`client.auctions` reads CS2 auctions on CSFloat, on every paid plan.
+`ending()` lists the live auctions that end within `hours` (1 to 24, default
+24), soonest first. Each one has its top bid, bid count, starting price,
+minimum next bid, end time and an estimate of what the copy should fetch.
+
+```ts
+const { feed, auctions } = await client.auctions.ending({
+  hours: 6,
+  patternClass: "Blue Gem",
+  maxPriceCents: 500_000,
+});
+
+for (const a of auctions) {
+  a.currentBidCents; // null before the first bid
+  a.minNextBidCents;
+  a.endsAt;
+  a.estimate?.estimateCents; // null with estimate.estimateReason
+}
+feed.coveredUntil; // the last poll listed every auction ending before this
+```
+
+The estimate is the plain copy's price plus the larger of its published float
+and seed premiums, never their sum. It is taken once, when the auction enters
+the 24-hour window. `estimateReason` is `no_premium` when no premium is
+published for the copy, `no_plain_price` or `item_not_found`. `estimate` itself
+is null for a minute or two until the auction is valued. Filter by `item`,
+`minPriceCents`, `maxPriceCents`, `phase`, `patternClass`, `maxFloatRank` (1 is
+the lowest float seen for the item), `craftTag` and `limit` (1 to 500, default
+100).
+
+`results(item)` returns one item's CSFloat auction sales over the last 60
+closed days, newest first. Each sale has the item's CSFloat buy-now median over
+the 7 days before the sale day, null under 5 sales, and `ratio`, the sale price
+divided by that median. A sale's `kinds` are `low_float`, `premium_pattern`,
+`doppler_gem`, `sticker_craft` or `plain`. The response's `kinds` has one row
+per kind with its sale count, median and 90th percentile ratio, and the share
+of sales above 1.5 times the median.
+
 ## CS2 patterns by paint seed
 
 `catalog.get()` and `catalog.getBySlug()` read one CS2 catalog item. They send
@@ -796,6 +836,7 @@ const client = new SkinpricerClient({
 | `client.stickers`        | `applied`, `scrape`                                                                       |
 | `client.execution`       | `check`                                                                                   |
 | `client.unboxing`        | `valuation`, `nav`, `simulate`, `index`, `rarePulls`, `summary`                           |
+| `client.auctions`        | `ending`, `results`                                                                       |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 

@@ -4594,3 +4594,171 @@ class UnboxingSummary(TypedDict):
     maxAgeSeconds: float
     # The three most valuable special copies, with their odds. Empty when none is priced.
     topRarePulls: NotRequired[list[UnboxingTopRarePull]]
+
+
+class AuctionsEndingParams(TypedDict):
+    # Auctions ending within this many hours, 1 to 24. Defaults to 24.
+    hours: NotRequired[float]
+    # An exact CS2 market hash name, without a Doppler phase.
+    item: NotRequired[str]
+    # Lowest current price: the top bid, or the starting price before the first bid.
+    minPriceCents: NotRequired[Cents]
+    # Highest current price, as `minPriceCents`.
+    maxPriceCents: NotRequired[Cents]
+    phase: NotRequired[DopplerPhase]
+    # The seed's pattern class from the game files, or the seed premium's fitted class, case-insensitive.
+    patternClass: NotRequired[str]
+    # Only copies whose float ranks at or below this among the copies of the item seen (1 is the lowest float).
+    maxFloatRank: NotRequired[float]
+    # Only copies whose stickers carry this craft tag.
+    craftTag: NotRequired[ListingStickerCraftTag]
+    # 1 to 500. Defaults to 100.
+    limit: NotRequired[float]
+
+
+class AuctionFeed(TypedDict):
+    polledAt: IsoDateString | None
+    # Every auction ending before this was listed by the last poll; null when it read the whole feed or no poll has run.
+    coveredUntil: IsoDateString | None
+    feedExhausted: bool
+
+
+class AuctionSticker(TypedDict):
+    name: str
+    slot: float
+    wear: float | None
+
+
+class AuctionCharm(TypedDict):
+    name: str
+    pattern: float | None
+
+
+# Why `estimateCents` is null. `no_premium`: no float or seed premium is
+# published for the copy; `plainPriceCents` is still the plain copy's price.
+AuctionEstimateReason: TypeAlias = Literal["item_not_found", "no_plain_price", "no_premium"]
+
+
+class AuctionPremium(TypedDict):
+    # What the attribute adds to `plainPriceCents`.
+    premiumCents: Cents
+    multiplier: float
+    # Sales behind the premium.
+    comparableSaleCount: float
+
+
+class AuctionSeedPremium(TypedDict):
+    # What the attribute adds to `plainPriceCents`.
+    premiumCents: Cents
+    multiplier: float
+    # Sales behind the premium.
+    comparableSaleCount: float
+    # The fitted pattern class the premium pools, if any.
+    patternClass: str | None
+
+
+class AuctionEstimate(TypedDict):
+    """Taken once, when the auction first enters the 24-hour window."""
+
+    estimatedAt: IsoDateString
+    # `plainPriceCents` plus the larger of `floatPremium` and `seedPremium`, never their sum. Null with `estimateReason`.
+    estimateCents: Cents | None
+    estimateReason: AuctionEstimateReason | None
+    # The plain copy's price the premiums apply to, as `inventory.valueCopies()` prices it.
+    plainPriceCents: Cents | None
+    appliedPremium: Literal["float", "seed"] | None
+    floatPremium: AuctionPremium | None
+    # Why `floatPremium` is null, as `inventory.valueCopies()` reports it.
+    floatPremiumReason: str | None
+    seedPremium: AuctionSeedPremium | None
+    # Why `seedPremium` is null, as `inventory.valueCopies()` reports it.
+    seedPremiumReason: str | None
+
+
+class EndingAuction(TypedDict):
+    # CSFloat's listing id.
+    listingId: str
+    url: str
+    marketHashName: str
+    canonicalItemId: str | None
+    float: float | None
+    paintSeed: float | None
+    phase: str | None
+    patternClass: str | None
+    floatRank: float | None
+    # Copies `floatRank` counts among.
+    floatRankOf: float | None
+    stickers: list[AuctionSticker]
+    # The applied stickers at their cash asks, with craft tags.
+    stickerValue: ListingStickerValue | None
+    charms: list[AuctionCharm]
+    # The top bid; null before the first bid.
+    currentBidCents: Cents | None
+    # Null when CSFloat does not state it.
+    bidCount: float | None
+    # The starting price.
+    reservePriceCents: Cents | None
+    minNextBidCents: Cents | None
+    endsAt: IsoDateString
+    # When the poll last listed the auction.
+    seenAt: IsoDateString
+    # Null for a minute or two after the auction enters the 24-hour window, until it is valued.
+    estimate: AuctionEstimate | None
+
+
+class AuctionsEndingResponse(TypedDict):
+    feed: AuctionFeed
+    # Auctions matching the filters before the limit.
+    matched: float
+    # Soonest end first.
+    auctions: list[EndingAuction]
+
+
+# `low_float`: within 0.01 of its wear's lowest float. `premium_pattern`: a
+# seed in one of the item's pattern tiers. `doppler_gem`: Ruby, Sapphire,
+# Black Pearl or Emerald. `sticker_craft`: 4 or more stickers. `plain`: none
+# of these.
+AuctionKind: TypeAlias = Literal["low_float", "premium_pattern", "doppler_gem", "sticker_craft", "plain"]
+
+
+class AuctionKindSummary(TypedDict):
+    kind: AuctionKind
+    # Auction sales of this kind.
+    sales: float
+    # Of those, sales with a buy-now median to compare with.
+    compared: float
+    medianRatio: float | None
+    p90Ratio: float | None
+    # Share of compared sales above 1.5 times the buy-now median.
+    shareOver150Pct: float | None
+
+
+class AuctionResultSale(TypedDict):
+    # CSFloat's listing id.
+    listingId: str
+    soldAt: IsoDateString
+    # Final price.
+    priceCents: Cents
+    phase: str | None
+    float: float | None
+    paintSeed: float | None
+    stickerCount: float | None
+    kinds: list[AuctionKind]
+    # The item's CSFloat buy-now median over the 7 days before the sale day; null under 5 sales.
+    buyNowMedianCents: Cents | None
+    buyNowSaleCount: float
+    # `priceCents / buyNowMedianCents`.
+    ratio: float | None
+
+
+AuctionResultsResponse = TypedDict(
+    "AuctionResultsResponse",
+    {
+        "marketHashName": str,
+        "from": IsoDateString,
+        "to": IsoDateString,
+        "kinds": list[AuctionKindSummary],
+        # Newest first.
+        "sales": list[AuctionResultSale],
+    },
+)

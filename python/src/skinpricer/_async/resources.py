@@ -30,6 +30,8 @@ from ..types import (
     AttributeLatestResponse,
     AttributePriceItem,
     AttributeType,
+    AuctionResultsResponse,
+    AuctionsEndingResponse,
     Buff163AttributeHistoryResponse,
     Buff163AttributeLatestResponse,
     CatalogItemResponse,
@@ -40,6 +42,7 @@ from ..types import (
     CraftSaleVenue,
     Currency,
     CurrentPriceResponse,
+    DopplerPhase,
     ExecutionCheckResponse,
     ExecutionFill,
     FloatPremiumBandsResponse,
@@ -1845,3 +1848,48 @@ class AsyncUnboxingResource(AsyncResource):
 
     async def _container(self, id: str, route: str, query: Mapping[str, Any], options: RequestOptions | None) -> Any:
         return await self._call("GET", f"/containers/{encode_path_segment(id)}/{route}", query=query, options=options)
+
+
+class AsyncAuctionsResource(AsyncResource):
+    """CS2 auctions on CSFloat."""
+
+    _api_version = "v2"
+
+    async def ending(
+        self,
+        *,
+        hours: int | None = None,
+        item: str | None = None,
+        min_price_cents: int | None = None,
+        max_price_cents: int | None = None,
+        phase: DopplerPhase | None = None,
+        pattern_class: str | None = None,
+        max_float_rank: int | None = None,
+        craft_tag: ListingStickerCraftTag | None = None,
+        limit: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> AuctionsEndingResponse:
+        """`GET /v2/auctions/ending`. Live CSFloat auctions ending within `hours` (at most 24),
+        soonest first, each with an estimate of what the copy should fetch."""
+        return await self._call(
+            "GET",
+            "/auctions/ending",
+            query={
+                "hours": hours,
+                "item": item,
+                "minPriceCents": min_price_cents,
+                "maxPriceCents": max_price_cents,
+                "phase": phase,
+                "patternClass": pattern_class,
+                "maxFloatRank": max_float_rank,
+                "craftTag": craft_tag,
+                "limit": limit,
+            },
+            options=options,
+        )
+
+    async def results(self, item: str, *, options: RequestOptions | None = None) -> AuctionResultsResponse:
+        """`GET /v2/auctions/results`. One item's CSFloat auction sales over the last 60 closed
+        days, each against the item's CSFloat buy-now median over the 7 days before the sale.
+        `item` is an exact market hash name, without a Doppler phase."""
+        return await self._call("GET", "/auctions/results", query={"item": item}, options=options)
