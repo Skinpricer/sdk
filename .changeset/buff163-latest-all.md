@@ -1,5 +1,0 @@
----
-"@skinpricer/sdk": minor
----
-
-Add `buff163.latestAll({ ifNoneMatch })` for `GET /v1/markets/buff163/latest/all`, every item and bucket of `buff163.latest()` with `attributes` float, fade, tag and phase in one response, rebuilt at most every 3 minutes. Its `nextCursor` is always null. The body is about 60 MB of JSON and under 3 MB gzipped; runtimes with a built-in `fetch` request and decode gzip themselves. With a matching `ifNoneMatch` it returns `null` for HTTP 304. `buff163.latest()`, `latestEach()` and `latestAll()` now type BUFF163's own fields: each bucket's `askOriginalPriceCents` and `bidOriginalPriceCents` (the prices as BUFF quoted them, in CNY fen), `originalCurrency` and `bidOrderCount` (BUFF's buy order count for the bucket, across all prices), `sourceItemId` as BUFF's goods_id, and each item's `summary`, BUFF's row for the whole exterior with its ask and bid in USD cents and CNY fen, `askListingCount`, `bidOrderCount`, `sourceUpdatedAt` and `isStale`, or null when BUFF reported none in the last 24 hours. New exported types: `Buff163LatestAllParams`, `Buff163AttributePriceItem`, `Buff163AttributePriceBucket` and `Buff163ItemSummary`.
