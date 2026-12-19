@@ -1,5 +1,0 @@
----
-"@skinpricer/sdk": minor
----
-
-Add `screener.list()` for `GET /v2/screener` (Pro and Enterprise) and `screener.listEach()`, which follows `nextCursor`. They screen every CS2 item with a cash ask, from a table rebuilt hourly, by inclusive `min*`/`max*` bounds on the best ask, sale medians and counts, sell speed, listing change, days of supply, volatility, drawdown and rent share, and by `moveClass`, `moveWindow` (1 or 7), `itemType`, `weaponName`, `rarity`, `exterior` and `isStatTrak`, ranked by `sort` and `order`. Each row's `sales`, `sellSpeed`, `move1d`, `move7d`, `supply`, `risk` and `rent` are null when unknown, and `missing` gives the reason. The response also reports `rows`, `inputs`, `matched` and `excluded`, the rows each bound left out for a null value. New exported types: `ScreenerParams`, `ScreenerRangeFilters`, `ScreenerResponse`, `ScreenerRow`, `ScreenerBestAsk`, `ScreenerSales`, `ScreenerSellSpeed`, `ScreenerMove`, `ScreenerSupply`, `ScreenerRisk`, `ScreenerRent`, `ScreenerMissing`, `ScreenerInput`, `ScreenerExcluded`, `ScreenerFactor`, `ScreenerMoveClass`, `ScreenerSort`, `ScreenerItemType` and `ScreenerExterior`.
