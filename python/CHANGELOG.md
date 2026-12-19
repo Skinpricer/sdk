@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `unboxing` for CS2 container unboxing EV: `valuation()`, `nav()` and `simulate()` with `key_cost_cents=`, `index()`, `rare_pulls(min_value_cents=, sort=)` and the keyless `summary()`. Valuations list `rarePulls`, the special copies of the covert, knife and glove finishes with their odds and value, and `evWithRarePulls`. Summaries list the three most valuable in `topRarePulls`.
 - With `attributes` including `"phase"`, the BUFF163 and attribute price reads return Doppler and Gamma Doppler phase buckets on the phase-named item, such as `★ Karambit | Doppler (Factory New) - Phase 2`, not on the base item as on DMarket.
 - The client logs a warning on the `skinpricer` logger once per deprecated API feature and process when a response carries a `Deprecation` header, with the `Sunset` date and the `rel="deprecation"` link. `arbitrage.opportunities()` sends the deprecated `min_notional=` as `minNotionalCents`, and ignores it when `min_notional_cents=` is set. The API stops accepting `minNotional` from 2027-02-17.
 - Add `execution.check(game=, fills=)` for `POST /v2/execution-check` (Pro and Enterprise), which scores 1 to 2,000 of your own fills against the best cash ask or bid and the sale median of the 10-minute bucket that holds each one, with totals per venue and side.

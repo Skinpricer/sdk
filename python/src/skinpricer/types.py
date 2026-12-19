@@ -4198,3 +4198,338 @@ class ExecutionCheckResponse(TypedDict):
     # One result per fill, in the order sent.
     results: list[ExecutionCheckResult]
     totals: list[ExecutionCheckTotals]
+
+
+# How far a container's valuation goes. `available` and `estimated` carry
+# statistics; the others carry an `unavailableReason`.
+UnboxingStatus: TypeAlias = Literal["available", "estimated", "incomplete", "unsupported", "awaiting_catalog"]
+
+
+# `fresh_cash_bids`: every outcome has a fresh cash bid.
+# `unpriced_outcomes_zero`: outcomes without one count as zero proceeds.
+UnboxingStatisticsBasis: TypeAlias = Literal["fresh_cash_bids", "unpriced_outcomes_zero"]
+
+
+# Estimates in the model. `unpriced_outcomes_zero`: outcomes without a fresh
+# cash bid count as zero proceeds. `uniform_float_wear`: wear odds assume a
+# uniform float within the source bounds. `doppler_phase_proxy`: Doppler
+# phases share the price without a phase. `assumed_key_price`: the key costs an
+# assumed USD store price.
+UnboxingCaveat: TypeAlias = Literal["unpriced_outcomes_zero", "uniform_float_wear", "doppler_phase_proxy", "assumed_key_price"]
+
+
+# Where the key cost comes from. A valuation can also report `override`, a `keyCostCents` you passed.
+UnboxingKeyCostSource: TypeAlias = Literal["assumed_usd_key_price", "keyless"]
+
+
+# `pattern_class`: a pattern class of the finish from the game's pattern
+# tables (Case Hardened, Marble Fade, Doppler gems); every class is listed, so
+# the classes of a finish or phase sum to its drop probability.
+# `premium_seed`: a seed or Fade bucket with a confirmed premium.
+# `doppler_phase`: one Doppler phase. `float_tail`: the top 1% or the next 1%
+# of the finish's float range.
+UnboxingRarePullKind: TypeAlias = Literal["pattern_class", "premium_seed", "doppler_phase", "float_tail"]
+
+
+UnboxingRarePullPremiumSource: TypeAlias = Literal["seed_premium", "phase_cash_bid", "float_premium"]
+
+
+# `counted`: adds to `evWithRarePulls`. `not_counted`: priced, but with no
+# confirmed premium over the plain copy, so it adds nothing. `not_priced`: no
+# premium or bid is published; it adds nothing and is not a zero value.
+UnboxingRarePullStatus: TypeAlias = Literal["counted", "not_counted", "not_priced"]
+
+
+class UnboxingQuote(TypedDict):
+    market: str
+    # Integer USD cents. An outcome bid is net of seller fees.
+    priceCents: Cents
+    # `ask` on `caseQuote`, `bid` on an outcome quote.
+    priceKind: Literal["ask", "bid"]
+    # True only for a fresh case ask on a market with a retail checkout. Always false on an outcome bid.
+    purchasable: bool
+    updatedAt: IsoDateString
+
+
+class UnboxingOutcome(TypedDict):
+    canonicalItemId: str | None
+    familyName: str
+    exterior: ScreenerExterior
+    isStatTrak: bool
+    rare: bool
+    # Unconditional probability per opening, unpriced outcomes included.
+    probability: float
+    quote: UnboxingQuote | None
+    missingReason: str | None
+
+
+class UnboxingStatistics(TypedDict):
+    expectedProceedsCents: Cents
+    expectedProfitCents: Cents
+    # EV / opening cost minus one, in basis points.
+    edgeBps: float
+    profitProbability: float
+    rareSpecialProbability: float
+    payoffMedianCents: Cents
+    # 5th percentile of proceeds minus case and key cost.
+    payoffP05Cents: Cents
+    payoffP95Cents: Cents
+    # `max(0, -payoffP05Cents)`.
+    valueAtRisk5Cents: Cents
+    varianceCentsSquared: float
+
+
+UnboxingRarePullFloatRange = TypedDict(
+    "UnboxingRarePullFloatRange",
+    {
+        "from": float,
+        "to": float,
+    },
+)
+
+
+class UnboxingRarePull(TypedDict):
+    """A special copy of a covert, knife or glove finish, with its odds and value."""
+
+    kind: UnboxingRarePullKind
+    familyName: str
+    label: str
+    phase: str | None
+    # Paint seeds in the pull, out of the 1,001 seeds 0 to 1000.
+    seedCount: float | None
+    floatRange: UnboxingRarePullFloatRange | None
+    # Unconditional probability per opening.
+    probability: float
+    # `round(1 / probability)`.
+    oneInOpens: float | None
+    # Fresh net cash bid of the plain copy, averaged over the priced wears and StatTrak. For a Doppler phase, the copy without a phase.
+    plainValueCents: Cents | None
+    # `plainValueCents` times the premium, or a Doppler phase's own cash bid. Null when nothing priced it.
+    valueCents: Cents | None
+    premiumMultiplier: float | None
+    premiumSource: UnboxingRarePullPremiumSource
+    # The sales the seed premium read, or the float premium market.
+    premiumSourceDetail: str | None
+    # Sales behind the premium.
+    sampleSize: float | None
+    status: UnboxingRarePullStatus
+    reason: str | None
+    # Probability within this pull that nothing priced.
+    unpricedProbability: float
+    # What the pull adds to EV per opening: probability times (value minus plain value) when counted, else 0.
+    evContributionCents: float
+
+
+class UnboxingValuation(TypedDict):
+    """`GET /v1/containers/{id}/unboxing-ev` and `GET /v1/containers/{id}/nav`."""
+
+    containerId: str
+    slug: str
+    name: str
+    game: Literal["cs2"]
+    status: UnboxingStatus
+    unavailableReason: str | None
+    caseQuote: UnboxingQuote | None
+    keyCostCents: Cents | None
+    keyCostSource: Literal["override"] | UnboxingKeyCostSource | None
+    openingCostCents: Cents | None
+    # Expected proceeds minus key cost.
+    navCents: Cents | None
+    # Case price / NAV minus one, in basis points. Null when NAV is not positive.
+    premiumBps: float | None
+    statistics: UnboxingStatistics | None
+    statisticsBasis: UnboxingStatisticsBasis | None
+    # Probability that resolves to catalog items.
+    catalogCoverageProbability: float
+    # Probability with a fresh cash bid. Missing probability is never redistributed.
+    pricedProbability: float
+    unpricedProbability: float
+    # Probability times proceeds over priced outcomes only. Not the EV when coverage is incomplete.
+    pricedContributionCents: float
+    outcomes: list[UnboxingOutcome]
+    caveats: list[UnboxingCaveat]
+    assumptions: list[str]
+    oddsSource: str
+    modelVersion: str
+    feeModelVersion: str
+    calculatedAt: IsoDateString
+    rarePullsModelVersion: NotRequired[str]
+    # Null when the premium sources are not served.
+    rarePulls: NotRequired[list[UnboxingRarePull] | None]
+    # Sum of the pulls' `evContributionCents`, rounded. A copy that is two kinds of pull counts in both.
+    rarePullsExtraCents: NotRequired[Cents | None]
+    # `statistics.expectedProceedsCents` plus `rarePullsExtraCents`. The plain EV is unchanged. Null when EV is null.
+    evWithRarePulls: NotRequired[Cents | None]
+
+
+class UnboxingParams(TypedDict):
+    # Assumed key cost in USD cents, 0 to 100000.
+    keyCostCents: NotRequired[float]
+
+
+class UnboxingSimulateParams(TypedDict):
+    # Assumed key cost in USD cents, 0 to 100000.
+    keyCostCents: NotRequired[float]
+    # Independent single-opening trials, 1 to 10000. Defaults to 1000.
+    n: NotRequired[float]
+    # uint32 seed for a reproducible run. Defaults to 574.
+    seed: NotRequired[float]
+
+
+class UnboxingHistogramBin(TypedDict):
+    payoffCents: Cents
+    count: float
+
+
+class UnboxingSimulation(TypedDict):
+    n: float
+    seed: float
+    # Sampled statistics over `n` single openings, on the valuation's statistics basis.
+    statistics: UnboxingStatistics
+    histogram: list[UnboxingHistogramBin]
+
+
+class UnboxingSimulationResponse(TypedDict):
+    """`GET /v1/containers/{id}/simulate`. `simulation` is null when the valuation has no statistics."""
+
+    valuation: UnboxingValuation
+    simulation: UnboxingSimulation | None
+
+
+class UnboxingIndexConstituent(TypedDict):
+    containerId: str
+    canonicalItemId: str
+    slug: str
+    caseQuote: UnboxingQuote
+    keyCostCents: Cents
+    keyCostSource: UnboxingKeyCostSource
+    openingCostCents: Cents
+    expectedProceedsCents: Cents
+    edgeBps: float
+    statisticsBasis: UnboxingStatisticsBasis
+    unpricedProbability: float
+    # Outcomes counted as zero proceeds. Their quotes stay null.
+    unpricedOutcomes: list[UnboxingOutcome]
+    caveats: list[UnboxingCaveat]
+
+
+class UnboxingIndexExclusion(TypedDict):
+    containerId: str
+    canonicalItemId: str
+    slug: str
+    status: UnboxingStatus
+    pricedProbability: float
+    reason: str
+
+
+class UnboxingIndexSnapshot(TypedDict):
+    """`GET /v1/index/unboxing-ev`. Built every five minutes. 100 is breakeven."""
+
+    # 100 plus the mean constituent edge in percentage points.
+    value: float | None
+    meanEdgeBps: float | None
+    methodology: Literal["equal_weight_ev_to_opening_cost"]
+    includedCount: float
+    excludedCount: float
+    constituents: list[UnboxingIndexConstituent]
+    exclusions: list[UnboxingIndexExclusion]
+    modelVersion: str
+    feeModelVersion: str
+    calculatedAt: IsoDateString
+    # When the oldest catalog and quote read of the snapshot started.
+    asOf: IsoDateString
+    ageSeconds: float
+    maxAgeSeconds: float
+
+
+class UnboxingTopRarePull(TypedDict):
+    """A priced special copy worth more than the plain copy."""
+
+    kind: UnboxingRarePullKind
+    familyName: str
+    label: str
+    phase: str | None
+    # Probability per opening.
+    probability: float
+    oneInOpens: float
+    # Net cash bid of the plain copy.
+    plainValueCents: Cents
+    valueCents: Cents
+
+
+UnboxingRarePullSort: TypeAlias = Literal["chance", "share"]
+
+
+class UnboxingRarePullsParams(TypedDict):
+    # Count only special copies worth at least this, in USD cents. Defaults to 0.
+    minValueCents: NotRequired[float]
+    # `chance` (default) or `share`.
+    sort: NotRequired[UnboxingRarePullSort]
+
+
+class UnboxingRarePullRankingRow(TypedDict):
+    rank: float
+    containerId: str
+    canonicalItemId: str
+    slug: str
+    # Sum of the per-opening probabilities of the special copies worth at least `minValueCents`. Pulls can overlap, so this is an upper bound on the chance of at least one.
+    chance: float
+    oneInOpens: float | None
+    # Special copies worth at least `minValueCents`.
+    specialCount: float
+    # Plain EV.
+    expectedProceedsCents: Cents | None
+    rarePullsExtraCents: Cents
+    evWithRarePulls: Cents | None
+    # `rarePullsExtraCents / evWithRarePulls`, in basis points. Null without EV.
+    shareBps: float | None
+    topRarePull: UnboxingTopRarePull | None
+
+
+class UnboxingRarePullRanking(TypedDict):
+    """`GET /v1/index/unboxing-rare-pulls`. Read from the same snapshot as the index."""
+
+    sort: UnboxingRarePullSort
+    minValueCents: Cents
+    containers: list[UnboxingRarePullRankingRow]
+    rarePullsModelVersion: str
+    calculatedAt: IsoDateString
+    asOf: IsoDateString
+    ageSeconds: float
+    maxAgeSeconds: float
+
+
+class UnboxingSummaryEstimate(TypedDict):
+    # Expected seller-net cash proceeds of one opening.
+    expectedProceedsCents: Cents
+    # Container ask plus key cost.
+    openingCostCents: Cents
+    caseQuote: UnboxingQuote
+    keyCostCents: Cents
+    keyCostSource: UnboxingKeyCostSource
+    expectedProfitCents: Cents
+    edgeBps: float
+    statisticsBasis: UnboxingStatisticsBasis
+    unpricedProbability: float
+
+
+class UnboxingSummary(TypedDict):
+    """`GET /v1/public/containers/{id}/unboxing-summary`. The container's index numbers."""
+
+    containerId: str
+    canonicalItemId: str
+    slug: str
+    game: Literal["cs2"]
+    status: UnboxingStatus
+    unavailableReason: str | None
+    # Null when the index excludes the container.
+    estimate: UnboxingSummaryEstimate | None
+    caveats: list[UnboxingCaveat]
+    modelVersion: str
+    feeModelVersion: str
+    calculatedAt: IsoDateString
+    asOf: IsoDateString
+    ageSeconds: float
+    maxAgeSeconds: float
+    # The three most valuable special copies, with their odds. Empty when none is priced.
+    topRarePulls: NotRequired[list[UnboxingTopRarePull]]

@@ -595,6 +595,42 @@ fills are still scored. Fills older than 90 days are `too_old`. A native
 key's fee profile. One request takes 1 to 2,000 fills and costs 15 rate-limit
 units per started 100.
 
+## Unboxing EV and rare pulls
+
+`client.unboxing` values one opening of a CS2 case or other container on every
+paid plan. `id` is a container id, canonical item id or catalog slug.
+`valuation()` returns the odds of every outcome with its fresh net cash bid, the
+EV, NAV and payoff statistics. `rarePulls` lists the special copies of the
+covert, knife and glove finishes: pattern classes, Doppler phases, premium seeds
+and float tails, each with its odds and value.
+
+```ts
+const v = await client.unboxing.valuation("kilowatt-case");
+
+v.statistics?.expectedProceedsCents; // EV of one opening, in cents
+v.evWithRarePulls; // EV plus what confirmed premiums add
+for (const pull of v.rarePulls ?? []) {
+  pull.label; // names the class, phase, seeds or float range
+  pull.oneInOpens; // 1 in this many openings
+  pull.valueCents; // null when nothing priced it
+  pull.status; // counted, not_counted or not_priced
+}
+```
+
+Only `counted` pulls add to `evWithRarePulls`; the plain EV in `statistics`
+stays unchanged. A `not_priced` pull has no published premium, which is not a
+value of zero. `nav()` returns the same response. `simulate(id, { n, seed })`
+adds the sampled payoffs of `n` single openings. `keyCostCents` replaces the
+assumed key price on all three.
+
+`index()` returns the unboxing index, a snapshot of every container built every
+five minutes. `rarePulls({ minValueCents, sort })` ranks its containers by the
+chance per opening of a special copy worth at least `minValueCents`
+(`sort: "chance"`), or by the share of `evWithRarePulls` those copies add
+(`sort: "share"`). Pulls can overlap, so `chance` is an upper bound.
+`summary(id)` needs no key: it returns one container's index numbers and its
+three most valuable special copies in `topRarePulls`.
+
 ## CS2 patterns by paint seed
 
 `catalog.get()` and `catalog.getBySlug()` read one CS2 catalog item. They send
@@ -744,6 +780,7 @@ const client = new SkinpricerClient({
 | `client.screener`        | `list`, `listEach`                                                                        |
 | `client.stickers`        | `applied`                                                                                 |
 | `client.execution`       | `check`                                                                                   |
+| `client.unboxing`        | `valuation`, `nav`, `simulate`, `index`, `rarePulls`, `summary`                           |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
