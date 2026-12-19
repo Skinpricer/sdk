@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { SkinpricerClient, type AppliedStickerResponse } from "../../src";
+import {
+  SkinpricerClient,
+  type AppliedStickerResponse,
+  type StickerScrapeResponse,
+} from "../../src";
 import { createMockFetch } from "../helpers/mock-fetch";
 
 const counts = {
@@ -88,5 +92,71 @@ describe("applied stickers", () => {
       "Sticker | Crown (Foil)",
     );
     expect(res.looseSupply).toBeNull();
+  });
+});
+
+const scrape: StickerScrapeResponse = {
+  methodVersion: 1,
+  builtAt: "2026-12-19T00:12:41.000Z",
+  from: "2026-11-19",
+  to: "2026-12-19",
+  holdoutFrom: "2026-12-09",
+  sales: 43738,
+  cellSales: 39299,
+  cells: [
+    {
+      wearAbove: 0.75,
+      wearAtMost: 1,
+      priceFromCents: 500,
+      priceBelowCents: 5000,
+      factor: 0,
+      sales: 192,
+      holdoutSales: 73,
+      share: -0.0129,
+      intactShare: 0.0663,
+      trainP: 0.003266,
+      holdoutP: 0.000023,
+    },
+  ],
+};
+
+describe("sticker scrape", () => {
+  it("reads the keyless v2 table on the pricing host", async () => {
+    const mock = createMockFetch({ json: scrape });
+    const client = new SkinpricerClient({
+      apiKey: "sk_test_abc",
+      fetch: mock.fetch,
+      retry: false,
+    });
+    const res = await client.stickers.scrape();
+    const url = new URL(mock.calls[0]?.url ?? "");
+    expect(url.origin).toBe("https://pricing.skinpricer.com");
+    expect(url.pathname).toBe("/v2/public/sticker-scrape");
+    expect(url.search).toBe("");
+    expect(mock.calls[0]?.headers.authorization).toBeUndefined();
+    expect(res.cells[0]?.factor).toBe(0);
+  });
+
+  it("reads the table before the first fit", async () => {
+    const mock = createMockFetch({
+      json: {
+        ...scrape,
+        builtAt: null,
+        from: null,
+        to: null,
+        holdoutFrom: null,
+        sales: 0,
+        cellSales: 0,
+        cells: [],
+      },
+    });
+    const client = new SkinpricerClient({
+      apiKey: "sk_test_abc",
+      fetch: mock.fetch,
+      retry: false,
+    });
+    const res = await client.stickers.scrape();
+    expect(res.builtAt).toBeNull();
+    expect(res.cells).toEqual([]);
   });
 });

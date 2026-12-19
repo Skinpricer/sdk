@@ -514,6 +514,21 @@ never seen applied returns zero counts, and the counts update every hour.
 Items of a Major from `GET /v2/public/majors/{slug}` carry four of these totals
 in `applied`, typed as `MajorApplied`.
 
+`stickers.scrape()` reads the table of what a scraped sticker keeps of its value,
+also without a key. Each cell is a scrape band and a band of the loose sticker's
+price, with `factor` from 0 to 1, fitted once a day from sales of skins with
+stickers. Only cells whose discount held up on held-out sales are listed, and
+before the first fit `cells` is empty. A listing's `stickerValue` gives each
+slot's `scrapeFactor` from this table and `scrapeAdjustedTotalCents`, the total
+with each slot at its price times its factor.
+
+```ts
+const scrape = await client.stickers.scrape();
+
+scrape.cells; // { wearAbove, wearAtMost, priceFromCents, priceBelowCents, factor, ... }
+listing.stickerValue?.scrapeAdjustedTotalCents; // the sticker value after scrapes
+```
+
 ## CS2 and Rust item screener
 
 Pro and Enterprise plans can screen every CS2 or Rust item with a cash ask, in a
@@ -778,7 +793,7 @@ const client = new SkinpricerClient({
 | `client.sales`           | `changes`, `poll`, `stream`, `daily`, `coverage`, `crafts`, `craftsEach`                  |
 | `client.catalog`         | `get`, `getBySlug`                                                                        |
 | `client.screener`        | `list`, `listEach`                                                                        |
-| `client.stickers`        | `applied`                                                                                 |
+| `client.stickers`        | `applied`, `scrape`                                                                       |
 | `client.execution`       | `check`                                                                                   |
 | `client.unboxing`        | `valuation`, `nav`, `simulate`, `index`, `rarePulls`, `summary`                           |
 

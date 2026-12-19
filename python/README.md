@@ -111,7 +111,7 @@ unit, converted at the rate in `fx`.
 | `sales`            | `changes`, `poll`, `stream`, `daily`, `coverage`, `crafts`, `crafts_each` |
 | `catalog`          | `get`, `get_by_slug`                                            |
 | `screener`         | `list`, `list_each`                                             |
-| `stickers`         | `applied`                                                       |
+| `stickers`         | `applied`, `scrape`                                             |
 | `execution`        | `check`                                                         |
 | `unboxing`         | `valuation`, `nav`, `simulate`, `index`, `rare_pulls`, `summary` |
 

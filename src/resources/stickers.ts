@@ -1,5 +1,8 @@
 import type { RequestOptions } from "../http/http-client";
-import type { AppliedStickerResponse } from "../types/stickers";
+import type {
+  AppliedStickerResponse,
+  StickerScrapeResponse,
+} from "../types/stickers";
 import { BaseResource } from "./resource";
 
 /** CS2 stickers. Needs no key. */
@@ -21,6 +24,23 @@ export class StickersResource extends BaseResource {
         authenticated: false,
         path: "/public/applied-stickers",
         query: { sticker },
+      },
+      options,
+    );
+  }
+
+  /**
+   * `GET /v2/public/sticker-scrape`. What a scraped CS2 sticker keeps of its
+   * value, by scrape band and the loose sticker's price band, fitted from
+   * sales of skins with stickers. Listing `stickerValue` takes each slot's
+   * `scrapeFactor` from it.
+   */
+  scrape(options?: RequestOptions): Promise<StickerScrapeResponse> {
+    return this.call<StickerScrapeResponse>(
+      {
+        method: "GET",
+        authenticated: false,
+        path: "/public/sticker-scrape",
       },
       options,
     );
