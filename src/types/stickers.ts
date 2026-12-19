@@ -1,4 +1,4 @@
-import type { IsoDateString } from "./shared";
+import type { Cents, IsoDateString } from "./shared";
 
 /**
  * Copies seen with a sticker applied: a lower bound, not the number applied in
@@ -90,4 +90,55 @@ export interface MajorApplied {
   /** Non-souvenir copies seen listed in the last 2 days. */
   listedNow: number;
   souvenirCopies: number;
+}
+
+/** One scrape band and sticker price band of `StickerScrapeResponse`. */
+export interface StickerScrapeCell {
+  /** The cell holds stickers with wear above this. */
+  wearAbove: number;
+  /** The cell holds stickers with wear up to and including this. */
+  wearAtMost: number;
+  /** The cell holds stickers whose loose price is at least this. */
+  priceFromCents: Cents;
+  /** The cell holds stickers whose loose price is below this. Null for the top band. */
+  priceBelowCents: Cents | null;
+  /**
+   * The share of an intact sticker's value a sticker in this cell adds, 0 to 1:
+   * `share` over `intactShare`. Sticker value uses it as a slot's `scrapeFactor`.
+   */
+  factor: number;
+  /** Sales in the window in this cell, the holdout included. */
+  sales: number;
+  /** Of those, the sales on or after `holdoutFrom`. */
+  holdoutSales: number;
+  /** Median share of the stickers' value buyers paid over a plain copy of the skin. */
+  share: number;
+  /** The same median for intact stickers of the price band. */
+  intactShare: number;
+  /** One-sided Mann-Whitney p that the cell paid less than intact stickers of its price band, before `holdoutFrom`. */
+  trainP: number;
+  /** The same test on or after `holdoutFrom`. */
+  holdoutP: number;
+}
+
+/**
+ * `GET /v2/public/sticker-scrape`. Fitted once a UTC day. Before the first fit
+ * `builtAt`, `from`, `to` and `holdoutFrom` are null and `cells` is empty.
+ */
+export interface StickerScrapeResponse {
+  /** Changes when the bands, the sale rule or the test change. */
+  methodVersion: number;
+  builtAt: IsoDateString | null;
+  /** First UTC sale day the fit read, `YYYY-MM-DD`. */
+  from: string | null;
+  /** The fit read sales before this UTC day. */
+  to: string | null;
+  /** First UTC day of the holdout, the last third of the window. */
+  holdoutFrom: string | null;
+  /** Sales with stickers, sticker wear and a share that the fit read. */
+  sales: number;
+  /** Of those, the sales with at least 80% of their sticker value in one cell, intact included. */
+  cellSales: number;
+  /** Published cells only. A scraped sticker outside them has `scrapeFactor` null. */
+  cells: StickerScrapeCell[];
 }

@@ -285,6 +285,7 @@ ROUTES: list[tuple[str, tuple[Any, ...], dict[str, Any], str, str, Any]] = [
         f"{V2}/public/applied-stickers?sticker=Sticker+%7C+Crown+%28Foil%29",
         None,
     ),
+    ("stickers.scrape", (), {}, "GET", f"{V2}/public/sticker-scrape", None),
     (
         "unboxing.valuation",
         ("kilowatt-case",),

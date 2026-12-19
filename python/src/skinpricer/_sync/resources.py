@@ -96,6 +96,7 @@ from ..types import (
     ScreenerResponse,
     ScreenerRow,
     ScreenerSort,
+    StickerScrapeResponse,
     UnboxingIndexSnapshot,
     UnboxingRarePullRanking,
     UnboxingRarePullSort,
@@ -1763,6 +1764,11 @@ class StickersResource(Resource):
         return self._call(
             "GET", "/public/applied-stickers", query={"sticker": sticker}, authenticated=False, options=options
         )
+
+    def scrape(self, *, options: RequestOptions | None = None) -> StickerScrapeResponse:
+        """`GET /v2/public/sticker-scrape`. What a scraped CS2 sticker keeps of its value, by
+        scrape band and the loose sticker's price band, fitted from sales of skins with stickers."""
+        return self._call("GET", "/public/sticker-scrape", authenticated=False, options=options)
 
 
 class ExecutionResource(Resource):

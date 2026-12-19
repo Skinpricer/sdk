@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Add `stickers.scrape()` for the keyless `GET /v2/public/sticker-scrape`, what a scraped CS2 sticker keeps of its value by scrape band and price band. Listing sticker values type the optional `scrapeAdjustedTotalCents` and each slot's `scrapeFactor`.
 - Add `unboxing` for CS2 container unboxing EV: `valuation()`, `nav()` and `simulate()` with `key_cost_cents=`, `index()`, `rare_pulls(min_value_cents=, sort=)` and the keyless `summary()`. Valuations list `rarePulls`, the special copies of the covert, knife and glove finishes with their odds and value, and `evWithRarePulls`. Summaries list the three most valuable in `topRarePulls`.
 - With `attributes` including `"phase"`, the BUFF163 and attribute price reads return Doppler and Gamma Doppler phase buckets on the phase-named item, such as `★ Karambit | Doppler (Factory New) - Phase 2`, not on the base item as on DMarket.
 - The client logs a warning on the `skinpricer` logger once per deprecated API feature and process when a response carries a `Deprecation` header, with the `Sunset` date and the `rel="deprecation"` link. `arbitrage.opportunities()` sends the deprecated `min_notional=` as `minNotionalCents`, and ignores it when `min_notional_cents=` is set. The API stops accepting `minNotional` from 2027-02-17.

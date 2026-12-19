@@ -480,6 +480,11 @@ class ListingStickerSlotValue(TypedDict):
     price: Cents | None
     market: str | None
     quoteAgeSeconds: float | None
+    # The share of a new sticker's price this scraped copy is worth, from
+    # `stickers.scrape()`: 1 when wear is 0 or unknown, null when the slot has no
+    # price or its scrape and price band have no published factor. Absent on
+    # older copy checks.
+    scrapeFactor: NotRequired[float | None]
 
 
 class ListingStickerValue(TypedDict):
@@ -489,6 +494,10 @@ class ListingStickerValue(TypedDict):
     totalCents: Cents
     # The part of `totalCents` from slots with wear above 0.
     scrapedTotalCents: Cents
+    # `totalCents` with each priced slot times its `scrapeFactor`, rounded to the
+    # cent. A slot whose factor is null counts at full price. Absent on older
+    # copy checks.
+    scrapeAdjustedTotalCents: NotRequired[Cents]
     # True when a slot is unpriced or unmatched, so `totalCents` leaves it out.
     partial: bool
     craftTags: list[ListingStickerCraftTag]
@@ -4069,6 +4078,58 @@ class MajorApplied(TypedDict):
     # Non-souvenir copies seen listed in the last 2 days.
     listedNow: float
     souvenirCopies: float
+
+
+class StickerScrapeCell(TypedDict):
+    """One scrape band and sticker price band of `StickerScrapeResponse`."""
+
+    # The cell holds stickers with wear above this.
+    wearAbove: float
+    # The cell holds stickers with wear up to and including this.
+    wearAtMost: float
+    # The cell holds stickers whose loose price is at least this.
+    priceFromCents: Cents
+    # The cell holds stickers whose loose price is below this. Null for the top band.
+    priceBelowCents: Cents | None
+    # The share of an intact sticker's value a sticker in this cell adds, 0 to 1:
+    # `share` over `intactShare`. Sticker value uses it as a slot's `scrapeFactor`.
+    factor: float
+    # Sales in the window in this cell, the holdout included.
+    sales: float
+    # Of those, the sales on or after `holdoutFrom`.
+    holdoutSales: float
+    # Median share of the stickers' value buyers paid over a plain copy of the skin.
+    share: float
+    # The same median for intact stickers of the price band.
+    intactShare: float
+    # One-sided Mann-Whitney p that the cell paid less than intact stickers of its price band, before `holdoutFrom`.
+    trainP: float
+    # The same test on or after `holdoutFrom`.
+    holdoutP: float
+
+
+# `GET /v2/public/sticker-scrape`. Fitted once a UTC day. Before the first fit
+# `builtAt`, `from`, `to` and `holdoutFrom` are null and `cells` is empty.
+StickerScrapeResponse = TypedDict(
+    "StickerScrapeResponse",
+    {
+        # Changes when the bands, the sale rule or the test change.
+        "methodVersion": float,
+        "builtAt": IsoDateString | None,
+        # First UTC sale day the fit read, `YYYY-MM-DD`.
+        "from": str | None,
+        # The fit read sales before this UTC day.
+        "to": str | None,
+        # First UTC day of the holdout, the last third of the window.
+        "holdoutFrom": str | None,
+        # Sales with stickers, sticker wear and a share that the fit read.
+        "sales": float,
+        # Of those, the sales with at least 80% of their sticker value in one cell, intact included.
+        "cellSales": float,
+        # Published cells only. A scraped sticker outside them has `scrapeFactor` null.
+        "cells": list[StickerScrapeCell],
+    },
+)
 
 
 ExecutionSide: TypeAlias = Literal["buy", "sell"]

@@ -3,6 +3,10 @@ import {
   SkinpricerClient,
   type AppliedLooseSupply,
   type AppliedStickerResponse,
+  type ListingStickerSlotValue,
+  type ListingStickerValue,
+  type StickerScrapeCell,
+  type StickerScrapeResponse,
   type MajorApplied,
   type UnboxingRarePullRanking,
   type UnboxingSummary,
@@ -282,6 +286,18 @@ expectTypeOf<
   AppliedStickerResponse["looseSupply"]
 >().toEqualTypeOf<AppliedLooseSupply | null>();
 expectTypeOf<MajorApplied["souvenirCopies"]>().toEqualTypeOf<number>();
+expectTypeOf(client.stickers.scrape()).toEqualTypeOf<
+  Promise<StickerScrapeResponse>
+>();
+expectTypeOf<StickerScrapeCell["priceBelowCents"]>().toEqualTypeOf<
+  number | null
+>();
+expectTypeOf<ListingStickerValue["scrapeAdjustedTotalCents"]>().toEqualTypeOf<
+  number | undefined
+>();
+expectTypeOf<ListingStickerSlotValue["scrapeFactor"]>().toEqualTypeOf<
+  number | null | undefined
+>();
 expectTypeOf(client.unboxing.valuation("kilowatt-case")).toEqualTypeOf<
   Promise<UnboxingValuation>
 >();

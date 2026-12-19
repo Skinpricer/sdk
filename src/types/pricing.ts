@@ -126,6 +126,13 @@ export interface ListingStickerSlotValue {
   price: Cents | null;
   market: string | null;
   quoteAgeSeconds: number | null;
+  /**
+   * The share of a new sticker's price this scraped copy is worth, from
+   * `stickers.scrape()`: 1 when wear is 0 or unknown, null when the slot has no
+   * price or its scrape and price band have no published factor. Absent on
+   * older copy checks.
+   */
+  scrapeFactor?: number | null;
 }
 
 /** What the applied stickers and patches cost to buy new today, from fresh cash asks. */
@@ -134,6 +141,12 @@ export interface ListingStickerValue {
   totalCents: Cents;
   /** The part of `totalCents` from slots with wear above 0. */
   scrapedTotalCents: Cents;
+  /**
+   * `totalCents` with each priced slot times its `scrapeFactor`, rounded to the
+   * cent. A slot whose factor is null counts at full price. Absent on older
+   * copy checks.
+   */
+  scrapeAdjustedTotalCents?: Cents;
   /** True when a slot is unpriced or unmatched, so `totalCents` leaves it out. */
   partial: boolean;
   craftTags: ListingStickerCraftTag[];
