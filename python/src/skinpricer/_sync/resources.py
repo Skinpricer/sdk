@@ -96,6 +96,12 @@ from ..types import (
     ScreenerResponse,
     ScreenerRow,
     ScreenerSort,
+    UnboxingIndexSnapshot,
+    UnboxingRarePullRanking,
+    UnboxingRarePullSort,
+    UnboxingSimulationResponse,
+    UnboxingSummary,
+    UnboxingValuation,
 )
 from ._http import HttpClient
 from ._io import (
@@ -1774,3 +1780,63 @@ class ExecutionResource(Resource):
         return self._call(
             "POST", "/execution-check", query={"game": game}, body={"fills": list(fills)}, options=options
         )
+
+
+class UnboxingResource(Resource):
+    """CS2 container unboxing EV, with the odds and value of the rare pulls. `id` is a
+    container id, canonical item id or catalog slug."""
+
+    def valuation(
+        self, id: str, *, key_cost_cents: int | None = None, options: RequestOptions | None = None
+    ) -> UnboxingValuation:
+        """`GET /v1/containers/{id}/unboxing-ev`."""
+        return self._container(id, "unboxing-ev", {"keyCostCents": key_cost_cents}, options)
+
+    def nav(
+        self, id: str, *, key_cost_cents: int | None = None, options: RequestOptions | None = None
+    ) -> UnboxingValuation:
+        """`GET /v1/containers/{id}/nav`. The same response as `valuation()`."""
+        return self._container(id, "nav", {"keyCostCents": key_cost_cents}, options)
+
+    def simulate(
+        self,
+        id: str,
+        *,
+        key_cost_cents: int | None = None,
+        n: int | None = None,
+        seed: int | None = None,
+        options: RequestOptions | None = None,
+    ) -> UnboxingSimulationResponse:
+        """`GET /v1/containers/{id}/simulate`. `n` independent single openings."""
+        return self._container(id, "simulate", {"keyCostCents": key_cost_cents, "n": n, "seed": seed}, options)
+
+    def index(self, *, options: RequestOptions | None = None) -> UnboxingIndexSnapshot:
+        """`GET /v1/index/unboxing-ev`."""
+        return self._call("GET", "/index/unboxing-ev", options=options)
+
+    def rare_pulls(
+        self,
+        *,
+        min_value_cents: int | None = None,
+        sort: UnboxingRarePullSort | None = None,
+        options: RequestOptions | None = None,
+    ) -> UnboxingRarePullRanking:
+        """`GET /v1/index/unboxing-rare-pulls`. Containers ranked by their rare pulls."""
+        return self._call(
+            "GET",
+            "/index/unboxing-rare-pulls",
+            query={"minValueCents": min_value_cents, "sort": sort},
+            options=options,
+        )
+
+    def summary(self, id: str, *, options: RequestOptions | None = None) -> UnboxingSummary:
+        """`GET /v1/public/containers/{id}/unboxing-summary`. Needs no key."""
+        return self._call(
+            "GET",
+            f"/public/containers/{encode_path_segment(id)}/unboxing-summary",
+            authenticated=False,
+            options=options,
+        )
+
+    def _container(self, id: str, route: str, query: Mapping[str, Any], options: RequestOptions | None) -> Any:
+        return self._call("GET", f"/containers/{encode_path_segment(id)}/{route}", query=query, options=options)

@@ -267,6 +267,7 @@ describe("game scope", () => {
       "ScreenerResource",
       "StatusResource",
       "StickersResource",
+      "UnboxingResource",
     ]);
   });
 

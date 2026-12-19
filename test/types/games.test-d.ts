@@ -4,6 +4,11 @@ import {
   type AppliedLooseSupply,
   type AppliedStickerResponse,
   type MajorApplied,
+  type UnboxingRarePullRanking,
+  type UnboxingSummary,
+  type UnboxingTopRarePull,
+  type UnboxingValuation,
+  type UnboxingRarePull,
   type CatalogItemResponse,
   type CraftSalesResponse,
   type PatternClass,
@@ -68,6 +73,7 @@ expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
   | "screener"
   | "stickers"
   | "execution"
+  | "unboxing"
   | "forGame"
 >();
 const rust = client.forGame("rust");
@@ -276,6 +282,20 @@ expectTypeOf<
   AppliedStickerResponse["looseSupply"]
 >().toEqualTypeOf<AppliedLooseSupply | null>();
 expectTypeOf<MajorApplied["souvenirCopies"]>().toEqualTypeOf<number>();
+expectTypeOf(client.unboxing.valuation("kilowatt-case")).toEqualTypeOf<
+  Promise<UnboxingValuation>
+>();
+expectTypeOf<UnboxingValuation["rarePulls"]>().toEqualTypeOf<
+  UnboxingRarePull[] | null | undefined
+>();
+expectTypeOf(
+  client.unboxing.rarePulls({ minValueCents: 10_000, sort: "share" }),
+).toEqualTypeOf<Promise<UnboxingRarePullRanking>>();
+// @ts-expect-error The ranking sorts by chance or share.
+void client.unboxing.rarePulls({ sort: "value" });
+expectTypeOf<UnboxingSummary["topRarePulls"]>().toEqualTypeOf<
+  UnboxingTopRarePull[] | undefined
+>();
 // @ts-expect-error Rust has no catalog pattern measurements.
 void rust.catalog;
 // @ts-expect-error The snapshot is on the root client and takes the game as a parameter.
