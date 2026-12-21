@@ -160,14 +160,20 @@ export interface Buff163LatestParams {
   cursor?: string;
 }
 
+type CnyFen = number;
+
 export interface Buff163AttributePriceBucket extends AttributePriceBucket {
   /** BUFF's goods_id for the item, the id in `buff.163.com/goods/<goods_id>`. */
   sourceItemId: string;
   /** `askCents` as BUFF quoted it, in CNY fen (1/100 yuan), before conversion. Null when none was recorded. */
   askOriginalPriceCents: number | null;
+  /** Mean of BUFF's 10 lowest asks, or all asks if fewer are listed, in USD cents. Null without a valid mean on the latest listed ask. */
+  avgAskCents: Cents | null;
+  /** The same reading as `avgAskCents` in integer CNY fen before conversion. Null for USD-only readings or when there is no mean. */
+  avgAskOriginalPriceCents: CnyFen | null;
   /** `bidCents` as BUFF quoted it, in CNY fen, before conversion. Null when none was recorded. */
   bidOriginalPriceCents: number | null;
-  /** Currency of the original prices, `CNY` for BUFF163. Null exactly when both original prices are null. */
+  /** `CNY` when BUFF recorded an original ask, mean or bid. Otherwise null. */
   originalCurrency: string | null;
   /** BUFF's buy order count for the bucket, across all prices. Null when unknown. */
   bidOrderCount: number | null;

@@ -21,6 +21,7 @@ const ALIAS_OVERRIDES = {
   KnownMarket: "str",
   AttributeMarket: "str",
   Cents: "int",
+  CnyFen: "int",
 };
 
 function sourceFiles() {

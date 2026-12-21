@@ -2572,6 +2572,9 @@ class Buff163LatestParams(TypedDict):
     cursor: NotRequired[str]
 
 
+CnyFen: TypeAlias = int
+
+
 class Buff163AttributePriceBucket(TypedDict):
     bucketId: str
     bucketKey: str
@@ -2583,6 +2586,7 @@ class Buff163AttributePriceBucket(TypedDict):
     sourceItemId: str
     dimensions: AttributeBucketDimensions
     askCents: Cents | None
+    # Mean of BUFF's 10 lowest asks, or all asks if fewer are listed, in USD cents. Null without a valid mean on the latest listed ask.
     avgAskCents: Cents | None
     medianAskCents: Cents | None
     bidCents: Cents | None
@@ -2595,9 +2599,11 @@ class Buff163AttributePriceBucket(TypedDict):
     isStale: bool
     # `askCents` as BUFF quoted it, in CNY fen (1/100 yuan), before conversion. Null when none was recorded.
     askOriginalPriceCents: float | None
+    # The same reading as `avgAskCents` in integer CNY fen before conversion. Null for USD-only readings or when there is no mean.
+    avgAskOriginalPriceCents: CnyFen | None
     # `bidCents` as BUFF quoted it, in CNY fen, before conversion. Null when none was recorded.
     bidOriginalPriceCents: float | None
-    # Currency of the original prices, `CNY` for BUFF163. Null exactly when both original prices are null.
+    # `CNY` when BUFF recorded an original ask, mean or bid. Otherwise null.
     originalCurrency: str | None
 
 

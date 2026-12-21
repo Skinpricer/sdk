@@ -846,6 +846,22 @@ still typed.
 
 HTTP methods accept an optional trailing `RequestOptions` (`{ signal, timeoutMs, retry }`).
 
+### BUFF163 float buckets
+
+[`examples/buff163-snapshot.ts`](examples/buff163-snapshot.ts) calls
+`client.buff163.latestAll()` once. It prints each bucket's float bounds and
+whether each bound is inclusive, the ask and bid in CNY fen (1/100 yuan),
+and the mean ask in both CNY fen and USD cents. After `pnpm install`, set
+`SKINPRICER_API_KEY` in your environment and run the example from the repository root.
+
+```bash
+pnpm exec esbuild examples/buff163-snapshot.ts --bundle --platform=node --format=esm | node --input-type=module
+```
+
+`avgAskOriginalPriceCents` and `avgAskCents` describe the same reading of
+the 10 lowest asks, or all asks if fewer than 10 are listed. Older readings
+can have only the USD mean. A bid-only bucket has a null ask and null means.
+
 ### CS2 float premiums
 
 On Pro and Enterprise, use the default client to estimate a skin's premium

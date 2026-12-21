@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   SkinpricerClient,
   type Buff163AttributeLatestResponse,
@@ -56,6 +56,7 @@ const ITEM: Buff163AttributePriceItem = {
       askListingCount: 231,
       bidOrderCount: 12,
       askOriginalPriceCents: 147800,
+      avgAskOriginalPriceCents: 154062,
       bidOriginalPriceCents: 132100,
       originalCurrency: "CNY",
       sourceUpdatedAt: "2026-12-19T11:50:00.000Z",
@@ -65,12 +66,27 @@ const ITEM: Buff163AttributePriceItem = {
   ],
 };
 
+const listed = ITEM.buckets[0]!;
+const buckets: Buff163AttributePriceItem["buckets"] = [
+  listed,
+  { ...listed, avgAskOriginalPriceCents: null },
+  {
+    ...listed,
+    askCents: null,
+    askOriginalPriceCents: null,
+    avgAskCents: null,
+    avgAskOriginalPriceCents: null,
+    medianAskCents: null,
+    askListingCount: null,
+  },
+];
+
 const BODY: Buff163AttributeLatestResponse = {
   bucketSchemaVersion: 1,
   market: "buff163",
   currency: "USD",
   asOf: "2026-12-19T12:01:00.000Z",
-  items: [ITEM],
+  items: [{ ...ITEM, buckets }],
   nextCursor: null,
   sourceGaps: [],
 };
@@ -85,12 +101,21 @@ function setup(response: MockResponseInit = { json: BODY }) {
   return { client, mock };
 }
 
+function expectMeans(item: Buff163AttributePriceItem) {
+  expect(item.buckets).toMatchObject([
+    { avgAskCents: 22978, avgAskOriginalPriceCents: 154062 },
+    { avgAskCents: 22978, avgAskOriginalPriceCents: null },
+    { avgAskCents: null, avgAskOriginalPriceCents: null },
+  ]);
+}
+
 describe("buff163.latest", () => {
   it("returns the CNY prices, bid counts and item summary", async () => {
     const { client } = setup();
     const result = await client.buff163.latest({
       marketHashName: ITEM.marketHashName,
     });
+    expectMeans(result.items[0]!);
     expect(result.items[0]?.summary?.askOriginalPriceCents).toBe(155800);
     expect(result.items[0]?.buckets[0]?.bidOrderCount).toBe(12);
     expect(result.items[0]?.buckets[0]?.originalCurrency).toBe("CNY");
@@ -98,14 +123,46 @@ describe("buff163.latest", () => {
 
   it("yields typed items from latestEach", async () => {
     const { client } = setup();
-    for await (const item of client.buff163.latestEach()) {
-      expectTypeOf(item).toEqualTypeOf<Buff163AttributePriceItem>();
-      expect(item.summary?.sourceItemId).toBe("36534");
-    }
+    const items = [];
+    for await (const item of client.buff163.latestEach()) items.push(item);
+    expectTypeOf(items).toEqualTypeOf<Buff163AttributePriceItem[]>();
+    expectMeans(items[0]!);
+    expect(items[0]?.summary?.sourceItemId).toBe("36534");
   });
 });
 
 describe("buff163.latestAll", () => {
+  it("prints float prices and bid-only rows from one snapshot in the example", async () => {
+    const mock = createMockFetch({ json: BODY });
+    vi.stubEnv("SKINPRICER_API_KEY", "test");
+    vi.stubGlobal("fetch", mock.fetch);
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      await import("../../examples/buff163-snapshot");
+      expect(mock.calls).toHaveLength(1);
+      expect(new URL(mock.calls[0]!.url).pathname).toBe(
+        "/v1/markets/buff163/latest/all",
+      );
+      const row = {
+        item: ITEM.marketHashName,
+        float: listed.dimensions.float,
+        askFen: 147800,
+        bidFen: 132100,
+        avgAskFen: 154062,
+        avgAskUsdCents: 22978,
+      };
+      expect(log.mock.calls).toEqual([
+        [row],
+        [{ ...row, avgAskFen: null }],
+        [{ ...row, askFen: null, avgAskFen: null, avgAskUsdCents: null }],
+      ]);
+    } finally {
+      log.mockRestore();
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("reads the whole snapshot without query parameters", async () => {
     const { client, mock } = setup();
     const result = await client.buff163.latestAll();
@@ -115,6 +172,7 @@ describe("buff163.latestAll", () => {
     expect(url.search).toBe("");
     expect(mock.calls[0]?.headers["if-none-match"]).toBeUndefined();
     expect(result.items).toHaveLength(1);
+    expectMeans(result.items[0]!);
     expect(result.nextCursor).toBeNull();
   });
 
