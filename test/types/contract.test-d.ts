@@ -6,6 +6,8 @@ import type {
   AttributePriceBucket,
   ArbitrageQuote,
   BestPrice,
+  Buff163AttributePriceBucket,
+  Buff163ItemSummary,
   BuyerCostStatus,
   KnownMarket,
   KNOWN_MARKETS,
@@ -645,6 +647,19 @@ const liquidity: Pick<
 expectTypeOf(liquidity.salesEvidence).toEqualTypeOf<
   LiquidityResponse["salesEvidence"]
 >();
+
+expectTypeOf<
+  Buff163AttributePriceBucket["avgAskOriginalPriceCents"]
+>().toEqualTypeOf<number | null>();
+expectTypeOf<AttributePriceBucket>().not.toHaveProperty(
+  "avgAskOriginalPriceCents",
+);
+expectTypeOf<Buff163ItemSummary>().not.toHaveProperty(
+  "avgAskOriginalPriceCents",
+);
+expectTypeOf<AttributeHistoryPoint>().not.toHaveProperty(
+  "avgAskOriginalPriceCents",
+);
 
 const bucket: Pick<AttributePriceBucket, "sourceUpdatedAt" | "isStale"> = {
   sourceUpdatedAt: "2026-11-30T09:40:00.000Z",
