@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `status.freshness()` now types each market's `game` and `marketsWithoutData`, the CS2 and Rust markets that sent no data in the last 30 days, which `overallStatus` counts as stale. New exported type: `MarketWithoutData`.
 - `buff163.latest()`, `latestEach()` and `latestAll()` now type `avgAskOriginalPriceCents` on each bucket. It gives the same mean as `avgAskCents` in CNY fen, or `null` when no native mean was recorded.
 
 ## 0.8.0
