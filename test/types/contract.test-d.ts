@@ -29,6 +29,7 @@ import type {
   MarketLatency,
   MarketMaxOrder,
   MarketFreshness,
+  MarketWithoutData,
   MarketMinPrice,
   LatestPriceItem,
   LatestPricesLink,
@@ -75,6 +76,14 @@ expectTypeOf<
   RecommendationResponse["bestAsk"]
 >().toEqualTypeOf<BestPrice | null>();
 expectTypeOf<MarketFreshness["delaySeconds"]>().toEqualTypeOf<number>();
+expectTypeOf<MarketFreshness["game"]>().toEqualTypeOf<"cs2" | "rust">();
+expectTypeOf<FreshnessResponse["marketsWithoutData"]>().toEqualTypeOf<
+  MarketWithoutData[]
+>();
+expectTypeOf<MarketWithoutData>().toEqualTypeOf<{
+  market: string;
+  game: "cs2" | "rust";
+}>();
 expectTypeOf<FreshnessResponse["overallStatus"]>().toEqualTypeOf<
   "healthy" | "degraded" | "stale"
 >();

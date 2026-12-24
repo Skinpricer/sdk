@@ -2198,15 +2198,26 @@ MarketHealthStatus: TypeAlias = Literal["healthy", "degraded", "stale"]
 
 class MarketFreshness(TypedDict):
     market: str
+    game: Game
     delaySeconds: float
     lastUpdate: IsoDateString
     status: MarketHealthStatus
 
 
+class MarketWithoutData(TypedDict):
+    """A market the game should have that sent no data in the last 30 days."""
+
+    market: str
+    game: Game
+
+
 class FreshnessResponse(TypedDict):
     """`GET /v1/status/freshness`."""
 
+    # CS2 entries first, then Rust, each ordered by `delaySeconds` ascending.
     markets: list[MarketFreshness]
+    marketsWithoutData: list[MarketWithoutData]
+    # Counts each entry of `marketsWithoutData` as stale.
     overallStatus: MarketHealthStatus
     checkedAt: IsoDateString
 

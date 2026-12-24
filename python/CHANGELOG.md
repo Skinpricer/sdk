@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- `status.freshness()` types each market's `game` and `marketsWithoutData`, the CS2 and Rust markets that sent no data in the last 30 days, which `overallStatus` counts as stale.
 - BUFF163 latest buckets now type `avgAskOriginalPriceCents`, the mean ask in CNY fen or `None` when no native mean was recorded.
 - Add `buff163.latest_all(if_none_match=)` for `GET /v1/markets/buff163/latest/all`, every BUFF163 item and bucket in one response; an unchanged snapshot returns None. BUFF163 latest items type `summary`, BUFF's whole-exterior row, and buckets type `askOriginalPriceCents`, `bidOriginalPriceCents` and `originalCurrency`, the prices as BUFF quoted them in CNY fen.
 - Add `auctions` for CS2 auctions on CSFloat (every paid plan). `ending(hours=, item=, min_price_cents=, max_price_cents=, phase=, pattern_class=, max_float_rank=, craft_tag=, limit=)` reads `GET /v2/auctions/ending`, the live auctions ending within up to 24 hours with an estimate of what each copy should fetch. `results(item)` reads `GET /v2/auctions/results`, one item's auction sales over 60 days against its CSFloat buy-now median, with a summary per kind of copy.
