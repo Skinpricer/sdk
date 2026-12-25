@@ -1,9 +1,11 @@
 # @skinpricer/sdk
 
-## Unreleased
+## 0.9.0
 
-- `status.freshness()` now types each market's `game` and `marketsWithoutData`, the CS2 and Rust markets that sent no data in the last 30 days, which `overallStatus` counts as stale. New exported type: `MarketWithoutData`.
-- `buff163.latest()`, `latestEach()` and `latestAll()` now type `avgAskOriginalPriceCents` on each bucket. It gives the same mean as `avgAskCents` in CNY fen, or `null` when no native mean was recorded.
+### Minor Changes
+
+- 0c0f42b: `buff163.latest()`, `latestEach()` and `latestAll()` now type `avgAskOriginalPriceCents` on each bucket. It gives the same mean as `avgAskCents` in CNY fen, or `null` when no native mean was recorded.
+- 7c0c507: `status.freshness()` now types each market's `game` (`cs2` or `rust`) and `marketsWithoutData`, the markets a game should have that sent no data in the last 30 days, as `{ market, game }` entries. `overallStatus` counts each of them as stale. `markets` lists CS2 first, then Rust, each by delay ascending. New exported type: `MarketWithoutData`.
 
 ## 0.8.0
 
