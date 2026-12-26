@@ -1,2 +1,2 @@
 // Kept in sync with the `version` field in package.json.
-export const VERSION = "0.9.0";
+export const VERSION = "0.10.0";
