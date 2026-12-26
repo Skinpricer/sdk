@@ -1,5 +1,9 @@
 # @skinpricer/sdk
 
+## Unreleased
+
+- Add `population.get(item)` for the keyless `GET /v2/public/population`, the CS2 copies seen of a skin per market hash name, split by Doppler phase, pattern class, blue share and 0.01 float band. `ValuedCopy` adds the optional `population` and `populationReason`. New exported types: `PopulationResource`, `PopulationResponse`, `PopulationVariant`, `PopulationCounts`, `PopulationPhase`, `PopulationPatternClass`, `PopulationBlueBand`, `PopulationFloatBand`, `CopyPopulation`, `CopyPopulationReason` and `CopyCheckPopulationFields`.
+
 ## 0.9.0
 
 ### Minor Changes

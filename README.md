@@ -529,6 +529,33 @@ scrape.cells; // { wearAbove, wearAtMost, priceFromCents, priceBelowCents, facto
 listing.stickerValue?.scrapeAdjustedTotalCents; // the sticker value after scrapes
 ```
 
+## CS2 copy populations
+
+`population.get()` counts the CS2 copies seen of a skin and needs no key. A
+copy is one item, paint seed and float to 8 decimals, seen on a listing or a
+sale; the counts are a lower bound, not the number in existence. A market hash
+name counts that name alone, and a finish such as `★ Karambit | Doppler`
+counts every exterior, StatTrak and Souvenir name of it.
+
+```ts
+const report = await client.population.get("★ Karambit | Doppler");
+
+for (const variant of report.variants) {
+  variant.marketHashName;
+  variant.copies.seen; // copies ever seen
+  variant.copies.listedNow; // copies listed in the last 30 minutes
+  variant.phases; // the same counts per Doppler phase, unknown last
+  variant.floatBands; // the same counts per 0.01 float band
+}
+```
+
+Each count has `seen`, `seen30d`, `seen365d` and `listedNow`. `phases` is null
+for a finish without phases. `patternClasses` is null for a finish without CS2
+pattern measurements, and `blueBands`, by 10-point playside blue share, is null
+for Doppler finishes too. `firstSeenAt` is the earliest sighting, not the
+release date, and `venues` lists where counted copies were seen. Seen counts
+update once a day.
+
 ## CS2 and Rust item screener
 
 Pro and Enterprise plans can screen every CS2 or Rust item with a cash ask, in a
@@ -837,6 +864,7 @@ const client = new SkinpricerClient({
 | `client.execution`       | `check`                                                                                   |
 | `client.unboxing`        | `valuation`, `nav`, `simulate`, `index`, `rarePulls`, `summary`                           |
 | `client.auctions`        | `ending`, `results`                                                                       |
+| `client.population`      | `get`                                                                                     |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 
@@ -885,13 +913,13 @@ for the item.
 
 The SDK exports these types for JSON from the public pricing routes.
 
-| Route                                      | Type                                                 |
-| ------------------------------------------ | ---------------------------------------------------- |
-| `GET /v2/public/seed-premium`              | `SeedPremiumFinishResponse`                          |
-| `GET /v2/public/seed-premium/{seed}`       | `SeedPremiumSeedResponse`                            |
-| `GET /v2/public/seed-premium/seeds/{seed}` | `SeedLookupResponse`                                 |
-| `GET /v2/public/underpriced-patterns`      | `UnderpricedPatternsResponse`                        |
-| `/v2/public/copy-checks`                   | `CopyCheckSeedFields` (seed premium and reason only) |
+| Route                                      | Type                                               |
+| ------------------------------------------ | -------------------------------------------------- |
+| `GET /v2/public/seed-premium`              | `SeedPremiumFinishResponse`                        |
+| `GET /v2/public/seed-premium/{seed}`       | `SeedPremiumSeedResponse`                          |
+| `GET /v2/public/seed-premium/seeds/{seed}` | `SeedLookupResponse`                               |
+| `GET /v2/public/underpriced-patterns`      | `UnderpricedPatternsResponse`                      |
+| `/v2/public/copy-checks`                   | `CopyCheckSeedFields`, `CopyCheckPopulationFields` |
 
 Each row in a finish's `seeds` array or a lookup's `result` describes one
 paint seed, a Fade percentage range or a pattern class. When `pooling` is
@@ -946,7 +974,16 @@ with `netCents` after the seller's fees. Its `conditions` list the phase,
 paint seed and float range (`floatMin` inclusive, `floatMax` exclusive) the bid
 requires; all `null` means a bid open to any copy. A copy attribute that is
 unknown meets no condition. When it is `null`, `bestMatchingBidReason` is
-`no_fresh_bid` or `unavailable`. Each call costs 5 units of the
+`no_fresh_bid` or `unavailable`.
+
+`population` counts the copies of the skin seen in this copy's group: its
+Doppler phase when known, else its seed's pattern class, else every copy of the
+market hash name. `seenInGroup` is the N of "1 of N seen", `copySeen` says
+whether this exact copy is among them, and `floatRank` of `floatRankOf` ranks
+its float, 1 for the lowest. When it is `null`, `populationReason` is
+`not_counted` or `population_unavailable`. Copy checks carry the same two
+fields, typed as `CopyCheckPopulationFields`; checks saved before them lack
+both. Each call costs 5 units of the
 per-minute limit. See [`examples/value-copies.ts`](examples/value-copies.ts).
 
 ## Error handling

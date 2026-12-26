@@ -18,6 +18,7 @@ import { MarketAnalyticsResource } from "./resources/market-analytics";
 import { MarketsResource } from "./resources/markets";
 import { NbboResource } from "./resources/nbbo";
 import { PricesResource } from "./resources/prices";
+import { PopulationResource } from "./resources/population";
 import { PricingResource } from "./resources/pricing";
 import { RecommendationsResource } from "./resources/recommendations";
 import { SalesResource } from "./resources/sales";
@@ -49,6 +50,7 @@ export class SkinpricerClient {
   readonly catalog: CatalogResource;
   readonly screener: ScreenerResource;
   readonly stickers: StickersResource;
+  readonly population: PopulationResource;
   readonly execution: ExecutionResource;
   readonly unboxing: UnboxingResource;
   readonly auctions: AuctionsResource;
@@ -84,6 +86,7 @@ export class SkinpricerClient {
     this.catalog = new CatalogResource(this.httpClient);
     this.screener = new ScreenerResource(this.httpClient);
     this.stickers = new StickersResource(this.httpClient);
+    this.population = new PopulationResource(this.httpClient);
     this.execution = new ExecutionResource(this.httpClient);
     this.unboxing = new UnboxingResource(this.httpClient);
     this.auctions = new AuctionsResource(this.httpClient);

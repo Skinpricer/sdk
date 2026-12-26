@@ -1,3 +1,4 @@
+import type { CopyPopulation, CopyPopulationReason } from "./population";
 import type { Cents, IsoDateString, ValueKind } from "./shared";
 
 export type DopplerPhase =
@@ -146,6 +147,10 @@ export interface ValuedCopy {
   /** What the seed, Fade percentage or pattern class adds to, or takes from, `plainPriceCents`. */
   seedPremium: SeedInventoryPremium | null;
   seedPremiumReason: SeedPremiumReason | null;
+  /** Copies of the skin seen in this copy's group and its float rank among them. Absent from responses that predate it. */
+  population?: CopyPopulation | null;
+  /** Why `population` is null; null when it is set. */
+  populationReason?: CopyPopulationReason | null;
 }
 
 export type CopyValuationErrorCode =

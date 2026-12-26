@@ -260,6 +260,7 @@ describe("game scope", () => {
       "MarketAnalyticsResource",
       "MarketsResource",
       "NbboResource",
+      "PopulationResource",
       "PricesResource",
       "PricingResource",
       "RecommendationsResource",
