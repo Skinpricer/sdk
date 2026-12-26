@@ -913,13 +913,13 @@ for the item.
 
 The SDK exports these types for JSON from the public pricing routes.
 
-| Route                                      | Type                                                 |
-| ------------------------------------------ | ---------------------------------------------------- |
-| `GET /v2/public/seed-premium`              | `SeedPremiumFinishResponse`                          |
-| `GET /v2/public/seed-premium/{seed}`       | `SeedPremiumSeedResponse`                            |
-| `GET /v2/public/seed-premium/seeds/{seed}` | `SeedLookupResponse`                                 |
-| `GET /v2/public/underpriced-patterns`      | `UnderpricedPatternsResponse`                        |
-| `/v2/public/copy-checks`                   | `CopyCheckSeedFields` (seed premium and reason only) |
+| Route                                      | Type                                               |
+| ------------------------------------------ | -------------------------------------------------- |
+| `GET /v2/public/seed-premium`              | `SeedPremiumFinishResponse`                        |
+| `GET /v2/public/seed-premium/{seed}`       | `SeedPremiumSeedResponse`                          |
+| `GET /v2/public/seed-premium/seeds/{seed}` | `SeedLookupResponse`                               |
+| `GET /v2/public/underpriced-patterns`      | `UnderpricedPatternsResponse`                      |
+| `/v2/public/copy-checks`                   | `CopyCheckSeedFields`, `CopyCheckPopulationFields` |
 
 Each row in a finish's `seeds` array or a lookup's `result` describes one
 paint seed, a Fade percentage range or a pattern class. When `pooling` is
