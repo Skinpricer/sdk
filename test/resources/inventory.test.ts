@@ -4,6 +4,8 @@ import {
   type BestMatchingBid,
   type BestMatchingBidReason,
   type CopyInput,
+  type CopyPopulation,
+  type CopyPopulationReason,
   type CopyValuationResponse,
   type SeedPremiumSource,
   type ValuedCopy,
@@ -162,6 +164,54 @@ describe("inventory", () => {
       priced.copy.seedPremium!.source,
     ).toEqualTypeOf<SeedPremiumSource>();
     expectTypeOf(failed!.copy).toEqualTypeOf<null>();
+  });
+
+  it("reads the copy's population, or why it has none", async () => {
+    const population: CopyPopulation = {
+      group: "phase",
+      groupName: "Phase 2",
+      patternClass: "Max Pink",
+      seenInGroup: 272,
+      seenInItem: 2085,
+      copySeen: true,
+      floatRank: 14,
+      floatRankOf: 272,
+    };
+    const reply: CopyValuationResponse = {
+      pricedAt: body.pricedAt,
+      results: [
+        {
+          reference: null,
+          copy: { ...doppler, population, populationReason: null },
+          error: null,
+        },
+        {
+          reference: null,
+          copy: { ...copy, population: null, populationReason: "not_counted" },
+          error: null,
+        },
+      ],
+    };
+    const mock = createMockFetch({ json: reply });
+    const client = new SkinpricerClient({
+      apiKey: "test-key",
+      fetch: mock.fetch,
+    });
+
+    const { results } = await client.inventory.valueCopies([
+      { item: doppler.marketHashName, float: 0.0153, paintSeed: 412 },
+      { item: copy.marketHashName },
+    ]);
+
+    expect(results[0]?.copy?.population).toEqual(population);
+    expect(results[1]?.copy?.population).toBeNull();
+    expect(results[1]?.copy?.populationReason).toBe("not_counted");
+    expectTypeOf(results[0]!.copy!.population).toEqualTypeOf<
+      CopyPopulation | null | undefined
+    >();
+    expectTypeOf(results[0]!.copy!.populationReason).toEqualTypeOf<
+      CopyPopulationReason | null | undefined
+    >();
   });
 
   it("keeps the pattern class on the seed premium only when supplied", async () => {

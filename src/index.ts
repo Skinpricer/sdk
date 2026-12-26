@@ -83,6 +83,7 @@ export type {
   LatestPricesStreamOptions,
   LatestPricesSyncResult,
 } from "./latest-prices-mirror";
+export { PopulationResource } from "./resources/population";
 export { PricingResource } from "./resources/pricing";
 export { RecommendationsResource } from "./resources/recommendations";
 export { SalesResource } from "./resources/sales";

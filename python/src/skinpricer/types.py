@@ -2905,6 +2905,32 @@ FloatPremiumReason: TypeAlias = Literal["no_float", "not_published", "unavailabl
 SeedPremiumReason: TypeAlias = Literal["no_paint_seed", "not_published", "unavailable", "no_seed_effect", "insufficient_sales", "no_base"]
 
 
+class CopyPopulation(TypedDict):
+    """How many copies of a skin have been seen in a copy's group, and the
+    copy's float rank among them. A lower bound, not the number in existence."""
+
+    # `phase` when the Doppler phase is known, else `pattern_class` when the seed has one, else `item`.
+    group: Literal["phase", "pattern_class", "item"]
+    # The phase or pattern class; null for group `item`.
+    groupName: str | None
+    # The seed's pattern class whatever the group. Null without a seed, a known Doppler phase or a measurement.
+    patternClass: str | None
+    # The N of "1 of N seen".
+    seenInGroup: float
+    # Copies seen of the market hash name, every group.
+    seenInItem: float
+    # Whether this exact copy (seed and float to 8 decimals) has been seen.
+    copySeen: bool
+    # 1 for the lowest float, counted among the copies seen plus this one when it was never seen. Null without a float.
+    floatRank: float | None
+    # How many copies `floatRank` ranks among. Null without a float.
+    floatRankOf: float | None
+
+
+# `not_counted`: the item is not a counted CS2 skin. `population_unavailable`: the counts could not be read.
+CopyPopulationReason: TypeAlias = Literal["not_counted", "population_unavailable"]
+
+
 class ValuedCopy(TypedDict):
     canonicalItemId: str
     marketHashName: str
@@ -2933,6 +2959,10 @@ class ValuedCopy(TypedDict):
     # What the seed, Fade percentage or pattern class adds to, or takes from, `plainPriceCents`.
     seedPremium: SeedInventoryPremium | None
     seedPremiumReason: SeedPremiumReason | None
+    # Copies of the skin seen in this copy's group and its float rank among them. Absent from responses that predate it.
+    population: NotRequired[CopyPopulation | None]
+    # Why `population` is null; null when it is set.
+    populationReason: NotRequired[CopyPopulationReason | None]
 
 
 CopyValuationErrorCode: TypeAlias = Literal["invalid", "not_found", "ambiguous", "phase_not_found", "float_outside_wear"]
@@ -4847,3 +4877,113 @@ AuctionResultsResponse = TypedDict(
         "sales": list[AuctionResultSale],
     },
 )
+
+
+class PopulationCounts(TypedDict):
+    """Distinct copies (item, paint seed and float to 8 decimals) seen on
+    listings and sales: a lower bound, not the number in existence."""
+
+    seen: float
+    # Copies last seen in the 30 days before `generatedAt`.
+    seen30d: float
+    # Copies last seen in the 365 days before `generatedAt`.
+    seen365d: float
+    # Copies whose newest listing row is listed and under 30 minutes old.
+    listedNow: float
+
+
+class PopulationPhase(TypedDict):
+    seen: float
+    # Copies last seen in the 30 days before `generatedAt`.
+    seen30d: float
+    # Copies last seen in the 365 days before `generatedAt`.
+    seen365d: float
+    # Copies whose newest listing row is listed and under 30 minutes old.
+    listedNow: float
+    # Null for copies no sighting named a phase for.
+    phase: DopplerPhase | None
+
+
+class PopulationPatternClass(TypedDict):
+    seen: float
+    # Copies last seen in the 30 days before `generatedAt`.
+    seen30d: float
+    # Copies last seen in the 365 days before `generatedAt`.
+    seen365d: float
+    # Copies whose newest listing row is listed and under 30 minutes old.
+    listedNow: float
+    # The Doppler phase whose seeds the class ranks; null for other finishes and the unknown class.
+    phase: str | None
+    # A pattern class, or null for seeds without a measurement.
+    patternClass: str | None
+
+
+class PopulationBlueBand(TypedDict):
+    """A 10-point band of playside blue share. Both edges are null for seeds without a measurement."""
+
+    seen: float
+    # Copies last seen in the 30 days before `generatedAt`.
+    seen30d: float
+    # Copies last seen in the 365 days before `generatedAt`.
+    seen365d: float
+    # Copies whose newest listing row is listed and under 30 minutes old.
+    listedNow: float
+    fromPct: float | None
+    toPct: float | None
+
+
+class PopulationFloatBand(TypedDict):
+    """A 0.01 float band. `toFloat` is exclusive, except that a band ending at 1 includes 1."""
+
+    seen: float
+    # Copies last seen in the 30 days before `generatedAt`.
+    seen30d: float
+    # Copies last seen in the 365 days before `generatedAt`.
+    seen365d: float
+    # Copies whose newest listing row is listed and under 30 minutes old.
+    listedNow: float
+    fromFloat: float
+    toFloat: float
+
+
+class PopulationVariant(TypedDict):
+    """One market hash name of the finish."""
+
+    marketHashName: str
+    exterior: str
+    statTrak: bool
+    souvenir: bool
+    copies: PopulationCounts
+    # The earliest listing or sale of any copy, not the release date. Null without a copy.
+    firstSeenAt: IsoDateString | None
+    # The venues at least one counted copy was seen on.
+    venues: list[str]
+    # Unknown phase last. Null for a finish without phases.
+    phases: list[PopulationPhase] | None
+    # Unknown class last. Null for a finish without CS2 pattern measurements.
+    patternClasses: list[PopulationPatternClass] | None
+    # Unknown band last. Null when `patternClasses` is, and for Doppler finishes.
+    blueBands: list[PopulationBlueBand] | None
+    # Bands without a copy are left out.
+    floatBands: list[PopulationFloatBand]
+
+
+class PopulationResponse(TypedDict):
+    """`GET /v2/public/population`."""
+
+    # The item as requested.
+    item: str
+    # The finish counted, without star or StatTrak.
+    finish: str
+    generatedAt: IsoDateString
+    # What the counts count.
+    counting: str
+    # One entry per market hash name, by name.
+    variants: list[PopulationVariant]
+
+
+class CopyCheckPopulationFields(TypedDict):
+    """Population fields on new `/v2/public/copy-checks` responses. Revisions saved before them lack both."""
+
+    population: NotRequired[CopyPopulation | None]
+    populationReason: NotRequired[CopyPopulationReason | None]
