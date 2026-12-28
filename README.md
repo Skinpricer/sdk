@@ -556,6 +556,33 @@ for Doppler finishes too. `firstSeenAt` is the earliest sighting, not the
 release date, and `venues` lists where counted copies were seen. Seen counts
 update once a day.
 
+## Steam exchange rates
+
+`steamFx.current()` returns the rates Steam converts Community Market prices
+at, which differ from market rates, and needs no key. Each map is keyed by
+Steam's 39 wallet currencies and gives units per 1 USD. Steam changes the rates
+about once a day; they are read every 30 minutes from the market medians Steam
+shows in each currency, so `ratesLow` and `ratesHigh` bound Steam's exact rate
+and `rates` is their midpoint.
+
+```ts
+const fx = await client.steamFx.current();
+fx.rates.EUR; // EUR per 1 USD
+fx.effectiveAt; // when these rates were first seen in use
+fx.fresh; // false when no read has confirmed them for 2 hours
+
+const { sets } = await client.steamFx.history({ from: "2026-12-28" });
+```
+
+Steam switched to a set after its `changedAfter` and by its `effectiveAt`;
+`changedAfter` is null for the first set recorded. `history({ from, to })`
+lists every set over the range, oldest first, starting with the one in effect
+at `from`, and each set applies until the next one's `effectiveAt`. Each
+takes a `Date`, a UTC date, or a date-time with `Z` or an offset. `from`
+defaults to 30 days before `to`, `to` defaults to now and stops there, and a
+range covers at most 366 days. Recording began on 2026-12-28. `current()` throws `NotFoundError` with
+code `STEAM_FX_NOT_FOUND` until the first set is recorded.
+
 ## CS2 and Rust item screener
 
 Pro and Enterprise plans can screen every CS2 or Rust item with a cash ask, in a
@@ -865,6 +892,7 @@ const client = new SkinpricerClient({
 | `client.unboxing`        | `valuation`, `nav`, `simulate`, `index`, `rarePulls`, `summary`                           |
 | `client.auctions`        | `ending`, `results`                                                                       |
 | `client.population`      | `get`                                                                                     |
+| `client.steamFx`         | `current`, `history`                                                                      |
 
 `client.forGame(game)` has its own set of methods, listed under [CS2 and Rust](#cs2-and-rust).
 

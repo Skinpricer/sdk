@@ -24,6 +24,7 @@ import { RecommendationsResource } from "./resources/recommendations";
 import { SalesResource } from "./resources/sales";
 import { ScreenerResource } from "./resources/screener";
 import { StatusResource } from "./resources/status";
+import { SteamFxResource } from "./resources/steam-fx";
 import { StickersResource } from "./resources/stickers";
 import { UnboxingResource } from "./resources/unboxing";
 import { AuctionsResource } from "./resources/auctions";
@@ -51,6 +52,7 @@ export class SkinpricerClient {
   readonly screener: ScreenerResource;
   readonly stickers: StickersResource;
   readonly population: PopulationResource;
+  readonly steamFx: SteamFxResource;
   readonly execution: ExecutionResource;
   readonly unboxing: UnboxingResource;
   readonly auctions: AuctionsResource;
@@ -87,6 +89,7 @@ export class SkinpricerClient {
     this.screener = new ScreenerResource(this.httpClient);
     this.stickers = new StickersResource(this.httpClient);
     this.population = new PopulationResource(this.httpClient);
+    this.steamFx = new SteamFxResource(this.httpClient);
     this.execution = new ExecutionResource(this.httpClient);
     this.unboxing = new UnboxingResource(this.httpClient);
     this.auctions = new AuctionsResource(this.httpClient);

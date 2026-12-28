@@ -90,6 +90,7 @@ export { SalesResource } from "./resources/sales";
 export type { SalesStreamOptions } from "./sales-stream";
 export { ScreenerResource } from "./resources/screener";
 export { StatusResource } from "./resources/status";
+export { SteamFxResource } from "./resources/steam-fx";
 export { StickersResource } from "./resources/stickers";
 export { UnboxingResource } from "./resources/unboxing";
 export { AuctionsResource } from "./resources/auctions";

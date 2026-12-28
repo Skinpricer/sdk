@@ -1,0 +1,5 @@
+---
+"@skinpricer/sdk": minor
+---
+
+Add `steamFx.current()` for the keyless `GET /v2/public/fx/steam`, the rate set Steam converts Community Market prices at for its 39 wallet currencies. `rates`, `ratesLow` and `ratesHigh` give units of each currency per 1 USD: Steam's exact rate lies between `ratesLow` and `ratesHigh`, and `rates` is their midpoint. `effectiveAt` is when the set was first seen in use, `changedAfter` when the previous set was last seen (null for the first set recorded), `confirmedAt` when the set was last seen still in use, and `fresh` is false when no read has confirmed it for 2 hours. It throws `NotFoundError` with code `STEAM_FX_NOT_FOUND` until the first set is recorded. Add `steamFx.history({ from, to })` for `GET /v2/public/fx/steam/history`, every set over a range of at most 366 days, oldest first, starting with the one in effect at `from`; `from` defaults to 30 days before `to`, and `to` to now. New exported types: `SteamFxResource`, `SteamFxCurrentResponse`, `SteamFxHistoryParams`, `SteamFxHistoryResponse`, `SteamFxSet`, `SteamFxRates` and `SteamWalletCurrency`.
