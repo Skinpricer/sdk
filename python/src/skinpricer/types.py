@@ -4987,3 +4987,72 @@ class CopyCheckPopulationFields(TypedDict):
 
     population: NotRequired[CopyPopulation | None]
     populationReason: NotRequired[CopyPopulationReason | None]
+
+
+# The 39 currencies a Steam wallet can hold.
+SteamWalletCurrency: TypeAlias = Literal["USD", "GBP", "EUR", "CHF", "RUB", "PLN", "BRL", "JPY", "NOK", "IDR", "MYR", "PHP", "SGD", "THB", "VND", "KRW", "TRY", "UAH", "MXN", "CAD", "AUD", "NZD", "CNY", "INR", "CLP", "PEN", "COP", "ZAR", "HKD", "TWD", "SAR", "AED", "ARS", "ILS", "KZT", "KWD", "QAR", "CRC", "UYU"]
+
+
+# Units of each wallet currency per 1 USD.
+SteamFxRates: TypeAlias = dict[SteamWalletCurrency, float]
+
+
+class SteamFxSet(TypedDict):
+    """One set of rates Steam converted Community Market prices at."""
+
+    # When these rates were first seen in use. Steam switched to them after `changedAfter` and by this time.
+    effectiveAt: IsoDateString
+    # When the previous rates were last seen in use. Null for the first set recorded.
+    changedAfter: IsoDateString | None
+    # When these rates were last seen still in use.
+    confirmedAt: IsoDateString
+    # The midpoint of `ratesLow` and `ratesHigh`.
+    rates: SteamFxRates
+    # Steam's exact rate lies between `ratesLow` and `ratesHigh`.
+    ratesLow: SteamFxRates
+    ratesHigh: SteamFxRates
+
+
+class SteamFxCurrentResponse(TypedDict):
+    """`GET /v2/public/fx/steam`."""
+
+    # When these rates were first seen in use. Steam switched to them after `changedAfter` and by this time.
+    effectiveAt: IsoDateString
+    # When the previous rates were last seen in use. Null for the first set recorded.
+    changedAfter: IsoDateString | None
+    # When these rates were last seen still in use.
+    confirmedAt: IsoDateString
+    # The midpoint of `ratesLow` and `ratesHigh`.
+    rates: SteamFxRates
+    # Steam's exact rate lies between `ratesLow` and `ratesHigh`.
+    ratesLow: SteamFxRates
+    ratesHigh: SteamFxRates
+    base: Literal["USD"]
+    # False when no collection has confirmed these rates for 2 hours. The rates are still served.
+    fresh: bool
+
+
+SteamFxHistoryParams = TypedDict(
+    "SteamFxHistoryParams",
+    {
+        # Start of the range (Date, ISO date or date-time). Defaults to 30 days before `to`.
+        "from": NotRequired[datetime | str],
+        # End of the range, exclusive (Date, ISO date or date-time). Defaults to now. A range covers at most 366 days.
+        "to": NotRequired[datetime | str],
+    },
+)
+
+
+# `GET /v2/public/fx/steam/history`.
+SteamFxHistoryResponse = TypedDict(
+    "SteamFxHistoryResponse",
+    {
+        "base": Literal["USD"],
+        "from": IsoDateString,
+        # Exclusive.
+        "to": IsoDateString,
+        # Oldest first. The first is the set in effect at `from`; each applies until
+        # the next one's `effectiveAt`. Empty when `to` is before the first set recorded.
+        "sets": list[SteamFxSet],
+    },
+)

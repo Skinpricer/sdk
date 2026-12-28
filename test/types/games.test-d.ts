@@ -84,6 +84,7 @@ expectTypeOf<keyof SkinpricerClient>().toEqualTypeOf<
   | "unboxing"
   | "auctions"
   | "population"
+  | "steamFx"
   | "forGame"
 >();
 const rust = client.forGame("rust");
