@@ -63,14 +63,14 @@ export interface SteamFxSet {
 /** `GET /v2/public/fx/steam`. */
 export interface SteamFxCurrentResponse extends SteamFxSet {
   base: "USD";
-  /** False when no collection has confirmed these rates for 2 hours. The rates are still served. */
+  /** False when no read has confirmed these rates for 2 hours. The rates are still served. */
   fresh: boolean;
 }
 
 export interface SteamFxHistoryParams {
-  /** Start of the range (Date, ISO date or date-time). Defaults to 30 days before `to`. */
+  /** Start of the range: a Date, a UTC date, or a date-time with Z or an offset. Defaults to 30 days before `to`. */
   from?: Date | string;
-  /** End of the range, exclusive (Date, ISO date or date-time). Defaults to now. A range covers at most 366 days. */
+  /** End of the range, exclusive, in the same forms as `from`. Defaults to now, and a later `to` stops at now. A range covers at most 366 days. */
   to?: Date | string;
 }
 

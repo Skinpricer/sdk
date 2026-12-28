@@ -577,9 +577,10 @@ const { sets } = await client.steamFx.history({ from: "2026-12-28" });
 Steam switched to a set after its `changedAfter` and by its `effectiveAt`;
 `changedAfter` is null for the first set recorded. `history({ from, to })`
 lists every set over the range, oldest first, starting with the one in effect
-at `from`, and each set applies until the next one's `effectiveAt`. `from`
-defaults to 30 days before `to`, `to` to now, and a range covers at most 366
-days. Recording began on 2026-12-28. `current()` throws `NotFoundError` with
+at `from`, and each set applies until the next one's `effectiveAt`. Each
+takes a `Date`, a UTC date, or a date-time with `Z` or an offset. `from`
+defaults to 30 days before `to`, `to` defaults to now and stops there, and a
+range covers at most 366 days. Recording began on 2026-12-28. `current()` throws `NotFoundError` with
 code `STEAM_FX_NOT_FOUND` until the first set is recorded.
 
 ## CS2 and Rust item screener

@@ -5028,16 +5028,16 @@ class SteamFxCurrentResponse(TypedDict):
     ratesLow: SteamFxRates
     ratesHigh: SteamFxRates
     base: Literal["USD"]
-    # False when no collection has confirmed these rates for 2 hours. The rates are still served.
+    # False when no read has confirmed these rates for 2 hours. The rates are still served.
     fresh: bool
 
 
 SteamFxHistoryParams = TypedDict(
     "SteamFxHistoryParams",
     {
-        # Start of the range (Date, ISO date or date-time). Defaults to 30 days before `to`.
+        # Start of the range: a Date, a UTC date, or a date-time with Z or an offset. Defaults to 30 days before `to`.
         "from": NotRequired[datetime | str],
-        # End of the range, exclusive (Date, ISO date or date-time). Defaults to now. A range covers at most 366 days.
+        # End of the range, exclusive, in the same forms as `from`. Defaults to now, and a later `to` stops at now. A range covers at most 366 days.
         "to": NotRequired[datetime | str],
     },
 )
