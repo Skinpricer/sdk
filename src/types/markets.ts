@@ -21,6 +21,7 @@ export const KNOWN_MARKETS = [
   "steamcommunity",
   "youpin",
   "49skins",
+  "csmoney",
   "mannco-store",
   "rusttm",
   "rustskins",

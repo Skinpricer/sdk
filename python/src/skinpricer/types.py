@@ -293,6 +293,7 @@ KNOWN_MARKETS: tuple[str, ...] = (
     "steamcommunity",
     "youpin",
     "49skins",
+    "csmoney",
     "mannco-store",
     "rusttm",
     "rustskins",

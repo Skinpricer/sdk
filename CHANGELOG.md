@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add `steamFx.current()` and `steamFx.history({ from, to })` for the keyless `GET /v2/public/fx/steam` and `GET /v2/public/fx/steam/history`, the rates Steam converts Community Market prices at for its 39 wallet currencies, per 1 USD, with the range Steam's exact rate lies in. New exported types: `SteamFxResource`, `SteamFxCurrentResponse`, `SteamFxHistoryParams`, `SteamFxHistoryResponse`, `SteamFxSet`, `SteamFxRates` and `SteamWalletCurrency`.
+- `KNOWN_MARKETS` adds `csmoney` (CS.MONEY), a CS2 market whose bids carry `valueKind: "bot_rate"`.
 
 ## 0.10.0
 
