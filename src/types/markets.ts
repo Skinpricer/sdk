@@ -25,7 +25,6 @@ export const KNOWN_MARKETS = [
   "mannco-store",
   "rusttm",
   "rustskins",
-  "steam-itemstore",
 ] as const;
 
 /** A known market id, or any other string. */

@@ -297,7 +297,6 @@ KNOWN_MARKETS: tuple[str, ...] = (
     "mannco-store",
     "rusttm",
     "rustskins",
-    "steam-itemstore",
 )
 
 
