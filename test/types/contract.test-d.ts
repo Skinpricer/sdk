@@ -259,9 +259,6 @@ if (first?.available) {
 expectTypeOf<BestPrice>().toEqualTypeOf<LatestBestPrice>();
 expectTypeOf<"49skins">().toMatchTypeOf<(typeof KNOWN_MARKETS)[number]>();
 expectTypeOf<"csmoney">().toMatchTypeOf<(typeof KNOWN_MARKETS)[number]>();
-expectTypeOf<"steam-itemstore">().toMatchTypeOf<
-  (typeof KNOWN_MARKETS)[number]
->();
 expectTypeOf<MarketAskPricePoint["payWith"]>().toEqualTypeOf<
   PayWith | undefined
 >();
